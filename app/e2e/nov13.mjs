@@ -119,7 +119,7 @@ check('🛒 with a title typed: on the Shopping list at once, no Add', (await tx
 
 // ---------- Pending tasks hidden from a label's page and a filter ----------
 await p.goto(`${base}/label/${nextA.id}`); await p.waitForTimeout(1500);
-check('Label page: a pending task is not listed', !(await txt()).includes(`held with next action ${st}`) && (await txt()).includes(`a next action ${st}`));
+{ const lt = await txt(); check('Label page: a pending task is not listed (and, since 29 Nov, one chosen for tomorrow waits for its start)', !lt.includes(`held with next action ${st}`) && !lt.includes(`a next action ${st}`), [lt.includes(`held with next action ${st}`), lt.includes(`a next action ${st}`)]); }
 
 // ---------- Black theme ----------
 await p.goto(base + '/settings?tab=settings'); await p.waitForTimeout(1500);

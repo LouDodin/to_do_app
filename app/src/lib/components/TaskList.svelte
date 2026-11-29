@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { remappedId } from '../db/idRemap';
+	import { heldBack } from '../stores/features.svelte';
 	// Owns selection + keyboard shortcuts for one list of tasks, per spec
 	// ("Sélection et raccourcis clavier sur les listes de tâches"):
 	// ↑/↓ navigate, x/space complete, r rename, l labels, m move project,
@@ -34,7 +36,9 @@
 		onDropOnTask,
 		completed = 'toggle',
 		columnHeads = true,
-		lead = undefined
+		lead = undefined,
+		holdLater = false,
+		focusId = null
 	}: {
 		tasks: VikunjaTask[];
 		emptyLabel?: string;
@@ -53,6 +57,10 @@
 		columnHeads?: boolean;
 		// Shown in place of each row's completion circle.
 		lead?: Snippet<[VikunjaTask]>;
+		// Tasks starting on a later day go last, greyed, "from 3 Dec" (project and label pages, 29 Nov 2026).
+		holdLater?: boolean;
+		// A task to select (keyboard shortcuts on it) as soon as it is in the list: one just added in place.
+		focusId?: number | null;
 	} = $props();
 
 	let dropAt = $state<{ id: number; after: boolean } | null>(null);
@@ -99,7 +107,8 @@
 	let showCompleted = $state(false);
 
 	// Pending (on hold) tasks come after the others (10 Nov 2026).
-	const openTasks = $derived([...tasks.filter((t) => !t.done && !isTaskPending(t)), ...tasks.filter((t) => !t.done && isTaskPending(t))]);
+	const held = (t: VikunjaTask) => (holdLater ? heldBack(t) : isTaskPending(t));
+	const openTasks = $derived([...tasks.filter((t) => !t.done && !held(t)), ...tasks.filter((t) => !t.done && held(t))]);
 	const completedTasks = $derived(tasks.filter((t) => t.done));
 	const withDone = $derived(completed === 'toggle' ? showCompleted : completed === 'show');
 	const visibleTasks = $derived(withDone ? [...openTasks, ...completedTasks] : openTasks);
@@ -122,6 +131,15 @@
 		if (activeList.activeId === null) activeList.setActive(listId);
 	});
 
+	$effect(() => {
+		if (focusId === null) return;
+		const id = ids.includes(focusId) ? focusId : remappedId(focusId);
+		if (id !== undefined && ids.includes(id)) {
+			activeList.setActive(listId);
+			selection.select(id);
+		}
+	});
+
 	function closeAllPopovers() {
 		labelPopoverId = null;
 		movePopoverId = null;
@@ -131,7 +149,8 @@
 		if (activeList.activeId !== listId) return; // another list on this page owns keyboard nav
 		if (editingId !== null) return; // let the inline rename input handle its own keys
 		const target = e.target as HTMLElement;
-		if (['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+		// Typing anywhere (a box, a section's name…) is not a shortcut (29 Nov 2026).
+		if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) return;
 
 		if (e.key === 'ArrowDown' || e.key === 'j') {
 			e.preventDefault();
@@ -226,6 +245,7 @@
 			{simple}
 			{projectWidth}
 			{lead}
+			{holdLater}
 			projectRoot={simple && showProject ? rootNameOf(task.project_id) : undefined}
 			projectName={showProject && !isInboxProject(task.project_id, projectMap) ? projectNames.get(task.project_id) : undefined}
 				noProject={isInboxProject(task.project_id, projectMap)}

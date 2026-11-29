@@ -212,3 +212,5 @@ At the top of the home page, in All, Perso and Pro. Empty, it is just one search
 - **Ongoing**: switch on the task page; own block on the home page; first in Tomorrow and the Weekly review.
 - **Settings › Pages and features** (per account): choose the menu pages, home blocks, Pro/Perso switch, ongoing tasks and reminders you see.
 - **Status**: "task #N" in a problem opens the task.
+- **Add in place** (project page): + next to a section's name opens a line there; Enter adds and selects the task (l, m, r…).
+- **Tasks wait for their start date** on project and label pages (Pending shows them); switch in Settings.

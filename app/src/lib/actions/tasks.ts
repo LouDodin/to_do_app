@@ -77,6 +77,13 @@ async function createTaskNow(input: {
 			...(input.reminders ? { reminders: input.reminders } : {})
 		}
 	});
+	// Created in the Shopping project: a shopping item (29 Nov 2026, Lou Canava: such a task showed
+	// nowhere: validated, so not in the Inbox, and not on the Shopping page without the mark).
+	if (await isShoppingProjectId(input.project_id)) {
+		const mark = await ensureHiddenLabel('shopping', 'f2a93b');
+		const valid = await ensureHiddenLabel(VALIDATED_LABEL, '4caf50');
+		input.label_ids = [...new Set([...(input.label_ids ?? []), mark, valid])];
+	}
 	if (input.label_ids?.length) {
 		await setTaskLabels(id, input.label_ids);
 	}
@@ -157,6 +164,7 @@ async function moveTaskToProjectNow(id: number, projectId: number): Promise<void
 		} else if (fromInboxPage && !validated) {
 			await updateTask(id, { project_id: projectId, section_id: null });
 			await validateTaskNow(id);
+			if (await isShoppingProjectId(projectId)) await addTaskLabelNow(id, await ensureHiddenLabel('shopping', 'f2a93b'));
 			return;
 		} else if (leavingInbox && !validated) {
 			// Still to validate: it stays in the Inbox view until you validate it.
@@ -167,6 +175,17 @@ async function moveTaskToProjectNow(id: number, projectId: number): Promise<void
 		}
 	}
 	await updateTask(id, { project_id: projectId, section_id: null });
+	// Moved into the Shopping project: a shopping item (29 Nov 2026), validated.
+	if (task && task.project_id !== projectId && (await isShoppingProjectId(projectId))) {
+		await addTaskLabelNow(id, await ensureHiddenLabel('shopping', 'f2a93b'));
+		await validateTaskNow(id);
+	}
+}
+
+/** The top-level "Shopping" project (actions/shopping.ts: the Shopping page's own). */
+async function isShoppingProjectId(projectId: number): Promise<boolean> {
+	const p = await db.projects.get(projectId);
+	return !!p && !p.parent_project_id && !p.is_archived && p.title.trim().toLowerCase() === 'shopping';
 }
 
 async function renameTaskNow(id: number, title: string): Promise<void> {

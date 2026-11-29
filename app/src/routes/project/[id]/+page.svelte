@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { heldBack } from '../../../lib/stores/features.svelte';
 	import Icon from '../../../lib/components/Icon.svelte';
 	// Project page: the tasks with no section at the top, then the sections. Redone 13 Nov 2026
 	// (Lou and Lou Canava): plain and compact. The title line holds + (a new task, set up in a
@@ -20,6 +21,7 @@
 	import { clickOutside } from '../../../lib/actions/clickOutside';
 	import { isTaskPending } from '../../../lib/utils/context';
 	import NewTaskDialog from '../../../lib/components/NewTaskDialog.svelte';
+	import InlineAdd from '../../../lib/components/InlineAdd.svelte';
 
 	const projectId = $derived(Number(page.params.id));
 	const project = liveState(() => db.projects.get(projectId), undefined);
@@ -69,9 +71,18 @@
 	}
 	let showDone = $state(readFlag('project_show_done'));
 	let showPending = $state(readFlag('project_show_pending'));
-	const allTasks = $derived({ value: rawTasks.value.filter((t) => showPending || t.done || !isTaskPending(t)).sort(byOrder) });
+	const allTasks = $derived({ value: rawTasks.value.filter((t) => showPending || t.done || !heldBack(t)).sort(byOrder) });
 	let pageMenu = $state(false);
 	let newTaskIn = $state<number | null | undefined>(undefined);
+	// Adding in place (29 Nov 2026): the section being added to (null: no section), and the last
+	// task added, selected in its list so l, m, r… act on it.
+	let addingIn = $state<number | null | undefined>(undefined);
+	let justAdded = $state<number | null>(null);
+	function startAdding(sectionId: number | null) {
+		if (sectionId !== null && folded.includes(sectionId)) toggleFold(sectionId);
+		justAdded = null;
+		addingIn = sectionId;
+	}
 
 	// Parent chain (root → ... → this project's parent), so you can see
 	// where you are in the tree and jump back up a level, per usual app
@@ -345,10 +356,11 @@
 			<input
 				class="title"
 				aria-label="Project name"
+				size={Math.max(4, titleDraft.length + 1)}
 				bind:value={titleDraft}
 				onblur={() => titleDraft.trim() && titleDraft !== project.value!.title && renameProject(projectId, titleDraft.trim())}
 			/>
-			<button class="btn-icon add" onclick={() => (newTaskIn = null)} aria-label="New task in this project" title="New task"><Icon name="plus" size={18} /></button>
+			<button class="btn-icon add" onclick={() => startAdding(null)} aria-label="New task in this project" title="New task"><Icon name="plus" size={18} /></button>
 			<!-- Computer (13 Nov 2026): every option in view, no ⋯. -->
 			<div class="tools">
 				<select class="tool" aria-label="Order" value={order} onchange={(e) => setOrder((e.target as HTMLSelectElement).value as Order)}>
@@ -401,7 +413,8 @@
 			ondragleave={() => dropTarget === null && (dropTarget = undefined)}
 			ondrop={(e) => drop(e, null)}
 		>
-			<TaskList tasks={unassigned} completed={showDone ? 'show' : 'hide'} columnHeads={false} showProject={false} emptyLabel={sections.value.length ? '' : 'No tasks'} onDropOnTask={(ids, t, after) => dropOnTask(ids, t, after, null)} />
+			<TaskList holdLater focusId={justAdded} tasks={unassigned} completed={showDone ? 'show' : 'hide'} columnHeads={false} showProject={false} emptyLabel={sections.value.length || addingIn === null ? '' : 'No tasks'} onDropOnTask={(ids, t, after) => dropOnTask(ids, t, after, null)} />
+			{#if addingIn === null}<InlineAdd {projectId} sectionId={null} onCreated={(id) => (justAdded = id)} onClose={() => (addingIn = undefined)} />{/if}
 		</section>
 
 		{#each sections.value as s, i (s.id)}
@@ -429,8 +442,9 @@
 					<h2 contenteditable="true" onblur={(e) => renameSection(s.id, (e.target as HTMLElement).textContent ?? s.title)} onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), (e.target as HTMLElement).blur())}>
 						{s.title}
 					</h2>
+					<!-- Next to the name (29 Nov 2026, Lou Canava), and in place: see InlineAdd. -->
+					<button class="btn-icon add small" onclick={() => startAdding(s.id)} aria-label="New task in {s.title}" title="New task in this section"><Icon name="plus" size={15} /></button>
 					<span class="count"></span>
-					<button class="btn-icon add small" onclick={() => (newTaskIn = s.id)} aria-label="New task in {s.title}" title="New task in this section"><Icon name="plus" size={15} /></button>
 					<span class="menu-wrap" use:clickOutside={() => menuFor === s.id && (menuFor = null)}>
 						<button class="btn-icon more" onclick={() => (menuFor = menuFor === s.id ? null : s.id)} aria-label="Section actions" aria-expanded={menuFor === s.id}>⋯</button>
 						{#if menuFor === s.id}
@@ -443,7 +457,8 @@
 					</span>
 				</div>
 				{#if !isFolded}
-					<TaskList tasks={list} completed={showDone ? 'show' : 'hide'} columnHeads={false} showProject={false} emptyLabel="" onDropOnTask={(ids, t, after) => dropOnTask(ids, t, after, s.id)} />
+					<TaskList holdLater focusId={justAdded} tasks={list} completed={showDone ? 'show' : 'hide'} columnHeads={false} showProject={false} emptyLabel="" onDropOnTask={(ids, t, after) => dropOnTask(ids, t, after, s.id)} />
+					{#if addingIn === s.id}<InlineAdd {projectId} sectionId={s.id} onCreated={(id) => (justAdded = id)} onClose={() => (addingIn = undefined)} />{/if}
 				{/if}
 			</section>
 		{/each}
@@ -471,7 +486,7 @@
 								<a href="/project/{sp.id}" title={sp.path}>{sp.title}</a>{#if sp.pending}<span class="pend-mark">pending</span>{/if}
 								
 							</h2>
-							<TaskList tasks={list.filter((t) => showPending || t.done || !isTaskPending(t))} showProject={false} columnHeads={false} completed={showDone ? 'show' : 'hide'} emptyLabel="No open tasks" />
+							<TaskList holdLater tasks={list.filter((t) => showPending || t.done || !heldBack(t))} showProject={false} columnHeads={false} completed={showDone ? 'show' : 'hide'} emptyLabel="No open tasks" />
 						</section>
 					{/each}
 				{/if}
@@ -552,6 +567,7 @@
 		align-items: center;
 		gap: 2px;
 		flex: none;
+		margin-left: auto;
 	}
 	.tool {
 		height: 28px;
@@ -639,7 +655,10 @@
 		letter-spacing: -0.01em;
 		border: none;
 		background: none;
-		flex: 1;
+		/* As wide as the name, so + sits next to it (29 Nov 2026); never wider than the line. */
+		flex: 0 1 auto;
+		field-sizing: content;
+		max-width: 100%;
 		/* without it, the box keeps its natural width and pushed + and ⋯ off a phone's screen (the
 		   "Mark pending / Archive on the phone" bug, 13 Nov 2026) */
 		min-width: 0;

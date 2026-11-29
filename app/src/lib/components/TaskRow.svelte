@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { heldBack } from '../stores/features.svelte';
 	import { shown as featureShown } from '../stores/features.svelte';
 	import Icon from './Icon.svelte';
 	import DateField from './DateField.svelte';
@@ -36,6 +37,7 @@
 		simple = false,
 		projectWidth = undefined,
 		lead = undefined,
+		holdLater = false,
 		noProject = false,
 		selected = false,
 		editing = false,
@@ -60,6 +62,8 @@
 		projectWidth?: string;
 		// In place of the completion circle (13 Nov 2026: the candidates of the reviews are picked, not completed).
 		lead?: import('svelte').Snippet<[VikunjaTask]>;
+		// Starting on a later day: greyed, "from 3 Dec" (TaskList holdLater).
+		holdLater?: boolean;
 		noProject?: boolean;
 		selected?: boolean;
 		editing?: boolean;
@@ -372,7 +376,7 @@
 	class:picked
 	class:selecting={selecting && !!onPick}
 	class:dragging
-	class:pending={isTaskPending(task) && !task.done}
+	class:pending={(holdLater ? heldBack(task) : isTaskPending(task)) && !task.done}
 	role="button"
 	tabindex="-1"
 	draggable={!isEditing && !viewport.phone}
@@ -471,7 +475,7 @@
 					else startEdit();
 				}}
 			>
-				{#if task.done && isAbandoned(task)}<span class="pending-mark" title="Abandoned: closed without being done">abandoned</span>{:else if isTaskPending(task)}<span class="pending-mark" title="Pending (on hold)">pending</span>{:else if !task.done && isOngoing(task) && featureShown('ongoing')}<span class="pending-mark ongoing-mark" title="Ongoing">ongoing</span>{/if}{task.title}
+				{#if task.done && isAbandoned(task)}<span class="pending-mark" title="Abandoned: closed without being done">abandoned</span>{:else if isTaskPending(task)}<span class="pending-mark" title="Pending (on hold)">pending</span>{:else if !task.done && holdLater && heldBack(task)}<span class="pending-mark" title="Waits for its start date">from {new Date(task.start_date ?? '').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{:else if !task.done && isOngoing(task) && featureShown('ongoing')}<span class="pending-mark ongoing-mark" title="Ongoing">ongoing</span>{/if}{task.title}
 			</button>
 		{/if}
 

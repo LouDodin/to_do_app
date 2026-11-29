@@ -353,6 +353,15 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 29 Nov 2026: Lou Canava's feedback
+
+| What | Detail |
+|---|---|
+| Add in place | Project page: the section's **+** sits right after its name (it was at the far end of the line), and the project's + right after the project's name (the name box is now as wide as the name). + opens a line in that section (new `InlineAdd.svelte`), cursor in it: Enter adds the task (validated, in that section) and selects its row, so the row keys work at once (l labels, m move, r rename, Enter open); Ctrl/⌘+Enter adds and keeps the line; Esc closes. The full window stays on the N key. |
+| Tasks that start later | A task whose start date is a later day is treated like a pending task on project and label pages: out of the list, shown with **Pending**, greyed, "from 3 Dec" (`startsLater` in `utils/context.ts`, `heldBack` in `stores/features.svelte.ts`). The home page already waited for the start date; Upcoming, Tomorrow and the Weekly review still show such tasks ahead. Settings › Pages and features › **Tasks wait for their start date** (ticked by default) switches it off. |
+| Bug: a task in the Shopping project showed nowhere | Created with N and the Shopping project, it was validated (so not in the Inbox) but had no shopping mark, so the Shopping page did not list it. Now a task created in or moved to the Shopping project gets the mark (and is validated); the Shopping page also lists any task already in that project without it, so nothing earlier stays lost. |
+| Tests | New `e2e/nov29.mjs` (13). |
+
 ## 23 Nov 2026: pages and features per account; tasks named in data checks
 
 | What | Detail |

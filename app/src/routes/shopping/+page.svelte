@@ -11,7 +11,12 @@
 	import type { VikunjaTask } from '../../lib/types';
 
 	const SYSTEM = new Set([SHOPPING_LABEL, 'today', 'next-action', 'p1', 'overdue', 'last-day', 'waiting-for', 'urgent', 'week']);
-	const items = liveState(() => db.tasks.filter((t) => isShopping(t)).toArray(), []);
+	// With the shopping mark, or in the Shopping project (29 Nov 2026: tasks put there before the mark
+	// was added by itself showed nowhere).
+	const items = liveState(async () => {
+		const shop = await db.projects.filter((x) => !x.parent_project_id && !x.is_archived && x.title.trim().toLowerCase() === 'shopping').first();
+		return db.tasks.filter((t) => isShopping(t) || (!!shop && t.project_id === shop.id)).toArray();
+	}, []);
 	const DAY = 86_400_000;
 	const open = $derived(items.value.filter((t) => !t.done));
 	const ticked = $derived(

@@ -75,6 +75,16 @@ export function isTaskPending(task: { labels?: { title: string }[] }): boolean {
 	return hasLabel(task, PENDING_LABEL);
 }
 
+/** Its start date is on a later day (29 Nov 2026, Lou Canava: such a task waits, like a pending one,
+ *  until that day; see stores/features.svelte.ts heldBack). */
+export function startsLater(task: { start_date?: string | null }, now = new Date()): boolean {
+	const s = task.start_date;
+	if (!s || s.startsWith('0001') || s < '2000') return false;
+	const endOfToday = new Date(now);
+	endOfToday.setHours(23, 59, 59, 999);
+	return new Date(s).getTime() > endOfToday.getTime();
+}
+
 /** In progress (see ONGOING_LABEL). */
 export function isOngoing(task: { labels?: { title: string }[] }): boolean {
 	return hasLabel(task, ONGOING_LABEL);

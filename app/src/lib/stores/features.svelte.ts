@@ -5,6 +5,7 @@
 import { setFrontendSetting } from '../api/userSettings';
 import { api } from '../api/client';
 import { isConfigured } from '../api/config';
+import { isTaskPending, startsLater } from '../utils/context';
 
 type UserSettings = { frontend_settings?: Record<string, unknown> } & Record<string, unknown>;
 const KEY = 'tasks_hidden_features';
@@ -22,7 +23,8 @@ export type Feature =
 	| 'home:available'
 	| 'area-switch'
 	| 'reminders'
-	| 'ongoing';
+	| 'ongoing'
+	| 'wait-for-start';
 
 export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: string; hint?: string }[] }[] = [
 	{
@@ -50,7 +52,8 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 		items: [
 			{ key: 'area-switch', label: 'All / Pro / Perso', hint: 'in the top bar' },
 			{ key: 'ongoing', label: 'Ongoing tasks' },
-			{ key: 'reminders', label: 'Reminders' }
+			{ key: 'reminders', label: 'Reminders' },
+			{ key: 'wait-for-start', label: 'Tasks wait for their start date', hint: 'shown with Pending until then' }
 		]
 	}
 ];
@@ -88,6 +91,11 @@ export const features = $state({ hidden: readLocal() });
 /** True unless the account switched it off. */
 export function shown(f: Feature): boolean {
 	return !features.hidden.includes(f);
+}
+
+/** On hold in lists: pending, or (unless switched off) starting on a later day (29 Nov 2026). */
+export function heldBack(t: { labels?: { title: string }[]; start_date?: string | null; done?: boolean }): boolean {
+	return isTaskPending(t) || (!t.done && shown('wait-for-start') && startsLater(t));
 }
 
 /** The device's choice at once, then the account's. */

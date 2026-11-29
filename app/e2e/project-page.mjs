@@ -48,11 +48,11 @@ async function drag(p, name, target, by = '.grip') {
 	const { ctx, p } = await open({ viewport: { width: 1300, height: 900 } });
 	for (const s of ['Alpha', 'Beta', 'Gamma']) { await p.getByPlaceholder('New section…').fill(s); await p.keyboard.press('Enter'); await p.waitForTimeout(700); }
 	for (const [s, t] of [['Alpha', 'a1'], ['Alpha', 'a2'], ['Beta', 'b1'], ['Gamma', 'g1']]) {
-		await box(p, s).getByRole('button', { name: `New task in ${s}` }).click();
-		await p.getByRole('dialog').getByLabel('Task', { exact: true }).fill(`${t} ${st}`);
+		await box(p, s).hover(); await box(p, s).getByRole('button', { name: `New task in ${s}` }).click();
+		await p.locator('.inline-add input').fill(`${t} ${st}`);
 		await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
 	}
-	check('+ on a section opens the window with that section chosen, and the task lands there', (await box(p, 'Gamma').innerText()).toLowerCase().includes(`g1 ${st}`));
+	check('+ on a section opens a line in it, and the task lands there', (await box(p, 'Gamma').innerText()).toLowerCase().includes(`g1 ${st}`));
 	{
 		const txt = async () => (await p.locator('.project-page').innerText()).toLowerCase();
 		check('a pending task is hidden by default', !(await txt()).includes(`held ${st}`) && (await p.locator('.meta').count()) === 0 && (await p.locator('.section-header .count').allInnerTexts()).every((x) => !x.trim()), 'no counts');
@@ -75,7 +75,8 @@ async function drag(p, name, target, by = '.grip') {
 	}
 	// The new task window: a click outside first closes an open menu, then the window
 	{
-		await p.getByRole('button', { name: 'New task in this project' }).click(); await p.waitForTimeout(400);
+		// 29 Nov 2026: the project's + adds in place; the window is the N key's.
+		await p.locator('body').click({ position: { x: 5, y: 5 } }); await p.keyboard.press('n'); await p.waitForTimeout(400);
 		const dlg = p.getByRole('dialog', { name: 'New task' });
 		await dlg.getByLabel('Task', { exact: true }).fill('not to keep');
 		await dlg.getByRole('button', { name: 'Labels' }).click(); await p.waitForTimeout(200);

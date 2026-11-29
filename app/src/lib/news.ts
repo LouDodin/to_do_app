@@ -12,6 +12,16 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
+		id: '2026-11-29',
+		date: '29 Nov 2026',
+		title: 'Add tasks in place, tasks that start later',
+		items: [
+			'In a project, + right next to a section’s name (or the project’s) opens a line there: type, Enter, and the task is selected, so l adds labels at once (m moves, r renames). Ctrl/⌘+Enter keeps the line for the next one.',
+			'A task whose start date is a later day waits out of the project’s list until then; Pending shows it, with “from 3 Dec”. Settings › Pages and features can switch this off.',
+			'A task given the Shopping project now goes onto the Shopping list (it showed nowhere before).'
+		]
+	},
+	{
 		id: '2026-11-23',
 		date: '23 Nov 2026',
 		title: 'Choose your pages and features',

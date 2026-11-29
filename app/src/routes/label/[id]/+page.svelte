@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { heldBack } from '../../../lib/stores/features.svelte';
 	// The tasks of one label, or of several (11 Nov 2026): /label/12+15. The labels shown are chips
 	// at the top (× takes one off, + adds one); with two or more, "All of them" or "Any of them".
 	// The same labels can be added or taken off from the menu, the list follows at once.
@@ -24,7 +25,7 @@
 		const want = ids;
 		const anyOf = any;
 		// Pending (on hold) tasks are left out (13 Nov 2026).
-		return db.tasks.filter((t) => matchesLabels(t, want, anyOf) && (t.done || !isTaskPending(t))).toArray();
+		return db.tasks.filter((t) => matchesLabels(t, want, anyOf) && (t.done || !heldBack(t))).toArray();
 	}, []);
 
 	let adding = $state(false);
@@ -81,7 +82,7 @@
 				</div>
 			{/if}
 		</div>
-		<TaskList tasks={tasks.value} emptyLabel={shown.length > 1 && !any ? 'No task has all of these labels' : 'No tasks'} />
+		<TaskList holdLater tasks={tasks.value} emptyLabel={shown.length > 1 && !any ? 'No task has all of these labels' : 'No tasks'} />
 	</div>
 {:else}
 	<div class="not-found">Label not found.</div>

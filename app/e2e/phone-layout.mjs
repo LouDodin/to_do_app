@@ -34,7 +34,7 @@ check('task: the start day and time on one line', Math.abs(db.y - tb.y) < 4, JSO
 check('task: the time is not cut', await time.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
 check('task: no emoji on Link a task', !(await p.getByRole('button', { name: /Link a task/ }).innerText()).includes('🔗'));
 await p.goto(base + `/project/${P.id}`); await p.waitForTimeout(2500);
-await p.getByRole('button', { name: 'New task in this project' }).click(); await p.waitForTimeout(600);
+await p.locator('.fab').tap(); await p.waitForTimeout(600);
 await p.getByRole('button', { name: 'Labels', exact: true }).click(); await p.waitForTimeout(500);
 const pop = await p.locator('.labels-pop').boundingBox();
 check('new task window: the labels list stays inside the screen', pop && pop.x >= 0 && pop.x + pop.width <= 360, JSON.stringify(pop));
