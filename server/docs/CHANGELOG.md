@@ -353,6 +353,16 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 29 Nov 2026 (evening): the Planner, with meetings from Google / Outlook
+
+| What | Detail |
+|---|---|
+| Planner page (`/planner`, menu, g l) | A day or a week as a time grid (6:00–23:00, quarter hours). **To plan**: the open tasks on today's and the week's lists, and the ongoing ones. Drag one onto a time (phone: tap it, then the time): planned one hour, as its start and end dates (Vikunja's `end_date`). Drag a block to move it (other hour or day), its lower edge to change its length; a click opens the task; × takes it off (end date cleared, start kept). Placed today: label today; later this week: week. Overlapping blocks side by side; a red line at the current time. Tasks filled, meetings outlined. |
+| Meetings | New `automations/calendars.py` (standard library only): every 15 min per account (at once when its links change), in a background thread of `run_poller.py`, reads the private iCal links of the account (setting `tasks_calendar_urls`), unfolds the ICS, handles time zones (the calendar's own VTIMEZONE, then zoneinfo with Outlook's Windows names, then the PC's), expands recurring meetings (DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH, EXDATE, moved or cancelled occurrences), keeps 7 days back to 6 weeks ahead, writes `state/calendars/<user id>.json`. `tools/serve_app.py`: GET `/calendar-events` gives it only to its account. A link that fails keeps its last meetings and is flagged. Links never logged; calendars only read. Tests `automations/test_calendars.py` (6: Google file with VTIMEZONE, weekly with EXDATE and a moved occurrence, all-day, cancelled; Outlook with a Windows zone and a monthly last-Monday; summer time; per-account files, 15-minute pace, failures, switching off). |
+| Settings › Pages and features | **Planner** page; **Meetings in the planner** (ticked by default: unticking hides them and the PC deletes the file); **Calendar links**: add (https:// or webcal://), shown by name only (Google Calendar, Outlook), remove. |
+| Also | Project page: list keys no longer fire while typing in a section's name (Enter there opened the selected task). |
+| Tests | New `e2e/nov29b.mjs` (19); server tests 96. |
+
 ## 29 Nov 2026: Lou Canava's feedback
 
 | What | Detail |

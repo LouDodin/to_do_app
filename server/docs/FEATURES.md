@@ -214,3 +214,4 @@ At the top of the home page, in All, Perso and Pro. Empty, it is just one search
 - **Status**: "task #N" in a problem opens the task.
 - **Add in place** (project page): + next to a section's name opens a line there; Enter adds and selects the task (l, m, r…).
 - **Tasks wait for their start date** on project and label pages (Pending shows them); switch in Settings.
+- **Planner** (day / week time grid): drag tasks onto times, move, resize; meetings from Google / Outlook (private iCal links, read by the PC every 15 min), switchable.

@@ -50,6 +50,8 @@ export interface VikunjaTask {
 	done_at?: string | null;
 	due_date?: string | null;
 	start_date?: string | null;
+	// The end of a block in the Planner (29 Nov 2026): planned from start_date to end_date.
+	end_date?: string | null;
 	project_id: number;
 	labels?: VikunjaLabel[];
 	priority?: number;

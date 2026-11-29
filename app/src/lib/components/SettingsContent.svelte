@@ -13,7 +13,7 @@
 	import { validatedMarkInUse } from '../utils/context';
 	import Modal from './Modal.svelte';
 	import { liveState } from '../db/live.svelte';
-	import { FEATURE_GROUPS, shown, setShown } from '../stores/features.svelte';
+	import { FEATURE_GROUPS, shown, setShown, calendarLinks, setCalendarLinks, loadFeatures } from '../stores/features.svelte';
 	import { db } from '../db/schema';
 	import { findDuplicateLabels, findDuplicateProjects, findDuplicateFilters } from '../utils/dedupe';
 	import { mergeLabelGroup, mergeProjectGroup, removeDuplicateFilters, convertContextFolders, firstSyncDone, NOT_SYNCED_YET } from '../actions/maintenance';
@@ -80,6 +80,29 @@
 	}
 	const acked = $derived(acknowledged());
 	let acking = $state('');
+	let newLink = $state('');
+	const linkName = (u: string) => {
+		try {
+			const url = new URL(u.replace(/^webcals?:/i, 'https:'));
+			return url.hostname.includes('google') ? 'Google Calendar' : url.hostname.includes('outlook') || url.hostname.includes('office') ? 'Outlook' : url.hostname;
+		} catch {
+			return 'Calendar';
+		}
+	};
+	async function addLink() {
+		const u = newLink.trim();
+		if (!/^(https|webcals?):\/\//i.test(u)) return toastStore.error('A calendar link starts with https:// or webcal://');
+		try {
+			await setCalendarLinks([...calendarLinks.urls, u]);
+			newLink = '';
+			toastStore.success('Calendar added: its meetings reach the Planner within a few minutes');
+		} catch {
+			toastStore.error('Could not save it (offline?)');
+		}
+	}
+	$effect(() => {
+		if (!calendarLinks.loaded) void loadFeatures();
+	});
 	// "task #N" in a problem: a link to the task, with its title when it is on this device
 	// (23 Nov 2026, Lou: make it easier to find the tasks a problem is about).
 	const localTitles = liveState(async () => new Map((await db.tasks.toArray()).map((t) => [t.id, t.title])), new Map<number, string>());
@@ -442,6 +465,21 @@
 				{/each}
 			</div>
 		{/each}
+		<!-- 29 Nov 2026: the calendars whose meetings the Planner shows (read by the PC every 15 min). -->
+		<h3>Calendar links</h3>
+		<div class="cal-links">
+			{#each calendarLinks.urls as u, i (u)}
+				<div class="cal-link">
+					<span class="dim small">{linkName(u)}</span>
+					<button class="btn small" onclick={() => setCalendarLinks(calendarLinks.urls.filter((x) => x !== u))} aria-label="Remove calendar link {i + 1}">Remove</button>
+				</div>
+			{/each}
+			<div class="cal-add">
+				<input type="url" bind:value={newLink} placeholder="Private iCal address (https://… .ics)" aria-label="New calendar link" onkeydown={(e) => e.key === 'Enter' && addLink()} />
+				<button class="btn small" disabled={!newLink.trim()} onclick={addLink}>Add</button>
+			</div>
+			<p class="dim small">Google Calendar: Settings › your calendar › <i>Secret address in iCal format</i>. Outlook: Settings › Calendar › Shared calendars › Publish a calendar › ICS. Read only, every 15 minutes, seen only by you.</p>
+		</div>
 	</section>
 
 	<section>
@@ -629,6 +667,25 @@
 	}
 	.dot.bad {
 		background: var(--danger);
+	}
+	.cal-links {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		max-width: 560px;
+	}
+	.cal-link,
+	.cal-add {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.cal-link span {
+		flex: 1;
+	}
+	.cal-add input {
+		flex: 1;
+		min-width: 0;
 	}
 	.feat-list {
 		display: flex;

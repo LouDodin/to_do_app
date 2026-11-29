@@ -245,7 +245,7 @@
 
 	// "g" then a letter jumps to a page (g h home, g i Inbox, g p Shopping, g t Tomorrow, g c Upcoming (13 Nov 2026), g w Weekly,
 	// g b Bin); g u and g s open the Help centre on Updates and Settings.
-	const jumps: Record<string, string> = { h: '/', i: '/inbox', p: '/shopping', t: '/today-review', c: '/upcoming', w: '/weekly', b: '/bin' };
+	const jumps: Record<string, string> = { h: '/', i: '/inbox', p: '/shopping', t: '/today-review', c: '/upcoming', w: '/weekly', b: '/bin', l: '/planner' };
 	let gAt = 0;
 	async function doUndo() {
 		const what = await undo();

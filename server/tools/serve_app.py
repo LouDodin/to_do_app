@@ -89,6 +89,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 body = b'{}'
             self.reply(200, body)
             return None
+        if self.path.split('?')[0] == '/calendar-events':
+            # The planner's meetings (29 Nov 2026): state/calendars/<user id>.json, written by
+            # automations/calendars.py from the account's own calendar links, given only to it.
+            user = self.user_of(self.headers.get('Authorization', ''))
+            if not user:
+                self.reply(401, b'{"error":"sign in first"}')
+                return None
+            try:
+                f = HERE.parent / 'state' / 'calendars' / f"{int(user.get('id'))}.json"
+                data = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
+            except (OSError, ValueError, TypeError):
+                data = {}
+            data.pop('key', None)
+            self.reply(200, json.dumps({'events': data.get('events', []), 'updated': data.get('updated'), 'failed': data.get('failed', [])}, ensure_ascii=False).encode('utf-8'))
+            return None
         if self.path.split('?')[0] == '/health.json':
             try:
                 report = json.loads(HEALTH.read_text(encoding='utf-8'))

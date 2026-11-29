@@ -11,7 +11,8 @@ state\\automations) and one for every account that switched the automations on i
 there and its log in logs\\automations-<username>.log. An account switched off (its token file
 removed) has its poller stopped within half a minute.
 
-It also sends the task reminders to the phones, every minute (reminders.py, 19 Nov 2026).
+It also sends the task reminders to the phones, every minute (reminders.py, 19 Nov 2026), and
+reads the accounts' calendar links for the planner's meetings (calendars.py, 29 Nov 2026).
 
 Only one copy can run at a time (a lock in state\\automations\\poller.lock).
 Logs: logs\\automations.log. Problems: state\\automations\\errors.log, read by the hourly
@@ -26,6 +27,15 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import reminders  # noqa: E402
+import calendars  # noqa: E402
+import threading  # noqa: E402
+
+
+def _calendars():
+    try:
+        calendars.tick(ROOT, log=log)
+    except Exception as e:  # noqa: BLE001
+        log(f"calendars: {e}")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -89,6 +99,7 @@ def main():
     accounts = {}  # name -> {"env", "proc", "pause", "started", "next"}
     last_scan = 0
     last_reminders = 0
+    cal_thread = None
     while True:
         now = time.time()
         # Task reminders on the phone (19 Nov 2026), every minute, for every account: see reminders.py.
@@ -98,6 +109,11 @@ def main():
                 reminders.check(ROOT, log=log)
             except Exception as e:  # noqa: BLE001
                 log(f"reminders: {e}")
+            # Meetings for the planner (29 Nov 2026): each account's calendar links, every 15 min,
+            # in the background (reading a calendar can take seconds).
+            if cal_thread is None or not cal_thread.is_alive():
+                cal_thread = threading.Thread(target=_calendars, daemon=True)
+                cal_thread.start()
         if now - last_scan > 30:
             last_scan = now
             wanted = account_settings()

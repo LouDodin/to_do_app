@@ -16,6 +16,8 @@ export type Feature =
 	| 'page:tomorrow'
 	| 'page:weekly'
 	| 'page:bin'
+	| 'page:planner'
+	| 'meetings'
 	| 'home:ongoing'
 	| 'home:today'
 	| 'home:week'
@@ -34,6 +36,7 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 			{ key: 'page:upcoming', label: 'Upcoming' },
 			{ key: 'page:tomorrow', label: 'Tomorrow' },
 			{ key: 'page:weekly', label: 'Weekly review' },
+			{ key: 'page:planner', label: 'Planner' },
 			{ key: 'page:bin', label: 'Bin' }
 		]
 	},
@@ -53,6 +56,7 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 			{ key: 'area-switch', label: 'All / Pro / Perso', hint: 'in the top bar' },
 			{ key: 'ongoing', label: 'Ongoing tasks' },
 			{ key: 'reminders', label: 'Reminders' },
+			{ key: 'meetings', label: 'Meetings in the planner', hint: 'from your calendar links below' },
 			{ key: 'wait-for-start', label: 'Tasks wait for their start date', hint: 'shown with Pending until then' }
 		]
 	}
@@ -64,6 +68,7 @@ export const PAGE_PATHS: Partial<Record<Feature, string>> = {
 	'page:upcoming': '/upcoming',
 	'page:tomorrow': '/today-review',
 	'page:weekly': '/weekly',
+	'page:planner': '/planner',
 	'page:bin': '/bin'
 };
 
@@ -98,11 +103,19 @@ export function heldBack(t: { labels?: { title: string }[]; start_date?: string 
 	return isTaskPending(t) || (!t.done && shown('wait-for-start') && startsLater(t));
 }
 
+// The private iCal links of the account's calendars (29 Nov 2026): read by the PC every 15 min
+// (automations/calendars.py) for the planner's meetings. Secrets: kept in the account only.
+const CAL_KEY = 'tasks_calendar_urls';
+export const calendarLinks = $state({ urls: [] as string[], loaded: false });
+
 /** The device's choice at once, then the account's. */
 export async function loadFeatures(): Promise<void> {
 	if (!isConfigured()) return;
 	try {
 		const user = await api.get<{ settings?: UserSettings }>('/api/v1/user');
+		const links = user.settings?.frontend_settings?.[CAL_KEY];
+		calendarLinks.urls = Array.isArray(links) ? links.filter((u): u is string => typeof u === 'string') : [];
+		calendarLinks.loaded = true;
 		const remote = user.settings?.frontend_settings?.[KEY];
 		if (remote !== undefined) {
 			features.hidden = clean(remote);
@@ -121,4 +134,11 @@ export async function setShown(f: Feature, on: boolean): Promise<void> {
 	} catch {
 		/* offline: kept on this device, sent with the next change */
 	}
+}
+
+/** Adds or removes a calendar link (https://, or webcal:// as Google and Outlook give them). */
+export async function setCalendarLinks(urls: string[]): Promise<void> {
+	const clean = [...new Set(urls.map((u) => u.trim()).filter((u) => /^(https|webcals?):\/\//i.test(u)))].slice(0, 6);
+	await setFrontendSetting(CAL_KEY, clean);
+	calendarLinks.urls = clean;
 }
