@@ -136,7 +136,7 @@ Every device switches to a new version by itself: the app checks the PC's versio
 
 ## Search and Filter (19 Oct, reworked 25 Oct and 30 Nov)
 
-- **One box, in the top bar**, on every page: typing filters the page you are on at once (home blocks, project, label, filter, Upcoming, Planner). Words are found in the title, the notes, the **label names** and the **project name** (every word, any order, accents ignored).
+- **One box, in the top bar**, on every page: typing filters the page you are on at once (home blocks, project, label, filter, Planner). Words are found in the title, the notes, the **label names** and the **project name** (every word, any order, accents ignored).
 - Below it, the matches from **everywhere** (recent searches when empty): arrows and **Enter** open one. **×** or **Esc** clears the words, and going to another page clears them too. ⌘K / Ctrl+K or / puts the cursor in it.
 - Phone: a button in the top bar opens the box; closed, it turns the accent colour while the page is filtered, with × beside it.
 - **Filter** button on the home page: label chips (Enter or a click; tap a chip for "not"; All of them / Any of them with two or more), due date (overdue, today, next 7 days, has / has no due date, between two dates) and project (sub-projects included); **Clear** removes them. Combined (AND) with the words of the top box, across the whole view. Not remembered: the home page always opens on the blocks.
@@ -188,7 +188,7 @@ Every device switches to a new version by itself: the app checks the PC's versio
 
 - **Project page**: name with + (new task window) and ⋯ (order, completed, pending tasks, pending project, archive); sections dragged by their title bar or handle, folded, + and ⋯ each; compact rows without column names.
 - **Pending tasks** hidden everywhere except their own Weekly step and their project page on request.
-- **Upcoming** (`/upcoming`): the next 7 days with planned and due tasks; plan with the row menu or by dragging; the week's list not planned yet; Later.
+- **Planner, List** (ex-Upcoming, merged 30 Nov 2026; `g c`, `/upcoming` redirects to `/planner?view=list`): a strip of the next 7 days, Overdue, To schedule (the week's list with no day), then every day for two months at least; plan with the calendar button or by dragging onto a day; + adds a task for a day. Day / Week / List remembered per device (`planner_mode`).
 - **The week's list**: label `week`, picked in the Weekly review (☆); the home page's This week block and a group of Tomorrow's priorities.
 - **Tomorrow's candidates**: This week, Next actions, Due soon, Due later, Recently added.
 - **Appearance** per device: Light, Black, Like the device; labels in shades of grey; black icon with Black.
@@ -214,3 +214,4 @@ Every device switches to a new version by itself: the app checks the PC's versio
 - **One search box** (30 Nov): the top box filters the current page; Enter opens a match from everywhere. Home: a **Filter** button for labels, due date and project.
 - **Swipe to plan** (phone): Today, Tomorrow, This week, a day.
 - **Weekly review, step 4**: Place the big ones in the Planner.
+- **Upcoming merged into the Planner** (30 Nov): Planner › Day / Week / List; one menu entry, one Settings switch.

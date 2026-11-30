@@ -12,25 +12,25 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-11-30b',
+		id: '2026-11-30c',
 		date: '30 Nov 2026',
-		title: 'One search box, swipe to plan, a tidier app',
+		title: 'Upcoming joins the Planner; one search box, swipe to plan',
 		items: [
+			'Planner (menu, or g l): Day and Week show your days hour by hour, following All / Pro / Perso. Drag a task from To plan onto a time (on the phone: tap it, then the time); drag it to move it, its lower edge to make it longer; × takes it off.',
+			'List, in the Planner (or g c), replaces Upcoming: a strip of the next 7 days, then Overdue and To schedule (the week’s list with no day yet), then every day for two months at least, up to your last planned task. Plan a task for a day with the calendar button on its row, or drag it onto a day; + next to a day adds a task for that day. Each device remembers Day, Week or List.',
 			'One box at the top: type and the page you are on keeps only the matching tasks (title, notes, labels, project); below it, matches from everywhere, Enter opens one. × or Esc clears it, and so does going to another page. Ctrl/⌘+K or / puts the cursor in it. On the phone it turns colour while the page is filtered, with × beside it.',
 			'Home page: Filter, next to the blocks, for labels (Enter turns one into a chip, a tap makes it “not”), a due date or a project; Clear removes them. They combine with the words of the top box.',
 			'On the phone, swipe a task to the left to plan it: Today, Tomorrow (from 9:00), This week or a day. Undo in the message.',
 			'Weekly review, in four steps: Clean up (tick Desktop, Downloads, Emails and the Inbox, a click on the line; the Inbox also ticks itself once it is empty, and Open takes you there), Projects and tasks on hold (no next action, pending, waiting for, untouched), Plan the coming week (your list for the week, then Planned this week, not done, Overdue, Due in the next 7 days and the same groups as Tomorrow; in place of the circle of each task, the calendar puts it on the week’s list, the moon on tomorrow’s, one above the other on the phone), and Place the big ones in the Planner (Open the Planner ›).',
 			'Every page now has the same centred width on a computer, ticks are in the app’s colours, and a label’s page has its title.',
-			'The Planner follows All / Pro / Perso, like the home page.',
 			'On the phone: the buttons of the New task window are larger, and the round + no longer covers a task’s page or Settings.'
 		]
 	},
 	{
 		id: '2026-11-29b',
 		date: '29 Nov 2026',
-		title: 'The Planner, with your meetings; add tasks in place',
+		title: 'Your meetings in the Planner; add tasks in place',
 		items: [
-			'Planner (menu, or g l): your day or week hour by hour. Drag a task from To plan onto a time (on the phone: tap it, then the time); drag it to move it, its lower edge to make it longer; × takes it off.',
 			'Your Google or Outlook meetings in it, read only: add your calendar’s private link in Settings › Pages and features › Calendar links. Untick “Meetings in the planner” to hide them.',
 			'In a project, + right next to a section’s name (or the project’s) opens a line there: type, Enter, and the task is selected, so l adds labels at once (m moves, r renames). Ctrl/⌘+Enter keeps the line for the next one.',
 			'A task whose start date is a later day waits out of the project’s list until then; Pending shows it, with “from 3 Dec”. Settings › Pages and features can switch this off.',
@@ -81,19 +81,17 @@ export const NEWS: NewsEntry[] = [
 			'A task’s page on the phone: the day and the time side by side, the time no longer cut; Link a task, Duplicate, Abandon and Delete fit on the line.',
 			'The New task window on the phone: the Start, Due and Labels lists open across the window, never past the screen’s edge.',
 			'Tomorrow (the evening review): only what is ahead, no figures. Clean the Inbox first (Open takes you there; its box ticks itself once the Inbox is empty, or tick it yourself), then your list for tomorrow, then To consider, in groups: Planned for today, not done, Due by tomorrow, This week, Next actions, Due in the next two weeks, Due later, Recently added. A moon (like Tomorrow in the menu) in place of the circle chooses a task for tomorrow; filled, it is chosen, and a tap takes it off.',
-			'The week’s list (label “week”): the calendar in the Weekly review. These tasks have their own block on the home page (This week, under Today) and a group in Tomorrow; on Upcoming, those with no day yet wait at the top, under To schedule.',
-			'Upcoming on the phone: bigger places to tap for completing, planning and + on each day.',
+			'The week’s list (label “week”): the calendar in the Weekly review. These tasks have their own block on the home page (This week, under Today) and a group in Tomorrow.',
 			'No coloured emoji left (the link and the tick in the task menus are grey line icons).'
 		]
 	},
 	{
 		id: '2026-11-14f',
 		date: '14 Nov 2026',
-		title: 'Tomorrow, the Weekly review and Upcoming, simpler; All Pro Perso at the top',
+		title: 'Tomorrow and the Weekly review, simpler; All Pro Perso at the top',
 		items: [
 			'At the top: All, Pro and Perso written side by side (click one); the house takes you Home. The home page no longer has Show completed.',
-			'The Inbox is a page of its own, first in the menu (g i): Inbox, Shopping, Upcoming, Tomorrow, Weekly review, Bin, then your projects, filters and labels. No count next to Shopping.',
-			'Upcoming (in the menu, g c): a strip of the next 7 days at the top (a dot under a day with something), then Overdue and To schedule, then every day one by one, for two months at least and up to your last planned task, with the name of each month between them. Plan a task for a day with the calendar button on its row, or drag it onto a day; + next to a day adds a task for that day.',
+			'The Inbox is a page of its own, first in the menu (g i), then the other pages, then your projects, filters and labels. No count next to Shopping.',
 			'Labels in the menu: the ones the app and the automations act on come first, on a line of their own (today, week, next-action, p1, overdue, last-day, waiting-for, shopping); your other labels follow below. Keep their names: renaming one stops what it drives.',
 			'The cart (Shopping) is a grey line icon like the others, in the menu, in the New task box (shaped like Add, filled once ticked: with a title typed, it goes on the Shopping list at once) and on a task’s page. Giving a task in the Inbox the label “shopping” does the same.'
 		]
@@ -107,7 +105,7 @@ export const NEWS: NewsEntry[] = [
 			'Sections: drag one by its title bar to move it (the handle ⠿ appears when you point at it; on the phone it is always there, faintly). › folds it, + adds a task to it, ⋯ has Move up, Move down and Delete. Click a section’s name to rename it. No numbers of tasks: just the tasks.',
 			'A new task, in a small window (+ next to a project, a section or a day): the title, notes, then one row of buttons: project, section, start, due (Today, Tomorrow, In a week, or a date), labels (each label chosen shows by its name, with ×). Enter: add · ⌘/Ctrl+Enter: add another · Esc: close. A click outside first closes an open menu, then the window (nothing is added).',
 			'Sub-projects are listed at the bottom of a parent project’s page, each with its tasks (open ones only: not pending, not archived).',
-			'Pending: put a task on hold from its page. It then shows nowhere (home page, Tomorrow, Weekly review, Upcoming, filters, labels), whatever its labels or dates, except in the Weekly review’s Pending tasks step and on its project’s page with Pending.',
+			'Pending: put a task on hold from its page. It then shows nowhere (home page, Tomorrow, Weekly review, Planner, filters, labels), whatever its labels or dates, except in the Weekly review’s Pending tasks step and on its project’s page with Pending.',
 			'Black theme (Help centre › Settings › Appearance, on each device): a black page with white text and dot-matrix titles, in the spirit of Nothing phones. “Like the device” follows the phone or computer (light by day, black when it is set to dark). “Labels in shades of grey” takes the colours away. With Black, the app’s icon is black too: remove the app from the home screen and add it again to get it.',
 			'Abandon: the task now goes to the Bin, marked “Abandoned” (kept 30 days); Restore there brings it back as a task to do. Tasks abandoned earlier join it too.',
 			'Sign-in: only your username and password are asked (Change server if needed), with the names password managers look for: Bitwarden can fill them, also on the phone.',

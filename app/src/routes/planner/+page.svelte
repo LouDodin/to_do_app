@@ -8,8 +8,10 @@
 	// planned for today gets the "today" label, later this week "week".
 	// Meetings come from the account's calendar links (Settings › Pages and features), read by the PC
 	// every 15 minutes, shown greyed, read only. "Meetings in the planner" can be switched off there.
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import UpcomingList from '$lib/components/UpcomingList.svelte';
 	import { liveState } from '$lib/db/live.svelte';
 	import { db } from '$lib/db/schema';
 	import { updateTask, addTaskLabel } from '$lib/actions/tasks';
@@ -30,7 +32,9 @@
 
 	type Meeting = { start: string; end: string; title: string; allDay: boolean };
 
-	let mode = $state<'day' | 'week'>('week');
+	// Day and Week: the hour grid; List: every day ahead, the ex-Upcoming page (30 Nov 2026).
+	type Mode = 'day' | 'week' | 'list';
+	let mode = $state<Mode>('week');
 	let anchor = $state(startOfDay(new Date()));
 	let meetings = $state<Meeting[]>([]);
 	let meetingsInfo = $state<{ updated?: string; failed?: number[] }>({});
@@ -40,7 +44,7 @@
 	onMount(() => {
 		try {
 			const m = localStorage.getItem('planner_mode');
-			mode = m === 'day' || m === 'week' ? m : viewport.phone ? 'day' : 'week';
+			mode = m === 'day' || m === 'week' || m === 'list' ? m : viewport.phone ? 'day' : 'week';
 		} catch {
 			mode = viewport.phone ? 'day' : 'week';
 		}
@@ -54,8 +58,18 @@
 			clearInterval(m);
 		};
 	});
-	function setMode(m: 'day' | 'week') {
+	// ?view=list (g c, old Upcoming links) opens a view, then the address is tidied.
+	$effect(() => {
+		const v = page.url.searchParams.get('view');
+		if (v === 'day' || v === 'week' || v === 'list') {
+			untrack(() => setMode(v));
+			void goto('/planner', { replaceState: true, keepFocus: true, noScroll: true });
+		}
+	});
+	function setMode(m: Mode) {
+		const wasList = mode === 'list';
 		mode = m;
+		if (wasList && m !== 'list') requestAnimationFrame(() => gridEl?.scrollTo({ top: (8 - FIRST) * HOUR - 12 }));
 		try {
 			localStorage.setItem('planner_mode', m);
 		} catch {
@@ -269,17 +283,23 @@
 	<header class="top">
 		<h1>Planner</h1>
 		<div class="nav">
-			<button class="btn small" onclick={() => (anchor = startOfDay(new Date()))}>Today</button>
-			<button class="btn-icon" aria-label="Previous" onclick={() => (anchor = addDays(anchor, mode === 'day' ? -1 : -7))}>‹</button>
-			<button class="btn-icon" aria-label="Next" onclick={() => (anchor = addDays(anchor, mode === 'day' ? 1 : 7))}>›</button>
-			<span class="range">{title}</span>
+			{#if mode !== 'list'}
+				<button class="btn small" onclick={() => (anchor = startOfDay(new Date()))}>Today</button>
+				<button class="btn-icon" aria-label="Previous" onclick={() => (anchor = addDays(anchor, mode === 'day' ? -1 : -7))}>‹</button>
+				<button class="btn-icon" aria-label="Next" onclick={() => (anchor = addDays(anchor, mode === 'day' ? 1 : 7))}>›</button>
+				<span class="range">{title}</span>
+			{/if}
 			<div class="seg" role="radiogroup" aria-label="View">
 				<button role="radio" aria-checked={mode === 'day'} class:on={mode === 'day'} onclick={() => setMode('day')}>Day</button>
 				<button role="radio" aria-checked={mode === 'week'} class:on={mode === 'week'} onclick={() => setMode('week')}>Week</button>
+				<button role="radio" aria-checked={mode === 'list'} class:on={mode === 'list'} onclick={() => setMode('list')}>List</button>
 			</div>
 		</div>
 	</header>
 
+	{#if mode === 'list'}
+		<div class="list-wrap"><UpcomingList /></div>
+	{:else}
 	<div class="body">
 		<aside class="toplan" aria-label="To plan">
 			{#each toPlan as [name, list] (name)}
@@ -375,9 +395,16 @@
 			</div>
 		</div>
 	</div>
+	{/if}
 </div>
 
 <style>
+	.list-wrap {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 0 4px;
+	}
 	.planner {
 		display: flex;
 		flex-direction: column;

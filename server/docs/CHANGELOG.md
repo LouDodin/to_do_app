@@ -353,6 +353,17 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 30 Nov 2026 (late): Upcoming merged into the Planner
+
+App only; nothing changes on the PC.
+
+| What | How |
+|---|---|
+| One page | The Planner has three views: **Day**, **Week** (hour grid) and **List** (the old Upcoming page, now `components/UpcomingList.svelte`). Remembered per device in `planner_mode`. |
+| Old ways in | `/upcoming` (links, the installed app's shortcut) redirects to `/planner?view=list`; `g c` opens the List. App shortcuts (manifest): Planner instead of Upcoming. |
+| Menu and Settings | One **Planner** entry; Settings › Pages and features has one Planner switch (the old Upcoming switch is dropped: anyone who had hidden Upcoming keeps the Planner). |
+| Tests | `e2e/nov30b.mjs` (11 checks); menu order and switch tests updated. |
+
 ## 30 Nov 2026 (evening): one search box, swipe to plan, Weekly review step 4
 
 App only; nothing changes on the PC.

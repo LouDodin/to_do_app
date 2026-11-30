@@ -41,7 +41,7 @@ export default defineConfig({
 				shortcuts: [
 					{ name: 'New task', short_name: 'New task', url: '/quick-add', icons: [{ src: 'icons/new-task-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icons/new-task-96.png', sizes: '96x96', type: 'image/png' }] },
 					{ name: 'Weekly review', short_name: 'Weekly', url: '/weekly' },
-					{ name: 'Upcoming', short_name: 'Upcoming', url: '/upcoming' },
+					{ name: 'Planner', short_name: 'Planner', url: '/planner' },
 					{ name: 'Tomorrow', short_name: 'Tomorrow', url: '/today-review' }
 				],
 				// Android: "Share" from any app → Tasks → a new task in the Inbox.

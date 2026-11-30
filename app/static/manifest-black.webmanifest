@@ -36,9 +36,9 @@
    "url": "/weekly"
   },
   {
-   "name": "Upcoming",
-   "short_name": "Upcoming",
-   "url": "/upcoming"
+   "name": "Planner",
+   "short_name": "Planner",
+   "url": "/planner"
   },
   {
    "name": "Tomorrow",

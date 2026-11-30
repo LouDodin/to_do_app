@@ -73,8 +73,9 @@ const shot = (p, name, clip) => p.screenshot({ path: `${out}/${name}.png`, ...(c
 		for (const t of [a, b2, c2, d2]) await lab(t, validated);
 		await lab(b2, week); await lab(d2, week);
 		await p.goto(base + '/'); await wait(p, 6000);
-		await p.goto(base + '/upcoming'); await wait(p, 2000);
+		await p.goto(base + '/planner?view=list'); await wait(p, 2500); // Upcoming is the Planner's List since 30 Nov 2026
 		await shot(p, 'desk-upcoming', { x: 250, y: 0, width: 1030, height: 800 });
+		await p.evaluate(() => localStorage.setItem('planner_mode', 'week'));
 	}
 	// help
 	await p.goto(base + '/'); await wait(p, 1500);

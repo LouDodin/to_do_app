@@ -248,9 +248,9 @@
 	const newsUnseen = $derived(news.unseen > 0);
 	const isLoginRoute = $derived(page.url.pathname.startsWith('/login'));
 
-	// "g" then a letter jumps to a page (g h home, g i Inbox, g p Shopping, g t Tomorrow, g c Upcoming (13 Nov 2026), g w Weekly,
+	// "g" then a letter jumps to a page (g h home, g i Inbox, g p Shopping, g t Tomorrow, g c the Planner's List (ex-Upcoming), g w Weekly,
 	// g b Bin); g u and g s open the Help centre on Updates and Settings.
-	const jumps: Record<string, string> = { h: '/', i: '/inbox', p: '/shopping', t: '/today-review', c: '/upcoming', w: '/weekly', b: '/bin', l: '/planner' };
+	const jumps: Record<string, string> = { h: '/', i: '/inbox', p: '/shopping', t: '/today-review', c: '/planner?view=list', w: '/weekly', b: '/bin', l: '/planner' };
 	let gAt = 0;
 	async function doUndo() {
 		const what = await undo();
@@ -278,7 +278,7 @@
 				helpStore.show(e.key === 'u' ? 'updates' : 'settings');
 				return;
 			}
-			if (gAt && Date.now() - gAt < 1200 && jumps[e.key] && !Object.entries(PAGE_PATHS).some(([f, path]) => path === jumps[e.key] && !shown(f as Feature))) {
+			if (gAt && Date.now() - gAt < 1200 && jumps[e.key] && !Object.entries(PAGE_PATHS).some(([f, path]) => path === jumps[e.key].split('?')[0] && !shown(f as Feature))) {
 				e.preventDefault();
 				gAt = 0;
 				goto(jumps[e.key]);

@@ -260,8 +260,9 @@
 	// Keyboard shortcuts (computer only): the essentials, two columns.
 	const keys: [string, string][] = [
 		['n', 'New task'],
-		['/ or Ctrl+K', 'Search'],
+		['/ or Ctrl+K', 'Search (filters this page)'],
 		['g h · g i · g p', 'Home · Inbox · Shopping'],
+		['g l · g c', 'Planner · its List'],
 		['g t · g w · g b', 'Tomorrow · Weekly · Bin'],
 		['? · g u · g s', 'Help · Updates · Settings'],
 		['↑ ↓ or k j', 'Move in a list'],
@@ -314,7 +315,7 @@
 			<dt>Top bar</dt>
 			<dd>Left: <b>☰</b> the menu, <b>Home</b>, <b>All</b> <b>Pro</b> <b>Perso</b> (what the home page and the menu show){viewport.phone ? '' : ', back and forward'}. Middle: <b>Search</b>. Right: undo{viewport.phone ? '' : ', redo, + New task'} and <b>?</b> this Help centre.{#if viewport.phone}{' '}New task: the round <b>+</b> at the bottom.{/if}</dd>
 			<dt>☰ Menu</dt>
-			<dd>Every place: Inbox, Shopping, Upcoming, Tomorrow, Weekly review, Bin, then your projects, filters and labels (each with its +). Click a heading to fold it.</dd>
+			<dd>Every place: Inbox, Shopping, Planner, Tomorrow, Weekly review, Bin, then your projects, filters and labels (each with its +). Click a heading to fold it.</dd>
 			<dt>A page</dt>
 			<dd>Its title, its own buttons at the top right, then its tasks. Click a task’s circle to complete it, the <b>+</b> at the end of its row to open it.</dd>
 			<dt>? Help centre</dt>

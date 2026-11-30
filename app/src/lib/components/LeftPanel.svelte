@@ -100,14 +100,13 @@
 </script>
 
 <!-- The menu (10 Nov 2026): every place of the app, top to bottom: the pages (Inbox, Shopping,
-     Upcoming, Tomorrow, Weekly review, Bin: 13 Nov 2026; Home is the house in the top bar), then projects, filters and labels
+     Planner (with Upcoming as its List since 30 Nov 2026), Tomorrow, Weekly review, Bin: 13 Nov 2026; Home is the house in the top bar), then projects, filters and labels
      (each heading folds). -->
 <div class="panel">
 	<div class="scroll scroll-y">
 		<nav class="places" aria-label="Pages">
 			<a href="/inbox" class="place" class:active={page.url.pathname === '/inbox'}><span class="ic"><Icon name="inbox" size={16} /></span>Inbox</a>
 			{#if shown('page:shopping')}<a href="/shopping" class="place" class:active={page.url.pathname === '/shopping'}><span class="ic"><Icon name="cart" size={16} /></span>Shopping</a>{/if}
-			{#if shown('page:upcoming')}<a href="/upcoming" class="place" class:active={page.url.pathname === '/upcoming'}><span class="ic"><Icon name="upcoming" size={16} /></span>Upcoming</a>{/if}
 			{#if shown('page:planner')}<a href="/planner" class="place" class:active={page.url.pathname === '/planner'}><span class="ic"><Icon name="planner" size={16} /></span>Planner</a>{/if}
 			{#if shown('page:tomorrow')}<a href="/today-review" class="place" class:active={page.url.pathname === '/today-review'}><span class="ic"><Icon name="moon" size={16} /></span>Tomorrow</a>{/if}
 			{#if shown('page:weekly')}<a href="/weekly" class="place" class:active={page.url.pathname === '/weekly'}><span class="ic"><Icon name="calendar" size={16} /></span>Weekly review</a>{/if}
