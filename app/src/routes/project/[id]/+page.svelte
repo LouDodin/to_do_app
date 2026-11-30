@@ -413,7 +413,7 @@
 			ondragleave={() => dropTarget === null && (dropTarget = undefined)}
 			ondrop={(e) => drop(e, null)}
 		>
-			<TaskList holdLater focusId={justAdded} tasks={unassigned} completed={showDone ? 'show' : 'hide'} columnHeads={false} showProject={false} emptyLabel={sections.value.length || addingIn === null ? '' : 'No tasks'} onDropOnTask={(ids, t, after) => dropOnTask(ids, t, after, null)} />
+			<TaskList holdLater focusId={justAdded} tasks={unassigned} completed={showDone ? 'show' : 'hide'} showProject={false} emptyLabel={sections.value.length || addingIn === null ? '' : 'No tasks'} onDropOnTask={(ids, t, after) => dropOnTask(ids, t, after, null)} />
 			{#if addingIn === null}<InlineAdd {projectId} sectionId={null} onCreated={(id) => (justAdded = id)} onClose={() => (addingIn = undefined)} />{/if}
 		</section>
 
@@ -457,7 +457,7 @@
 					</span>
 				</div>
 				{#if !isFolded}
-					<TaskList holdLater focusId={justAdded} tasks={list} completed={showDone ? 'show' : 'hide'} columnHeads={false} showProject={false} emptyLabel="" onDropOnTask={(ids, t, after) => dropOnTask(ids, t, after, s.id)} />
+					<TaskList holdLater focusId={justAdded} tasks={list} completed={showDone ? 'show' : 'hide'} showProject={false} emptyLabel="" onDropOnTask={(ids, t, after) => dropOnTask(ids, t, after, s.id)} />
 					{#if addingIn === s.id}<InlineAdd {projectId} sectionId={s.id} onCreated={(id) => (justAdded = id)} onClose={() => (addingIn = undefined)} />{/if}
 				{/if}
 			</section>
@@ -486,7 +486,7 @@
 								<a href="/project/{sp.id}" title={sp.path}>{sp.title}</a>{#if sp.pending}<span class="pend-mark">pending</span>{/if}
 								
 							</h2>
-							<TaskList holdLater tasks={list.filter((t) => showPending || t.done || !heldBack(t))} showProject={false} columnHeads={false} completed={showDone ? 'show' : 'hide'} emptyLabel="No open tasks" />
+							<TaskList holdLater tasks={list.filter((t) => showPending || t.done || !heldBack(t))} showProject={false} completed={showDone ? 'show' : 'hide'} emptyLabel="No open tasks" />
 						</section>
 					{/each}
 				{/if}

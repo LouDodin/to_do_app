@@ -3,21 +3,25 @@
 	// selection; put the List there so I can drag straight into the calendar"): the List (overdue,
 	// to schedule, each day ahead) and then every other open task, by project. Drag one onto a time
 	// (computer), or tap it then tap the time (phone). A task already in the grid gets one more slot.
+	// 30 Nov 2026 (evening, Lou Canava): Tomorrow's groups too (To consider: due soon, next actions…),
+	// and when the panel is pulled wider, each task's project and labels.
 	import { liveState } from '../db/live.svelte';
 	import { db } from '../db/schema';
 	import { upcoming } from '../utils/upcoming';
-	import { reviewable, inInboxView } from '../utils/reviews';
-	import { isTaskPending, inView, isOngoing } from '../utils/context';
+	import { reviewable, inInboxView, candidates, excludedProjectIds } from '../utils/reviews';
+	import { isSingleTasksProject } from '../db/queries';
+	import { isTaskPending, inView, isOngoing, visibleLabels } from '../utils/context';
 	import { shown } from '../stores/features.svelte';
 	import { matchText } from '../utils/selfFilter';
 	import { pageSearch } from '../stores/pageSearch.svelte';
 	import { areaFilter } from '../stores/areaFilter.svelte';
 	import type { VikunjaTask, VikunjaProject } from '../types';
 
-	let { placing = $bindable(null), inGrid }: { placing: number | null; inGrid: Set<number> } = $props();
+	let { placing = $bindable(null), inGrid, wide = false }: { placing: number | null; inGrid: Set<number>; wide?: boolean } = $props();
 
 	const tasks = liveState(() => db.tasks.toArray(), [] as VikunjaTask[]);
 	const projects = liveState(() => db.projects.toArray(), [] as VikunjaProject[]);
+	const filters = liveState(() => db.filters.toArray(), []);
 	const byId = $derived(new Map(projects.value.map((p) => [p.id, p])));
 	const now = new Date();
 	const shownTasks = $derived(
@@ -40,7 +44,18 @@
 	const later = $derived(days.filter((d) => d.name !== 'Today'));
 	const before = $derived(new Set([...u.overdue, ...u.toPlan, ...days.flatMap((d) => d.items)].map((t) => t.id)));
 	const ongoing = $derived(shown('ongoing') ? shownTasks.filter((t) => isOngoing(t) && !isTaskPending(t) && !before.has(t.id)) : []);
-	const listed = $derived(new Set([...before, ...ongoing.map((t) => t.id)]));
+	const listedFirst = $derived(new Set([...before, ...ongoing.map((t) => t.id)]));
+	// Tomorrow's groups (the same as its page, the same projects left out).
+	const consider = $derived(
+		candidates(shownTasks, projects.value, {
+			skip: listedFirst,
+			excluded: excludedProjectIds(filters.value.find((f) => f.title.toLowerCase() === 'tomorrow')?.filters?.filter),
+			singleProjects: new Set(projects.value.filter((p) => isSingleTasksProject(p)).map((p) => p.id))
+		})
+			.filter((g) => g.tasks.length)
+			.map((g) => ({ name: g.group === 'Due soon' ? 'Due in the next two weeks' : g.group, tasks: g.tasks }))
+	);
+	const listed = $derived(new Set([...listedFirst, ...consider.flatMap((g) => g.tasks.map((t) => t.id))]));
 	const path = (id: number): string => {
 		const p = byId.get(id);
 		if (!p) return '';
@@ -71,7 +86,9 @@
 		}}
 		onclick={() => (placing = placing === t.id ? null : t.id)}
 		title={inGrid.has(t.id) ? `${t.title}: already in the planner, drop it again for one more slot` : t.title}
-		>{#if inGrid.has(t.id)}<span class="in" aria-label="in the planner"></span>{/if}{t.title}</button
+		><span class="tl">{#if inGrid.has(t.id)}<span class="in" aria-label="in the planner"></span>{/if}{t.title}</span>{#if wide}{@const ls = visibleLabels(t.labels)}{#if path(t.project_id) || ls.length}<span class="meta"
+					>{#if path(t.project_id)}<span class="proj">{path(t.project_id)}</span>{/if}{#each ls as l (l.id)}<span class="lab" style:--c="#{l.hex_color}">{l.title}</span>{/each}</span
+				>{/if}{/if}</button
 	>
 {/snippet}
 
@@ -84,6 +101,15 @@
 		{#each d.items as t (t.id)}{@render item(t)}{/each}
 	{/each}
 	{#if ongoing.length}<h2>Ongoing</h2>{#each ongoing as t (t.id)}{@render item(t)}{/each}{/if}
+	{#if consider.length}
+		<h2 class="others">To consider</h2>
+		{#each consider as g (g.name)}
+			<details open={searching || !['Due later', 'Recently added'].includes(g.name)}>
+				<summary>{g.name} <span class="n">{g.tasks.length}</span></summary>
+				{#each g.tasks as t (t.id)}{@render item(t)}{/each}
+			</details>
+		{/each}
+	{/if}
 	{#if others.length}
 		<h2 class="others">Not planned</h2>
 		{#each others as [name, list] (name)}
@@ -136,7 +162,9 @@
 		font-size: var(--fs-xs);
 	}
 	.item {
-		display: block;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
 		width: 100%;
 		text-align: left;
 		padding: 5px 8px;
@@ -149,6 +177,33 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.tl,
+	.meta {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* Pulled wider: the project, then the labels, as small coloured words. */
+	.meta {
+		display: flex;
+		gap: 4px 8px;
+		flex-wrap: wrap;
+		white-space: normal;
+		font-size: var(--fs-xs);
+		color: var(--text-dim);
+	}
+	.lab {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+	.lab::before {
+		content: '';
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--c);
 	}
 	.item:hover {
 		border-color: var(--border-strong);

@@ -37,7 +37,17 @@
 	const FIRST = 6; // the grid shows 6:00 to 23:00
 	const LAST = 23;
 
-	type Meeting = { start: string; end: string; title: string; allDay: boolean };
+	// What the calendar says about a meeting (30 Nov 2026, Lou Canava): shown when it is clicked.
+	type Meeting = { start: string; end: string; title: string; allDay: boolean; description?: string; location?: string; link?: string; organiser?: string; guests?: string[]; moreGuests?: number };
+	let meetingOpen = $state<Meeting | null>(null);
+	let allGuests = $state(false);
+	/** Text with its https links clickable (nothing else is turned into a link). */
+	const parts = (text: string) => text.split(/(https:\/\/[^\s<>"')\]]+)/g).map((x, i) => ({ text: x, link: i % 2 === 1 }));
+	const safe = (u?: string) => (u && /^https:\/\//.test(u) ? u : undefined);
+	const meetingWhen = (m: Meeting) =>
+		m.allDay
+			? new Date(`${m.start}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+			: `${new Date(m.start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, ${hhmm(new Date(m.start))}–${hhmm(new Date(m.end))}`;
 
 	// Day and Week: the hour grid; List: every day ahead, the ex-Upcoming page (30 Nov 2026).
 	type Mode = 'day' | 'week' | 'list';
@@ -67,6 +77,8 @@
 		const m = local('planner_mode');
 		mode = m === 'day' || m === 'week' || m === 'list' ? m : viewport.phone ? 'day' : 'week';
 		workWeek = local('planner_workweek') === '1';
+		const pw = Number(local('planner_panel_w'));
+		if (pw >= 200 && pw <= 720) panelW = pw;
 		void loadMeetings();
 		void loadPlanner();
 		const t = setInterval(() => (now = new Date()), 60_000);
@@ -92,6 +104,23 @@
 		if (m === 'list') big = false;
 		if (wasList && m !== 'list') requestAnimationFrame(() => gridEl?.scrollTo({ top: (8 - FIRST) * HOUR - 12 }));
 		keep('planner_mode', m);
+	}
+	// The panel can be pulled wider by its right edge (30 Nov 2026, Lou Canava), each device.
+	let panelW = $state(260);
+	let resizing = $state<{ x0: number; w0: number } | null>(null);
+	function resizeStart(e: PointerEvent) {
+		e.preventDefault();
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+		resizing = { x0: e.clientX, w0: panelW };
+	}
+	function resizeMove(e: PointerEvent) {
+		if (!resizing) return;
+		panelW = Math.round(Math.max(200, Math.min(Math.min(720, innerWidth - 420), resizing.w0 + e.clientX - resizing.x0)));
+	}
+	function resizeEnd() {
+		if (!resizing) return;
+		resizing = null;
+		keep('planner_panel_w', String(panelW));
 	}
 	function setWorkWeek(on: boolean) {
 		workWeek = on;
@@ -470,11 +499,24 @@
 		<div class="list-wrap"><UpcomingList /></div>
 	{:else}
 	<div class="body">
-		<aside class="toplan" aria-label="To plan">
+		<aside class="toplan" aria-label="To plan" style:width={viewport.phone ? undefined : `${panelW}px`}>
 			{#if placing !== null}<p class="hint now-tap">{viewport.phone ? 'Now tap a time' : 'Now click a time'} <button class="link" onclick={() => (placing = null)}>Cancel</button></p>{/if}
 			{#if shown('meetings') && meetingsInfo.failed?.length}<p class="hint">A calendar link could not be read (Settings).</p>{/if}
-			<PlannerPanel bind:placing {inGrid} />
+			<PlannerPanel bind:placing {inGrid} wide={!viewport.phone && panelW >= 360} />
 		</aside>
+		{#if !viewport.phone}
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div
+				class="resize"
+				class:on={!!resizing}
+				title="Pull to widen the list"
+				onpointerdown={resizeStart}
+				onpointermove={resizeMove}
+				onpointerup={resizeEnd}
+				onpointercancel={resizeEnd}
+				ondblclick={() => ((panelW = panelW < 360 ? 420 : 260), keep('planner_panel_w', String(panelW)))}
+			></div>
+		{/if}
 
 		<div class="grid-wrap">
 			<div class="heads" style:--n={days.length}>
@@ -483,7 +525,7 @@
 					<div class="dhead" class:today={sameDay(d, now)}>
 						<span class="dname">{d.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
 						<span class="dnum">{d.getDate()}</span>
-						{#each allDay(d) as m (m.title + m.start)}<span class="allday" title={m.title}>{m.title}</span>{/each}
+						{#each allDay(d) as m (m.title + m.start)}<button class="allday" title={m.title} onclick={() => ((meetingOpen = m), (allGuests = false))}>{m.title}</button>{/each}
 					</div>
 				{/each}
 			</div>
@@ -511,9 +553,10 @@
 						{#each layout(d).filter((b) => !(ghost && b.occ?.key === ghost.key && !drag?.copy && ghostDay !== ymd(d))) as b0 (b0.key)}
 							{@const b = drag?.copy ? b0 : view(b0)}
 							{#if b.meeting}
-								<div class="block meeting {size(b.height)}" style:top="{b.top}px" style:height="{b.height}px" style:left="calc({(b.col / b.cols) * 100}% + 2px)" style:width="calc({100 / b.cols}% - 4px)" title="{b.meeting.title} · {hhmm(b.start)}–{hhmm(b.end)}">
-									{@render blockBody(b.meeting.title, b.start, b.end, b.height)}
-								</div>
+								{@const m = b.meeting}
+								<button class="block meeting {size(b.height)}" style:top="{b.top}px" style:height="{b.height}px" style:left="calc({(b.col / b.cols) * 100}% + 2px)" style:width="calc({100 / b.cols}% - 4px)" title="{m.title} · {hhmm(b.start)}–{hhmm(b.end)}" onclick={(e) => (e.stopPropagation(), (meetingOpen = m), (allGuests = false))}>
+									{@render blockBody(m.title, b.start, b.end, b.height)}
+								</button>
 							{:else if b.occ}
 								{@const o = b.occ}
 								<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -586,6 +629,32 @@
 		<div class="choices">
 			<button class="btn" onclick={() => applyRemove('one')}>This one only</button>
 			<button class="btn primary" onclick={() => applyRemove('after')}>This one and all after</button>
+		</div>
+	</Modal>
+{/if}
+
+{#if meetingOpen}
+	{@const m = meetingOpen}
+	<Modal title={m.title} onClose={() => (meetingOpen = null)}>
+		<div class="meet">
+			<p class="mwhen">{meetingWhen(m)}{#if m.location}<br /><span class="faint">{m.location}</span>{/if}</p>
+			{#if safe(m.link)}<a class="btn primary join" href={safe(m.link)} target="_blank" rel="noopener noreferrer">Join the meeting</a>{/if}
+			{#if m.organiser || m.guests?.length}
+				<div class="people">
+					{#if m.organiser}<p><span class="faint">Organiser</span> {m.organiser}</p>{/if}
+					{#if m.guests?.length}
+						<p>
+							<span class="faint">Guests ({m.guests.length + (m.moreGuests ?? 0)})</span>
+							{(allGuests ? m.guests : m.guests.slice(0, 8)).join(', ')}{#if !allGuests && (m.guests.length > 8 || m.moreGuests)}…
+								<button class="link" onclick={() => (allGuests = true)}>all</button>{/if}{#if allGuests && m.moreGuests} and {m.moreGuests} more{/if}
+						</p>
+					{/if}
+				</div>
+			{/if}
+			{#if m.description}
+				<p class="desc">{#each parts(m.description) as part, i (i)}{#if part.link}<a href={part.text} target="_blank" rel="noopener noreferrer">{part.text}</a>{:else}{part.text}{/if}{/each}</p>
+			{/if}
+			{#if !m.description && !m.link && !m.guests?.length && !m.location}<p class="faint">Your calendar shares no more about it.</p>{/if}
 		</div>
 	</Modal>
 {/if}
@@ -667,6 +736,7 @@
 	}
 	.toplan {
 		width: 260px;
+		min-width: 0;
 		flex: none;
 		overflow-y: auto;
 		border-right: 1px solid var(--border);
@@ -984,8 +1054,29 @@
 		padding: 10px 16px 12px;
 		margin: 0;
 	}
-	.planner.big .toplan {
-		width: 240px;
+	/* The panel's right edge: pull it to widen the list (double-click: wide / narrow). */
+	.resize {
+		flex: none;
+		width: 9px;
+		margin: 0 -4px;
+		cursor: col-resize;
+		position: relative;
+		z-index: 3;
+		touch-action: none;
+	}
+	.resize::after {
+		content: '';
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 4px;
+		width: 1px;
+		background: transparent;
+	}
+	.resize:hover::after,
+	.resize.on::after {
+		background: var(--accent);
+		width: 2px;
 	}
 	.now-tap {
 		margin: 0 0 6px;
@@ -1071,5 +1162,47 @@
 	}
 	.faint {
 		color: var(--text-faint);
+	}
+	/* A meeting's details */
+	button.block.meeting {
+		text-align: left;
+		cursor: pointer;
+		font: inherit;
+		font-size: 12px;
+	}
+	button.allday {
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.meet {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		max-width: 560px;
+	}
+	.mwhen {
+		margin: 0;
+	}
+	.join {
+		align-self: flex-start;
+	}
+	.people p {
+		margin: 0 0 6px;
+		font-size: var(--fs-sm);
+		overflow-wrap: anywhere;
+	}
+	.people .faint {
+		margin-right: 6px;
+	}
+	.desc {
+		margin: 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		font-size: var(--fs-sm);
+		max-height: 40vh;
+		overflow-y: auto;
+		border-top: 1px solid var(--border);
+		padding-top: 10px;
 	}
 </style>

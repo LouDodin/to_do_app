@@ -137,6 +137,39 @@ class Reading(unittest.TestCase):
         self.assertEqual(by_title(ev)['Lab meeting, room 2'][0]['start'], '2026-07-01T07:30:00Z')  # UTC+2
 
 
+DETAILED = """BEGIN:VCALENDAR
+BEGIN:VEVENT
+DTSTART:20261202T090000Z
+DTEND:20261202T100000Z
+UID:d1@outlook.com
+SUMMARY:Project review with a rather long name for the calendar
+DESCRIPTION:Agenda:\\n1. Figures\\n2. Next steps\\n\\nJoin: https://teams.microsoft.com/l/meetup-join/abc
+ def?x=1
+LOCATION:Room 4\\, building B
+ORGANIZER;CN=Ann Lee:mailto:ann@example.org
+ATTENDEE;CN=Lou Canava;PARTSTAT=ACCEPTED:mailto:lou@example.org
+ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:bob@example.org
+END:VEVENT
+END:VCALENDAR
+"""
+
+
+class Details(unittest.TestCase):
+    """30 Nov 2026 (Lou Canava): a click on a meeting shows what the calendar says about it."""
+
+    def test_description_link_place_people(self):
+        ev = cal.events(DETAILED, NOW)[0]
+        self.assertEqual(ev['description'].split('\n')[:3], ['Agenda:', '1. Figures', '2. Next steps'])
+        self.assertEqual(ev['link'], 'https://teams.microsoft.com/l/meetup-join/abcdef?x=1')
+        self.assertEqual(ev['location'], 'Room 4, building B')
+        self.assertEqual(ev['organiser'], 'Ann Lee')
+        self.assertEqual(ev['guests'], ['Lou Canava', 'bob@example.org'])
+
+    def test_nothing_more_when_the_calendar_says_nothing(self):
+        ev = cal.events(GOOGLE, NOW)[0]
+        self.assertFalse({'description', 'link', 'guests'} & set(ev))
+
+
 class Accounts(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()

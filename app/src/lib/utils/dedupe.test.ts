@@ -35,8 +35,10 @@ describe('dedupe', () => {
 });
 
 describe('dedupe names', () => {
-	it('ignores case, accents, emoji and punctuation', () => {
-		expect(findDuplicateLabels([{ id: 1, title: 'Today' } as any, { id: 2, title: ' today 🔥' } as any])).toHaveLength(1);
+	it('ignores case, accents and spacing; emoji count (30 Nov 2026)', () => {
+		expect(findDuplicateLabels([{ id: 1, title: 'Today' } as any, { id: 2, title: ' today ' } as any])).toHaveLength(1);
+		expect(findDuplicateLabels([{ id: 1, title: '🔥Energy' } as any, { id: 2, title: '🔥🔥🔥Energy' } as any])).toHaveLength(0);
+		expect(findDuplicateLabels([{ id: 1, title: '🔥 Energy' } as any, { id: 2, title: '🔥️ energy' } as any])).toHaveLength(1);
 		expect(findDuplicateLabels([{ id: 1, title: 'Café' } as any, { id: 2, title: 'cafe' } as any])).toHaveLength(1);
 	});
 });

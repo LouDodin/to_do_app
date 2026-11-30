@@ -32,8 +32,9 @@ const HOUR = 48, FIRST = 6;
 await p.locator('.grid').evaluate((g) => g.scrollTo({ top: 0 }));
 const col = (i) => p.locator('.col').nth(i);
 const item = p.locator('.toplan .item', { hasText: `gym session ${st}` });
-await p.locator('.toplan summary', { hasText: `Slots ${st}` }).click(); await p.waitForTimeout(300);
-check('beside the grid: the List and every other task (Not planned, by project)', (await p.locator('.toplan h2', { hasText: 'Not planned' }).count()) === 1 && (await item.isVisible()));
+// A new task with no date: under To consider › Recently added (folded at first), since 30 Nov evening.
+await p.locator('.toplan details', { has: p.locator('.item', { hasText: `gym session ${st}` }) }).locator('summary').click(); await p.waitForTimeout(300);
+check('beside the grid: the List, To consider and every other task', (await p.locator('.toplan h2', { hasText: 'To consider' }).count()) === 1 && (await item.isVisible()));
 await item.dragTo(col(1), { targetPosition: { x: 30, y: (10 - FIRST) * HOUR + 2 } }); await p.waitForTimeout(2000);
 let t = await req('GET', `/api/v1/tasks/${X.id}`);
 check('dropped on Tuesday 10:00: planned there', new Date(t.start_date).getTime() === dayN(1, 10).getTime(), t.start_date);

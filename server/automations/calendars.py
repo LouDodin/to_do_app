@@ -70,6 +70,49 @@ def unescape(v):
     return v.replace('\\n', ' ').replace('\\N', ' ').replace('\\,', ',').replace('\\;', ';').replace('\\\\', '\\').strip()
 
 
+def unescape_text(v):
+    """A text value with its line breaks kept (a description)."""
+    return re.sub(r'\\([nN,;\\])', lambda m: '\n' if m.group(1) in 'nN' else m.group(1), v).strip()
+
+
+LINK = re.compile(r'https://[^\s<>"\')\]]+')
+MEETING_HOSTS = ('teams.microsoft.com', 'teams.live.com', 'zoom.us', 'meet.google.com', 'webex.com', 'whereby.com', 'gotomeeting.com', 'meet.jit.si')
+
+
+def person(params, value):
+    """'CN=Ann Lee:mailto:ann@x.org' -> 'Ann Lee' (or the address when there is no name)."""
+    name = params.get('CN', '').strip()
+    mail = value[7:] if value.lower().startswith('mailto:') else value
+    return (name or mail).strip()[:80]
+
+
+def details(props, multi):
+    """What a click on a meeting shows (30 Nov 2026, Lou Canava): its description, place, video
+    link, organiser and guests. Kept short; only https links are offered."""
+    d = {}
+    desc = unescape_text(props.get('DESCRIPTION', ({}, ''))[1])
+    if desc:
+        d['description'] = desc[:2000]
+    loc = unescape(props.get('LOCATION', ({}, ''))[1])
+    if loc:
+        d['location'] = loc[:200]
+    candidates = [props.get(k, ({}, ''))[1] for k in ('X-MICROSOFT-SKYPETEAMSMEETINGURL', 'X-GOOGLE-CONFERENCE', 'URL')] + [loc, desc]
+    links = [m.group(0).rstrip('.,;>') for c in candidates if c for m in LINK.finditer(unescape_text(c))]
+    meet = next((u for u in links if any(h in u.lower() for h in MEETING_HOSTS)), None)
+    if meet:
+        d['link'] = meet[:600]
+    elif props.get('URL', ({}, ''))[1].startswith('https://'):
+        d['link'] = props['URL'][1][:600]
+    if 'ORGANIZER' in props:
+        d['organiser'] = person(*props['ORGANIZER'])
+    guests = [person(p, v) for p, v in multi.get('ATTENDEE', [])]
+    if guests:
+        d['guests'] = [g for g in guests if g][:40]
+        if len(guests) > 40:
+            d['moreGuests'] = len(guests) - 40
+    return d
+
+
 def components(lines):
     """The VEVENT and VTIMEZONE blocks: [(name, [(prop, params, value), …], children)]."""
     stack, done = [], []
@@ -281,10 +324,10 @@ def events(text, now=None):
         if c[0] != 'VEVENT':
             continue
         props = {}
-        multi = {'EXDATE': []}
+        multi = {'EXDATE': [], 'ATTENDEE': []}
         for n, p, v in c[1]:
-            if n == 'EXDATE':
-                multi['EXDATE'].append((p, v))
+            if n in multi:
+                multi[n].append((p, v))
             else:
                 props.setdefault(n, (p, v))
         if 'DTSTART' not in props:
@@ -296,21 +339,22 @@ def events(text, now=None):
             masters.setdefault(uid or id(props), []).append((props, multi))
     out = []
 
-    def emit(props, s_local, s_tz, all_day, length):
+    def emit(props, s_local, s_tz, all_day, length, multi=None):
         if props.get('STATUS', ({}, ''))[1].upper() == 'CANCELLED':
             return
         title = unescape(props.get('SUMMARY', ({}, ''))[1]) or 'Busy'
+        extra = details(props, multi or {})
         if all_day:
             s, e = s_local.date(), (s_local + length).date()
             if datetime.combine(e, datetime.min.time()).replace(tzinfo=timezone.utc) < lo or datetime.combine(s, datetime.min.time()).replace(tzinfo=timezone.utc) > hi:
                 return
-            out.append({'start': s.isoformat(), 'end': e.isoformat(), 'title': title, 'allDay': True})
+            out.append({'start': s.isoformat(), 'end': e.isoformat(), 'title': title, 'allDay': True, **extra})
             return
         s = to_utc(s_local, s_tz)
         e = to_utc(s_local + length, s_tz)
         if e < lo or s > hi:
             return
-        out.append({'start': s.strftime('%Y-%m-%dT%H:%M:%SZ'), 'end': e.strftime('%Y-%m-%dT%H:%M:%SZ'), 'title': title, 'allDay': False})
+        out.append({'start': s.strftime('%Y-%m-%dT%H:%M:%SZ'), 'end': e.strftime('%Y-%m-%dT%H:%M:%SZ'), 'title': title, 'allDay': False, **extra})
 
     for uid, items in masters.items():
         for props, multi in items:
@@ -344,15 +388,15 @@ def events(text, now=None):
                         continue
                     if st in overrides:
                         continue  # emitted from its own block below
-                    emit(props, st, s_tz, all_day, length)
+                    emit(props, st, s_tz, all_day, length, multi)
             except (ValueError, KeyError, IndexError):
                 continue
     for uid, items in moved.items():
-        for props, _ in items:
+        for props, mmulti in items:
             try:
                 s_local, s_tz, all_day = when(props['DTSTART'], tzs)
                 e_local = when(props['DTEND'], tzs)[0] if 'DTEND' in props else s_local + (parse_duration(props['DURATION'][1]) if 'DURATION' in props else timedelta(hours=1))
-                emit(props, s_local, s_tz, all_day, e_local - s_local)
+                emit(props, s_local, s_tz, all_day, e_local - s_local, mmulti)
             except (ValueError, KeyError, IndexError):
                 continue
     out.sort(key=lambda x: x['start'])

@@ -353,6 +353,22 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 30 Nov 2026 (last of the day): Lou Canava's evening feedback
+
+App, and the PC's calendar reader (server restarted).
+
+| Feedback | Done |
+|---|---|
+| "Somewhere to see every completed task, in case one was ticked by mistake long ago" | **Completed** page (menu, `g d`; a switch in Pages and features): every completed task, the latest first, by day; the top search box searches all of them; untick to reopen. |
+| "Show each column's name, following the screen when I scroll, in project sections too" | Column names (Task, Project, Start, Due, Links) above every list on a computer, sticky; now in projects and their sections. |
+| "🔥Energy and 🔥🔥🔥Energy flagged as a label conflict" | The duplicate check (`utils/dedupe.ts`) keeps emoji; only case, accents and spaces are ignored. |
+| "Labels of the same colour scattered in the menu" | Colours outside the colour order are grouped colour by colour (by hue), names in natural order (`utils/labelSort.ts`). |
+| "With l, put the cursor on the closest label as I type; Shift+Enter validates, then the next" | Label box: closest match first and highlighted (accents, case, emoji ignored; initials work); Shift+Enter adds it and empties the box. |
+| "Widen the Planner list, with labels and projects; Tomorrow's content in it" | The panel's right edge pulls (200–720 px, remembered per device); from 360 px each task shows its project and labels; **To consider** holds Tomorrow's groups. |
+| "Open an Outlook / Google meeting: description, link, guests" | `automations/calendars.py` now keeps description (2,000 characters max), place, the https video link (Teams, Zoom, Meet…), organiser and guests (40 max); a click on a meeting shows them. Outlook gives them only for a calendar published with all details. |
+
+Tests: `e2e/nov30d.mjs` (14 checks), `test_calendars.py` (8), unit tests for labels and duplicates.
+
 ## 30 Nov 2026 (late night): the Planner after Lou Canava's feedback
 
 App only; nothing changes on the PC.

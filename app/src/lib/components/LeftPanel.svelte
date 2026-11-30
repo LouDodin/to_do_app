@@ -110,6 +110,7 @@
 			{#if shown('page:planner')}<a href="/planner" class="place" class:active={page.url.pathname === '/planner'}><span class="ic"><Icon name="planner" size={16} /></span>Planner</a>{/if}
 			{#if shown('page:tomorrow')}<a href="/today-review" class="place" class:active={page.url.pathname === '/today-review'}><span class="ic"><Icon name="moon" size={16} /></span>Tomorrow</a>{/if}
 			{#if shown('page:weekly')}<a href="/weekly" class="place" class:active={page.url.pathname === '/weekly'}><span class="ic"><Icon name="calendar" size={16} /></span>Weekly review</a>{/if}
+			{#if shown('page:completed')}<a href="/completed" class="place" class:active={page.url.pathname === '/completed'}><span class="ic"><Icon name="check" size={16} /></span>Completed</a>{/if}
 			<!-- The Bin with the pages (13 Nov 2026), no longer pinned at the bottom. -->
 			{#if shown('page:bin')}<a href="/bin" class="place" class:active={page.url.pathname === '/bin'}><span class="ic"><Icon name="trash" size={16} /></span>Bin</a>{/if}
 		</nav>

@@ -10,7 +10,7 @@ const projs = await (await fetch(api + '/api/v1/projects', { headers: H })).json
 const tasks = await (await fetch(api + '/api/v1/tasks?per_page=50', { headers: H })).json();
 const labels = await (await fetch(api + '/api/v1/labels', { headers: H })).json();
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
-const pages = ['/', '/inbox', '/shopping', '/planner#day', '/planner#week', '/planner#list', '/today-review', '/weekly', '/bin', `/project/${projs.find((p) => p.title === 'HOME').id}`, `/project/${projs.find((p) => p.title === 'Move flat').id}`, `/task/${tasks[0].id}`, `/label/${labels[0].id}`, '/settings?tab=help', '/settings?tab=updates', '/settings?tab=status', '/settings?tab=settings'];
+const pages = ['/', '/inbox', '/shopping', '/planner#day', '/planner#week', '/planner#list', '/today-review', '/weekly', '/completed', '/bin', `/project/${projs.find((p) => p.title === 'HOME').id}`, `/project/${projs.find((p) => p.title === 'Move flat').id}`, `/task/${tasks[0].id}`, `/label/${labels[0].id}`, '/settings?tab=help', '/settings?tab=updates', '/settings?tab=status', '/settings?tab=settings'];
 for (const w of (process.env.WS ?? '320,360,390,412,600,768,1024,1280').split(',').map(Number)) {
 	const c = await b.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 	await c.addInitScript(([a, j]) => { localStorage.setItem('vikunja_api_url', a); localStorage.setItem('vikunja_jwt', j); localStorage.setItem('news_seen', '2099'); }, [api, jwt]);

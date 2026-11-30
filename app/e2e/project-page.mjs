@@ -93,7 +93,7 @@ async function drag(p, name, target, by = '.grip') {
 	check('three sections, in order', JSON.stringify(await heads(p)) === '["Alpha","Beta","Gamma"]', JSON.stringify(await heads(p)));
 	check('an empty section shows no "No tasks" line', !(await p.locator('.project-page').innerText()).includes('No tasks'));
 	const hb = await box(p, 'Alpha').locator('.section-header').boundingBox(); const r1 = await box(p, 'Alpha').locator('.row').first().boundingBox();
-	check('the first task sits right under its section title', r1.y - (hb.y + hb.height) < 12, r1.y - (hb.y + hb.height));
+	check('the first task sits right under its section title (and its column names, 30 Nov 2026)', r1.y - (hb.y + hb.height) < 36, r1.y - (hb.y + hb.height));
 	if (shots) await p.screenshot({ path: `${shots}/project-desk.png` });
 	await drag(p, 'Gamma', 'Alpha');
 	check('drag Gamma above Alpha: it goes first', JSON.stringify(await heads(p)) === '["Gamma","Alpha","Beta"]', JSON.stringify(await heads(p)));

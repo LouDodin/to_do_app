@@ -250,7 +250,7 @@
 
 	// "g" then a letter jumps to a page (g h home, g i Inbox, g p Shopping, g t Tomorrow, g c the Planner's List (ex-Upcoming), g w Weekly,
 	// g b Bin); g u and g s open the Help centre on Updates and Settings.
-	const jumps: Record<string, string> = { h: '/', i: '/inbox', p: '/shopping', t: '/today-review', c: '/planner?view=list', w: '/weekly', b: '/bin', l: '/planner' };
+	const jumps: Record<string, string> = { h: '/', i: '/inbox', p: '/shopping', t: '/today-review', c: '/planner?view=list', w: '/weekly', b: '/bin', l: '/planner', d: '/completed' };
 	let gAt = 0;
 	async function doUndo() {
 		const what = await undo();

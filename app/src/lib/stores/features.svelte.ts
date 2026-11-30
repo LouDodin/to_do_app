@@ -15,6 +15,7 @@ export type Feature =
 	| 'page:tomorrow'
 	| 'page:weekly'
 	| 'page:bin'
+	| 'page:completed'
 	| 'page:planner'
 	| 'meetings'
 	| 'home:ongoing'
@@ -35,6 +36,7 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 			{ key: 'page:tomorrow', label: 'Tomorrow' },
 			{ key: 'page:weekly', label: 'Weekly review' },
 			{ key: 'page:planner', label: 'Planner', hint: 'with its List of the days ahead' },
+			{ key: 'page:completed', label: 'Completed' },
 			{ key: 'page:bin', label: 'Bin' }
 		]
 	},
@@ -66,6 +68,7 @@ export const PAGE_PATHS: Partial<Record<Feature, string>> = {
 	'page:tomorrow': '/today-review',
 	'page:weekly': '/weekly',
 	'page:planner': '/planner',
+	'page:completed': '/completed',
 	'page:bin': '/bin'
 };
 

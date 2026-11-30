@@ -263,6 +263,7 @@
 		['/ or Ctrl+K', 'Search (filters this page)'],
 		['g h · g i · g p', 'Home · Inbox · Shopping'],
 		['g l · g c', 'Planner · its List'],
+		['g d', 'Completed'],
 		['g t · g w · g b', 'Tomorrow · Weekly · Bin'],
 		['? · g u · g s', 'Help · Updates · Settings'],
 		['↑ ↓ or k j', 'Move in a list'],

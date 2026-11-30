@@ -221,7 +221,7 @@
 
 {#if visibleTasks.length > 0 && columnHeads && !(listW && listW < COMPACT)}
 	<div class="head" aria-hidden="true" style:--col-project={projectWidth ?? (simple ? '240px' : undefined)}>
-		<span class="h-main"></span>
+		<span class="h-main">Task</span>
 		<span class="h-project">Project</span>
 		{#if !simple}<span class="h-date">Start</span>{/if}
 		<span class="h-date">Due</span>
@@ -296,13 +296,20 @@
 	.completed-toggle.active {
 		color: var(--text-dim);
 	}
+	/* The column names stay at the top while the list scrolls (30 Nov 2026, Lou Canava). */
 	.head {
 		display: flex;
 		gap: 4px;
-		padding: 0 8px 4px;
+		padding: 6px 8px 4px;
 		margin: 0 -8px;
 		font-size: var(--fs-xs);
-		color: var(--text-faint);
+		font-weight: 500;
+		color: var(--text-dim);
+		position: sticky;
+		top: 0;
+		z-index: 4;
+		background: var(--bg);
+		border-bottom: 1px solid var(--border);
 	}
 	.head > span {
 		flex-shrink: 0;
@@ -310,7 +317,7 @@
 	}
 	.h-main {
 		flex: 1 !important;
-		padding: 0 !important;
+		padding: 0 0 0 34px !important;
 		margin-right: 8px;
 	}
 	.h-project { width: var(--col-project); box-sizing: border-box; }

@@ -10,13 +10,14 @@ export interface DuplicateGroup<T> {
 	remove: T[];
 }
 
-// Case, accents, emoji and spacing are ignored: "Today", " today " and "Today 🔥"
-// are the same name. Symbols and digits are kept, so "<60" and ">60" stay different.
+// Case, accents and spacing are ignored: "Today" and " today " are the same name. Symbols,
+// digits and emoji are kept, so "<60" and ">60", "🔥Energy" and "🔥🔥🔥Energy" stay different
+// (30 Nov 2026, Lou Canava). Only the invisible emoji variation mark is ignored.
 export const norm = (s: string) =>
 	s
 		.normalize('NFD')
 		.replace(/[\u0300-\u036f]/g, '')
-		.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '')
+		.replace(/\uFE0F/gu, '')
 		.toLowerCase()
 		.replace(/\s+/g, ' ')
 		.trim();

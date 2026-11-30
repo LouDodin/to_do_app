@@ -217,3 +217,7 @@ Every device switches to a new version by itself: the app checks the PC's versio
 - **Upcoming merged into the Planner** (30 Nov): Planner › Day / Week / List; one menu entry, one Settings switch.
 - **Narrow screens** (30 Nov): lists under 620 px wide (tablet, small window) use the phone's row layout; checked at 8 widths by `e2e/widths.mjs`.
 - **Planner** (30 Nov, Lou Canava's feedback): tasks panel on the left (List + Not planned by project); several slots per task; weekly repeats (this week / every week); a slot ticked done for its day; full screen (Esc); Mon–Fri; short blocks keep their title. Extra slots, repeats and ticks: `frontend_settings.tasks_planner`.
+- **Completed page** (30 Nov): every completed task, latest first; reopen by unticking.
+- **Sticky column names** in every list (projects and sections included).
+- **Label box**: closest match highlighted, Shift+Enter adds and continues.
+- **Planner**: widen the list (projects and labels shown), To consider (Tomorrow's groups), meeting details on click (calendar reader keeps description, link, organiser, guests).

@@ -29,15 +29,38 @@
 	const allLabels = liveState(() => db.labels.filter((l) => !isContextLabel(l)).toArray(), []);
 
 	const assignedIds = $derived(new Set(assignedLabels.map((l) => l.id)));
-	const filtered = $derived(
-		sortLabels(
-			allLabels.value.filter((l) => l.title.toLowerCase().includes(query.toLowerCase())),
-			settings.colorOrder
-		)
-	);
+	const trimmed = $derived(query.trim());
+	// While typing, the closest label comes first and is highlighted (30 Nov 2026, Lou Canava):
+	// Shift+Enter adds it and the box is ready for the next one, all from the keyboard.
+	// Accents, case and emoji do not matter for the search: "energy" finds "🔥Energy".
+	const plain = (s: string) =>
+		s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+	function score(title: string, q: string): number {
+		const t = plain(title);
+		if (!q) return 1;
+		if (t === q) return 100;
+		if (t.startsWith(q)) return 80;
+		if (t.split(/[\s\-_/<>()]+/).some((w) => w.startsWith(q))) return 60;
+		if (t.includes(q)) return 40;
+		// The letters in order (abbreviations: "nxt" finds "next-action").
+		let i = 0;
+		for (const c of t) if (c === q[i]) i++;
+		return i === q.length ? 10 : 0;
+	}
+	const filtered = $derived.by(() => {
+		const q = plain(query);
+		const sorted = sortLabels(allLabels.value, settings.colorOrder);
+		if (!q) return sorted;
+		return sorted
+			.map((l, i) => ({ l, s: score(l.title, q), i }))
+			.filter((x) => x.s > 0)
+			.sort((a, b) => b.s - a.s || a.i - b.i)
+			.map((x) => x.l);
+	});
+	// The highlighted one: the one chosen with the arrows, otherwise the closest match.
+	const current = $derived(hi >= 0 ? hi : trimmed && filtered.length ? 0 : -1);
 
 	let newColor = $state('5f5ff6');
-	const trimmed = $derived(query.trim());
 	const canCreate = $derived(
 		trimmed.length > 0 && !allLabels.value.some((l) => l.title.toLowerCase() === trimmed.toLowerCase())
 	);
@@ -67,6 +90,10 @@
 	}
 	function onEnter(e: KeyboardEvent) {
 		e.preventDefault();
+		if (e.shiftKey) {
+			if (current >= 0 && filtered[current]) pick(filtered[current]);
+			return;
+		}
 		const exact = allLabels.value.find((l) => l.title.toLowerCase() === trimmed.toLowerCase());
 		const target = hi >= 0 ? filtered[hi] : exact ?? (!canCreate && filtered.length === 1 ? filtered[0] : undefined);
 		if (target) pick(target);
@@ -111,7 +138,7 @@
 	{/if}
 	<div class="list">
 		{#each filtered as label, i (label.id)}
-			<button class="option" class:active={assignedIds.has(label.id)} class:hi={i === hi} onclick={() => { toggle(label); }}>
+			<button class="option" class:active={assignedIds.has(label.id)} class:hi={i === current} onclick={() => { toggle(label); }}>
 				<span class="dot" style="background: #{label.hex_color}"></span>
 				{label.title}
 				{#if assignedIds.has(label.id)}<span class="check">✓</span>{/if}

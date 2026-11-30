@@ -12,7 +12,7 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-11-30e',
+		id: '2026-11-30f',
 		date: '30 Nov 2026',
 		title: 'A fuller Planner; one search box, swipe to plan',
 		items: [
@@ -20,6 +20,11 @@ export const NEWS: NewsEntry[] = [
 			'The same task several times in the Planner: drop it again, Alt-drag a block, or Duplicate in its menu (a click on a block). The circle on a block ticks that slot done for its day; the task stays open.',
 			'Repeat every week (block menu): choose the days, and an end date if you like. Moving one asks This week only or Every week, as in Google Calendar; taking one off, This one only or This one and all after.',
 			'Full screen (the four-corner button, Esc to leave), Mon–Fri to hide the weekend, and short blocks that keep their title.',
+			'Planner list: pull its right edge to make it wider; each task then shows its project and labels. Under To consider, the same groups as Tomorrow.',
+			'Click a meeting in the Planner: place, Join the meeting, organiser, guests and description, as your calendar gives them.',
+			'Completed, in the menu (g d): every completed task, the latest first; untick one ticked by mistake.',
+			'Column names (Task, Project, Start, Due, Links) above the tasks, in project sections too, staying at the top as you scroll.',
+			'Labels: Shift+Enter in the label box adds the closest match and stays open for the next; the menu groups labels colour by colour; 🔥Energy and 🔥🔥🔥Energy are no longer seen as duplicates.',
 			'List, in the Planner (or g c), replaces Upcoming: a strip of the next 7 days, then Overdue and To schedule (the week’s list with no day yet), then every day for two months at least, up to your last planned task. Plan a task for a day with the calendar button on its row, or drag it onto a day; + next to a day adds a task for that day. Each device remembers Day, Week or List.',
 			'One box at the top: type and the page you are on keeps only the matching tasks (title, notes, labels, project); below it, matches from everywhere, Enter opens one. × or Esc clears it, and so does going to another page. Ctrl/⌘+K or / puts the cursor in it. On the phone it turns colour while the page is filtered, with × beside it.',
 			'Home page: Filter, next to the blocks, for labels (Enter turns one into a chip, a tap makes it “not”), a due date or a project; Clear removes them. They combine with the words of the top box.',
