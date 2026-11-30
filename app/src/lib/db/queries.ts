@@ -123,7 +123,8 @@ export async function getTodayNotDone(): Promise<VikunjaTask[]> {
 // they keep working when labels are merged or recreated. A task lands in
 // exactly one block: Today, else Red, else Available, else All.
 export const HOME_LABELS = {
-	today: ['today'],
+	// "to-chase": a Waiting for task whose follow-up day has come (30 Nov 2026).
+	today: ['today', 'to-chase'],
 	// The week's list, chosen in the Weekly review (13 Nov 2026): a block of its own, under Today.
 	week: ['week'],
 	red: ['overdue', 'last-day', 'p1'],
@@ -155,7 +156,7 @@ export function partitionHomeBlocks(pool: VikunjaTask[], singleProjects: Set<num
 		if (hasLabelNamed(t, HOME_LABELS.today)) today.push(t);
 		else if (hasLabelNamed(t, HOME_LABELS.week) && !hasLabelNamed(t, ['shopping'])) week.push(t);
 		else if (hasLabelNamed(t, HOME_LABELS.red)) red.push(t);
-		else if (hasLabelNamed(t, ['shopping'])) continue; // on the Shopping page (6 Nov 2026)
+		else if (hasLabelNamed(t, ['shopping', 'library'])) continue; // on the Shopping page (6 Nov 2026), the Library (30 Nov 2026)
 		else if (hasLabelNamed(t, HOME_LABELS.available)) available.push(t);
 		else if (singleProjects.has(t.project_id) && !hasLabelNamed(t, ['waiting-for'])) available.push(t);
 		else all.push(t);

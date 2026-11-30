@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ProjectPicker from './ProjectPicker.svelte';
 	import { portal } from '../actions/portal';
-	import type { VikunjaProject } from '../types';
+	import type { VikunjaProject, Section } from '../types';
 
 	let {
 		selected,
@@ -11,7 +11,7 @@
 		clearable = true
 	}: {
 		selected: VikunjaProject | null;
-		onChange: (p: VikunjaProject | null) => void;
+		onChange: (p: VikunjaProject | null, section?: Section | null) => void;
 		placeholder?: string;
 		excludeIds?: number[];
 		// Show a × to unset the choice (not wanted when a value is mandatory,
@@ -81,7 +81,7 @@
 			style="{pos.top !== null ? `top: ${pos.top}px;` : `bottom: ${pos.bottom}px;`} left: {pos.left}px; --list-max: {pos.maxH - 70}px"
 		>
 			<ProjectPicker
-				onSelect={(p) => onChange(p)}
+				onSelect={(p, sec) => onChange(p, sec)}
 				onClose={() => (open = false)}
 				{excludeIds}
 			/>

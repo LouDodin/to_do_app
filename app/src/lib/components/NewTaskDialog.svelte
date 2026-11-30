@@ -50,6 +50,9 @@
 	let remind = $state<string | null>(null);
 	let repeat = $state<RepeatKind>('none');
 	let shopping = $state(false);
+	// The book (30 Nov 2026): a book, film, series… straight into the Library, with who suggested it.
+	let library = $state(false);
+	let source = $state('');
 	let labelIds = $state<number[]>([]);
 	// Labels given from the start (19 Nov 2026: + next to a block of the home page, such as
 	// "today" for Today); created if missing.
@@ -139,9 +142,20 @@
 
 	async function add(keepOpen: boolean) {
 		const t = title.trim();
-		if (!t || busy || (!project && !shopping)) return;
+		if (!t || busy || (!project && !shopping && !library)) return;
 		busy = true;
 		try {
+			if (library) {
+				const { addLibraryItem } = await import('../actions/library');
+				await addLibraryItem(t, source.trim() ? { source: source.trim() } : {}, notes.trim());
+				toastStore.success('Added to the Library');
+				if (!keepOpen) return onClose();
+				title = '';
+				notes = '';
+				source = '';
+				titleEl?.focus();
+				return;
+			}
 			if (shopping) {
 				await addShoppingItem(t, notes.trim() || undefined);
 				toastStore.success('Added to the shopping list');
@@ -306,14 +320,28 @@
 			</span>
 			<!-- The labels given, each with ×, in the row itself (13 Nov 2026: a number was not enough). -->
 			{#each chosen as l (l.id)}<LabelChip label={l} onRemove={() => (labelIds = labelIds.filter((x) => x !== l.id))} />{/each}
-			{#if inboxFirst && shown('page:shopping')}<button class="pill cart" class:set={shopping} aria-pressed={shopping} aria-label="Shopping" title="A shopping item: straight onto the shopping list" onclick={() => (shopping = !shopping)}><Icon name="cart" size={14} /></button>{/if}
+			{#if inboxFirst && shown('page:shopping')}<button class="pill cart" class:set={shopping} aria-pressed={shopping} aria-label="Shopping" title="A shopping item: straight onto the shopping list" onclick={() => ((shopping = !shopping), (library = false))}><Icon name="cart" size={14} /></button>{/if}
+			{#if inboxFirst && shown('page:library')}<button class="pill cart" class:set={library} aria-pressed={library} aria-label="Library" title="A book, film, series…: straight into the Library" onclick={() => ((library = !library), (shopping = false))}><Icon name="book" size={14} /></button>{/if}
 			<button class="add" disabled={!title.trim() || busy} onclick={() => add(false)} aria-label="Add the task">Add</button>
 		</div>
+		{#if library}<input class="source" type="text" bind:value={source} placeholder="Suggested by…" aria-label="Suggested by" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(e.metaKey || e.ctrlKey); } }} />{/if}
 		<p class="tip">Enter: add · ⌘/Ctrl+Enter: add another · Esc: close</p>
 	</div>
 </div>
 
 <style>
+	.source {
+		font: inherit;
+		font-size: var(--fs-sm);
+		margin: 8px 0 0;
+		width: 100%;
+		box-sizing: border-box;
+		padding: 7px 10px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--bg);
+		color: var(--text);
+	}
 	.veil {
 		position: fixed;
 		inset: 0;

@@ -22,7 +22,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
 	const { ctx, p } = await login({ viewport: { width: 1280, height: 900 } });
 	// The menu (10 Nov 2026): the pages with their names, at the top; the Bin at the bottom
 	const links = await p.locator('.places a').evaluateAll((as) => as.map((a) => [a.getAttribute('href'), a.textContent.trim()]));
-	check('menu: Inbox, Shopping, Planner, Tomorrow, Weekly, Completed, Bin, in that order, with their names', links.map((l) => l[0]).join() === '/inbox,/shopping,/planner,/today-review,/weekly,/completed,/bin' && /Weekly review/.test(links[4][1]) && /Tomorrow/.test(links[3][1]), JSON.stringify(links));
+	check('menu: Inbox, Shopping, Planner, Tomorrow, Weekly, Completed, Bin, in that order, with their names', links.map((l) => l[0]).join() === '/inbox,/shopping,/library,/waiting,/planner,/today-review,/weekly,/completed,/bin' && /Weekly review/.test(links[6][1]) && /Tomorrow/.test(links[5][1]), JSON.stringify(links));
 	check('menu: the Bin under Weekly review', (await p.locator('.places a[href="/bin"]').count()) === 1);
 
 	// New task: one box, goes to the Inbox
@@ -152,7 +152,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
 	check('phone: a long press opens the task menu', (await sheet.count()) === 1, title);
 	check('phone: the long press did not open the task page', new URL(p.url()).pathname === '/', p.url());
 	const items = (await sheet.locator('.item > span:first-child').allTextContents()).join(',');
-	check('phone: menu has Select several, Project, Labels, Due date, Start date, Open, Bin', items === 'Select several tasks,Project,Labels,Due date,Start date,Open the task,Abandon,Move to the Bin', items);
+	check('phone: menu has Select several, Project, Labels, Due date, Start date, Waiting for, Library, Open, Bin', items === 'Select several tasks,Project,Labels,Due date,Start date,Waiting for…,To the Library,Open the task,Abandon,Move to the Bin', items);
 	if (shots) await p.screenshot({ path: `${shots}/oct19-phone-sheet.png` });
 	await p.goBack(); await p.waitForTimeout(600);
 	check('phone: back closes the menu', (await sheet.count()) === 0 && new URL(p.url()).pathname === '/');

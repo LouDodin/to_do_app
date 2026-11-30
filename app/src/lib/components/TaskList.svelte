@@ -1,4 +1,5 @@
 <script lang="ts">
+	import WaitingDialog from './WaitingDialog.svelte';
 	const COMPACT = 620; // px: below it, rows go compact and the column heads go (TaskRow's @container)
 	let listW = $state(0);
 	import { pageSearch } from '../stores/pageSearch.svelte';
@@ -107,6 +108,7 @@
 	const listId = activeList.nextId();
 	let editingId = $state<number | null>(null);
 	let labelPopoverId = $state<number | null>(null);
+	let waitingFor = $state<number | null>(null);
 	let movePopoverId = $state<number | null>(null);
 	let showCompleted = $state(false);
 
@@ -203,6 +205,11 @@
 				e.preventDefault();
 				labelPopoverId = null;
 				movePopoverId = id;
+			} else if (e.key === 'w' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+				// Waiting for (30 Nov 2026): who or what, and a day to follow it up.
+				e.preventDefault();
+				closeAllPopovers();
+				waitingFor = id;
 			} else if (e.key === 'Enter' || e.key === 'o') {
 				e.preventDefault();
 				goto(`/task/${id}`);
@@ -212,6 +219,7 @@
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
+{#if waitingFor !== null}<WaitingDialog ids={[waitingFor]} onClose={() => (waitingFor = null)} />{/if}
 
 {#if completedTasks.length > 0 && completed === 'toggle'}
 	<button class="completed-toggle" class:active={showCompleted} onclick={() => (showCompleted = !showCompleted)}>

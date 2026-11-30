@@ -12,6 +12,8 @@ const KEY = 'tasks_hidden_features';
 
 export type Feature =
 	| 'page:shopping'
+	| 'page:library'
+	| 'page:waiting'
 	| 'page:tomorrow'
 	| 'page:weekly'
 	| 'page:bin'
@@ -33,6 +35,8 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 		title: 'Pages in the menu',
 		items: [
 			{ key: 'page:shopping', label: 'Shopping', hint: 'with the cart buttons' },
+			{ key: 'page:library', label: 'Library', hint: 'books, films, series, with the book buttons' },
+			{ key: 'page:waiting', label: 'Waiting for' },
 			{ key: 'page:tomorrow', label: 'Tomorrow' },
 			{ key: 'page:weekly', label: 'Weekly review' },
 			{ key: 'page:planner', label: 'Planner', hint: 'with its List of the days ahead' },
@@ -65,6 +69,8 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 /** The page each switchable menu page lives at. */
 export const PAGE_PATHS: Partial<Record<Feature, string>> = {
 	'page:shopping': '/shopping',
+	'page:library': '/library',
+	'page:waiting': '/waiting',
 	'page:tomorrow': '/today-review',
 	'page:weekly': '/weekly',
 	'page:planner': '/planner',

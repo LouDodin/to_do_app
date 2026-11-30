@@ -1,0 +1,83 @@
+// A task's own properties that Vikunja has no field for (30 Nov 2026), kept as hidden lines at the
+// top of its description, the way projects keep theirs (utils/projectMeta.ts), so they follow the
+// task to every device and the PC's automations read them:
+//   [waiting-for:2026-12-05] Bob, the signed quote      waiting for someone or something, a date
+//   [waiting-for] the bank's answer                      (no follow-up date)
+//   [library] {"type":"Book","author":"…","source":"Paul","status":"Want"}   a book, film, series…
+// The app hides these lines in the description box and writes them back on save.
+
+export type Waiting = { what: string; on: string | null }; // on: YYYY-MM-DD, the follow-up day
+export type LibraryInfo = {
+	type?: string; // Book, Film, Series, Podcast, Documentary, Game, Other
+	title?: string; // the title as the catalogue knows it
+	year?: string;
+	author?: string; // author, director or creator
+	topic?: string;
+	source?: string; // who suggested it
+	status?: string; // the user's: Want, In progress, Done, Dropped
+	checked?: string; // YYYY-MM-DD: the PC looked it up (found or not)
+	link?: string; // the catalogue page (https)
+	works?: string; // a person noted (an author, a director): their main works, "A; B; C" (30 Nov 2026)
+};
+export type TaskMeta = { waiting: Waiting | null; library: LibraryInfo | null };
+
+const WAIT = /^[ \t]*\[waiting-for(?::(\d{4}-\d{2}-\d{2}))?\][ \t]*([^\r\n]*)(?:\r?\n|$)/i;
+const LIB = /^[ \t]*\[library\][ \t]*(\{[^\r\n]*\})?[ \t]*(?:\r?\n|$)/i;
+const KEYS: (keyof LibraryInfo)[] = ['type', 'title', 'year', 'author', 'topic', 'source', 'status', 'checked', 'link', 'works'];
+
+function cleanLibrary(v: unknown): LibraryInfo {
+	const out: LibraryInfo = {};
+	if (!v || typeof v !== 'object') return out;
+	for (const k of KEYS) {
+		const x = (v as Record<string, unknown>)[k];
+		if (typeof x === 'string' && x.trim()) out[k] = x.trim().slice(0, k === 'link' || k === 'works' ? 400 : 200);
+	}
+	if (out.link && !/^https:\/\//.test(out.link)) delete out.link;
+	return out;
+}
+
+export function parseTaskDescription(description: string | undefined | null): { meta: TaskMeta; rest: string } {
+	const meta: TaskMeta = { waiting: null, library: null };
+	let rest = description ?? '';
+	for (let i = 0; i < 4; i++) {
+		const w = rest.match(WAIT);
+		if (w) {
+			meta.waiting = { what: w[2].trim(), on: w[1] ?? null };
+			rest = rest.slice(w[0].length);
+			continue;
+		}
+		const l = rest.match(LIB);
+		if (l) {
+			let parsed: unknown = {};
+			try {
+				parsed = l[1] ? JSON.parse(l[1]) : {};
+			} catch {
+				parsed = {};
+			}
+			meta.library = cleanLibrary(parsed);
+			rest = rest.slice(l[0].length);
+			continue;
+		}
+		break;
+	}
+	return { meta, rest };
+}
+
+export function buildTaskDescription(meta: TaskMeta, rest: string): string {
+	const lines: string[] = [];
+	if (meta.waiting) lines.push(`[waiting-for${meta.waiting.on ? `:${meta.waiting.on}` : ''}]${meta.waiting.what ? ` ${meta.waiting.what.replace(/[\r\n]+/g, ' ').trim()}` : ''}`);
+	if (meta.library) lines.push(`[library] ${JSON.stringify(cleanLibrary(meta.library))}`);
+	return lines.length ? `${lines.join('\n')}\n${rest}` : rest;
+}
+
+export function withTaskMeta(description: string | undefined | null, patch: Partial<TaskMeta>): string {
+	const { meta, rest } = parseTaskDescription(description);
+	return buildTaskDescription({ ...meta, ...patch }, rest);
+}
+
+export const taskMeta = (t: { description?: string | null } | undefined) => parseTaskDescription(t?.description).meta;
+/** The description without its hidden lines (what the user wrote). */
+export const userDescription = (d: string | undefined | null) => parseTaskDescription(d).rest;
+
+export const LIBRARY_TYPES = ['Book', 'Film', 'Series', 'Documentary', 'Podcast', 'Game', 'Person', 'Other'];
+export const LIBRARY_STATUSES = ['Want', 'In progress', 'Done', 'Dropped'];

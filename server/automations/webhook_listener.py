@@ -14,6 +14,7 @@ from datetime import datetime, timezone, date, timedelta
 
 # folder_sync sits next to this file; Python started with -I does not add this folder by itself.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import library  # noqa: E402  (the Library's night pass and the Waiting for lines, 30 Nov 2026)
 
 # One file for both machines (10 Oct 2026). What runs where is set by the ROLE:
 #   server   the label / project / date automations: runs on the PC, next to Vikunja (24/7)
@@ -564,6 +565,76 @@ def sync_today_week_labels(pending_ids):
             log(f"Task {task['id']}: week removed (it is on today)")
 
 
+# ---- Waiting for: "to-chase" from the follow-up day (30 Nov 2026, Lou) ----
+# A task marked Waiting for in the app carries a hidden first line "[waiting-for:2026-12-05] who";
+# from that day it gets the "to-chase" label (Today on the home page); the label goes when the
+# task no longer waits or the day is moved later.
+
+def chase_changes(task, today_str, waiting_id, chase_id):
+    """'add', 'remove' or None for the to-chase label of an open task."""
+    ids = {l["id"] for l in (task.get("labels") or [])}
+    day = library.follow_up_day(task.get("description")) if waiting_id in ids else None
+    due = bool(day and day <= today_str)
+    if due and chase_id not in ids:
+        return "add"
+    if not due and chase_id in ids:
+        return "remove"
+    return None
+
+
+def sync_waiting_labels(pending_ids):
+    waiting_id = get_or_create_label("waiting-for", "1e88e5")
+    chase_id = get_or_create_label("to-chase", "ff8a00")
+    today_str = date.today().isoformat()
+    for task in paginated_tasks("done = false"):
+        if task.get("project_id") in pending_ids:
+            continue
+        what = chase_changes(task, today_str, waiting_id, chase_id)
+        if what == "add":
+            add_label_to_task(task["id"], chase_id)
+            log(f"Task {task['id']}: to-chase (follow-up day)")
+        elif what == "remove":
+            remove_label_from_task(task["id"], chase_id)
+            log(f"Task {task['id']}: to-chase removed")
+
+
+# ---- the Library's night pass (30 Nov 2026, Lou) ----
+# Items with the "library" label not looked up yet: type, author, topic… from Wikidata and
+# Open Library (automations/library.py). At most LIBRARY_PER_NIGHT a night; offline: next night.
+LIBRARY_PER_NIGHT = 40
+
+
+def enrich_library():
+    lib_ids = {l["id"] for l in get_all_labels() if (l.get("title") or "").strip().lower() == "library"}
+    if not lib_ids:
+        return
+    done = 0
+    today_str = date.today().isoformat()
+    for task in paginated_tasks("done = false"):
+        if done >= LIBRARY_PER_NIGHT:
+            break
+        if not any(l["id"] in lib_ids for l in (task.get("labels") or [])):
+            continue
+        waiting, info, rest = library.parse(task.get("description"))
+        if info and info.get("checked"):
+            continue
+        try:
+            new = library.enrich(info, task.get("title") or "", today_str)
+        except ConnectionError:
+            log("Library: the catalogues cannot be reached; next night")
+            return
+        current = get_task(task["id"]) or {}
+        w2, i2, rest2 = library.parse(current.get("description"))
+        # The user may have changed status or source meanwhile: theirs wins.
+        for k in ("source", "status"):
+            if (i2 or {}).get(k):
+                new[k] = i2[k]
+        update_task(task["id"], {"description": library.build(w2, new, rest2)})
+        done += 1
+        log(f"Library: task {task['id']} looked up ({new.get('type') or 'not found'})")
+        time.sleep(1)
+
+
 # ---- daily label maintenance: merge duplicates, delete unused ----
 
 def merge_label_duplicates(labels, tasks):
@@ -611,6 +682,7 @@ def run_daily_checks():
     labels = get_all_labels()
     tasks = paginated_tasks()
     merge_label_duplicates(labels, tasks)
+    run_step("library night pass", enrich_library)
     # delete_unused_labels() is intentionally NOT called here any more:
     # disabled 2026-09-20 after it deleted 60 intentionally-kept-but-unused
     # labels in one run. The function is left below in case a safer,
@@ -1026,6 +1098,7 @@ def poll_once():
         run_step("start_date backfill", lambda: backfill_start_dates(since, pending_ids))
         run_step("due-date labels", lambda: sync_due_date_labels(pending_ids))
         run_step("today/week labels", lambda: sync_today_week_labels(pending_ids))
+        run_step("waiting-for follow-ups", lambda: sync_waiting_labels(pending_ids))
         run_step("saved-filter sync", lambda: sync_saved_filters(pending_ids))
 
         if pending_root_id is not None:
@@ -1062,7 +1135,7 @@ def _run_daily_checks_if_due():
 def _code_stamp():
     here = os.path.dirname(os.path.abspath(__file__))
     out = []
-    for name in ("webhook_listener.py", "folder_sync.py"):
+    for name in ("webhook_listener.py", "folder_sync.py", "library.py"):
         try:
             out.append(os.stat(os.path.join(here, name)).st_mtime)
         except OSError:

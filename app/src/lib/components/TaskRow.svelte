@@ -12,6 +12,7 @@
 		validateTask,
 		renameTask,
 		moveTaskToProject,
+		moveTaskToSection,
 		updateTask,
 		removeTaskLabel
 	} from '../actions/tasks';
@@ -582,7 +583,7 @@
 			{#if moveOpen}
 				<div class="anchor" use:placeVertically>
 					<ProjectPicker
-						onSelect={(p) => moveTaskToProject(task.id, p.id)}
+						onSelect={async (p, sec) => { await moveTaskToProject(task.id, p.id); if (sec) await moveTaskToSection(task.id, sec.id); }}
 						onNone={async () => {
 							const inbox = await getInboxProject();
 							if (inbox) await moveTaskToProject(task.id, inbox.id);

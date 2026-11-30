@@ -620,7 +620,7 @@
 		<p class="q">It repeats every week. Change:</p>
 		<div class="choices">
 			<button class="btn" onclick={() => applyMove('one')}>This week only</button>
-			<button class="btn primary" onclick={() => applyMove('all')}>Every week</button>
+			<button class="btn btn-primary" onclick={() => applyMove('all')}>Every week</button>
 		</div>
 	</Modal>
 {:else if ask?.kind === 'remove'}
@@ -628,7 +628,7 @@
 		<p class="q">It repeats every week. Take off:</p>
 		<div class="choices">
 			<button class="btn" onclick={() => applyRemove('one')}>This one only</button>
-			<button class="btn primary" onclick={() => applyRemove('after')}>This one and all after</button>
+			<button class="btn btn-primary" onclick={() => applyRemove('after')}>This one and all after</button>
 		</div>
 	</Modal>
 {/if}
@@ -638,7 +638,7 @@
 	<Modal title={m.title} onClose={() => (meetingOpen = null)}>
 		<div class="meet">
 			<p class="mwhen">{meetingWhen(m)}{#if m.location}<br /><span class="faint">{m.location}</span>{/if}</p>
-			{#if safe(m.link)}<a class="btn primary join" href={safe(m.link)} target="_blank" rel="noopener noreferrer">Join the meeting</a>{/if}
+			{#if safe(m.link)}<a class="btn btn-primary join" href={safe(m.link)} target="_blank" rel="noopener noreferrer">Join the meeting</a>{/if}
 			{#if m.organiser || m.guests?.length}
 				<div class="people">
 					{#if m.organiser}<p><span class="faint">Organiser</span> {m.organiser}</p>{/if}
@@ -670,7 +670,7 @@
 		<label class="until">Until <input type="date" bind:value={repeatUntil} min={ymd(repeatOf.start)} /> <span class="faint">(empty: always)</span></label>
 		<div class="choices">
 			<button class="btn" onclick={() => (repeatOf = null)}>Cancel</button>
-			<button class="btn primary" disabled={!repeatDays.length} onclick={saveRepeat}>Save</button>
+			<button class="btn btn-primary" disabled={!repeatDays.length} onclick={saveRepeat}>Save</button>
 		</div>
 	</Modal>
 {/if}

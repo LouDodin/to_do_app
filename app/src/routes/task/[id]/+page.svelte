@@ -4,6 +4,10 @@
 	import DateField from '../../../lib/components/DateField.svelte';
 	import type { VikunjaTask } from '../../../lib/types';
 	import { isShopping, setShopping } from '../../../lib/actions/shopping';
+	import { isLibrary, setLibrary, setLibraryInfo } from '../../../lib/actions/library';
+	import { isWaiting } from '../../../lib/actions/waiting';
+	import WaitingDialog from '../../../lib/components/WaitingDialog.svelte';
+	import { parseTaskDescription, buildTaskDescription, LIBRARY_TYPES, LIBRARY_STATUSES } from '../../../lib/utils/taskMeta';
 	// The dedicated task page per spec: rename, description, dates, project,
 	// relations, duplicate, delete, complete, labels — everything manageable
 	// from one place, plus the same keyboard shortcuts as list rows.
@@ -109,9 +113,12 @@
 	$effect(() => {
 		if (task.value) {
 			titleDraft = task.value.title;
-			descDraft = task.value.description ?? '';
+			// The hidden lines (waiting for, library: utils/taskMeta.ts) are not in the box.
+			descDraft = parseTaskDescription(task.value.description).rest;
 		}
 	});
+	const meta = $derived(parseTaskDescription(task.value?.description).meta);
+	let waitingOpen = $state(false);
 
 	// Repeat: the due date carries the weekday and time (or the day and month), the choice here is
 	// only how often. "Every week" also asks for the weekday and the time.
@@ -147,7 +154,9 @@
 		if (task.value && titleDraft.trim() && titleDraft !== task.value.title) renameTask(taskId, titleDraft.trim());
 	}
 	function commitDesc() {
-		if (task.value) updateTask(taskId, { description: descDraft });
+		if (!task.value) return;
+		const { meta: m, rest } = parseTaskDescription(task.value.description);
+		if (descDraft !== rest) updateTask(taskId, { description: buildTaskDescription(m, descDraft) });
 	}
 
 	// Back to the page you came from (the Inbox, a project, a review…); the home page when the
@@ -226,6 +235,9 @@
 		} else if (e.key === 'l') {
 			e.preventDefault();
 			labelPopoverOpen = true;
+		} else if (e.key === 'w') {
+			e.preventDefault();
+			waitingOpen = true;
 		} else if (e.key === 'Escape') {
 			leave();
 		}
@@ -233,6 +245,8 @@
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
+
+{#if waitingOpen && task.value}<WaitingDialog ids={[taskId]} onClose={() => (waitingOpen = false)} />{/if}
 
 <svelte:head>
 	<title>{task.value ? `${task.value.title} — Tasks` : 'Tasks'}</title>
@@ -282,6 +296,16 @@
 				<Icon name="cart" size={14} /> Shopping
 			</label>
 			{/if}
+			{#if shown('page:library') || isLibrary(task.value)}
+			<label class="switch lib-toggle" title="In the Library (books, films, series…; skips the Inbox)">
+				<input type="checkbox" checked={isLibrary(task.value)} onchange={(e) => setLibrary(taskId, (e.target as HTMLInputElement).checked)} />
+				<Icon name="book" size={14} /> Library
+			</label>
+			{/if}
+			<label class="switch wait-toggle" title="Waiting for someone or something (w)">
+				<input type="checkbox" checked={isWaiting(task.value)} onchange={(e) => { (e.target as HTMLInputElement).checked = isWaiting(task.value!); waitingOpen = true; }} />
+				Waiting for
+			</label>
 			<label class="switch pend-toggle" title="On hold: stays in its project, leaves the home page and Tomorrow until resumed">
 				<input type="checkbox" checked={isTaskPending(task.value)} onchange={(e) => setTaskPending(taskId, (e.target as HTMLInputElement).checked)} />
 				Pending
@@ -294,6 +318,25 @@
 			{/if}
 		</div>
 
+		{#if isWaiting(task.value)}
+			<button class="wait-bar" onclick={() => (waitingOpen = true)}>
+				<span class="faint">Waiting for</span>
+				<span class="who">{meta.waiting?.what || '—'}</span>
+				{#if meta.waiting?.on}<span class="on">follow up {new Date(`${meta.waiting.on}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>{/if}
+			</button>
+		{/if}
+		{#if isLibrary(task.value)}
+			{@const lib = meta.library ?? {}}
+			<div class="lib-box" aria-label="Library">
+				<label>Type <select value={lib.type ?? ''} onchange={(e) => setLibraryInfo(taskId, { type: (e.target as HTMLSelectElement).value })}><option value="">—</option>{#each LIBRARY_TYPES as x (x)}<option>{x}</option>{/each}</select></label>
+				<label>Status <select value={lib.status ?? ''} onchange={(e) => setLibraryInfo(taskId, { status: (e.target as HTMLSelectElement).value })}><option value="">—</option>{#each LIBRARY_STATUSES as x (x)}<option>{x}</option>{/each}</select></label>
+				<label>From <input type="text" value={lib.source ?? ''} placeholder="who suggested it" onchange={(e) => setLibraryInfo(taskId, { source: (e.target as HTMLInputElement).value })} /></label>
+				<label>Author <input type="text" value={lib.author ?? ''} onchange={(e) => setLibraryInfo(taskId, { author: (e.target as HTMLInputElement).value })} /></label>
+				<label>Topic <input type="text" value={lib.topic ?? ''} onchange={(e) => setLibraryInfo(taskId, { topic: (e.target as HTMLInputElement).value })} /></label>
+				{#if lib.link}<a class="lib-link" href={lib.link} target="_blank" rel="noopener noreferrer">{lib.title ?? 'Catalogue'}{lib.year ? ` (${lib.year})` : ''} ↗</a>{/if}
+			</div>
+		{/if}
+
 		<div class="props">
 			<div class="field">
 				<span class="label">Project</span>
@@ -301,7 +344,7 @@
 					<InlineProjectPicker
 						selected={project.value ?? null}
 						clearable={false}
-						onChange={(p) => p && moveTaskToProject(taskId, p.id)}
+						onChange={async (p, sec) => { if (!p) return; await moveTaskToProject(taskId, p.id); if (sec) await moveTaskToSection(taskId, sec.id); }}
 					/>
 					{#if parentPath}<span class="path" title={projectPath}>in {parentPath}</span>{/if}
 					{#if !inInbox}<button class="link-btn" onclick={backToInbox} title="Back to the Inbox">↩ Inbox</button>{/if}
@@ -774,5 +817,59 @@
 		padding: 40px;
 		text-align: center;
 		color: var(--text-faint);
+	}
+	/* Waiting for and Library (30 Nov 2026) */
+	.wait-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 10px;
+		align-items: baseline;
+		width: 100%;
+		text-align: left;
+		padding: 8px 12px;
+		margin: 0 0 12px;
+		border: 1px solid var(--border);
+		border-left: 3px solid #1e88e5;
+		border-radius: var(--radius);
+		font-size: var(--fs-sm);
+	}
+	.wait-bar .faint {
+		color: var(--text-faint);
+	}
+	.wait-bar .who {
+		font-weight: 500;
+	}
+	.wait-bar .on {
+		color: var(--text-dim);
+	}
+	.lib-box {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		gap: 8px 14px;
+		padding: 10px 12px;
+		margin: 0 0 12px;
+		border: 1px solid var(--border);
+		border-left: 3px solid #8d6e63;
+		border-radius: var(--radius);
+		font-size: var(--fs-sm);
+	}
+	.lib-box label {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		color: var(--text-dim);
+	}
+	.lib-box input,
+	.lib-box select {
+		font: inherit;
+		color: var(--text);
+		padding: 4px 6px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: var(--bg);
+	}
+	.lib-link {
+		align-self: end;
+		color: var(--text-dim);
 	}
 </style>

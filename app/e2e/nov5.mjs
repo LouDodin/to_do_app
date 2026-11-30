@@ -73,7 +73,7 @@ await row(`third ${st}`).locator('.title').click({ modifiers: ['Control'] });
 await row(`first ${st}`).locator('.title').click({ modifiers: ['Control'] }); await p.waitForTimeout(400);
 check('Ctrl-click selects several tasks: the bar says 2 selected', /2 selected/.test(await p.locator('.bulk').innerText().catch(() => '')), await p.locator('.bulk').innerText().catch(() => 'no bar'));
 await p.locator('.bulk').getByRole('button', { name: 'Move' }).click();
-await p.locator('.bulk').getByPlaceholder('Search a project…').fill(`Nov5 other ${st}`);
+await p.locator('.bulk').getByPlaceholder('Search a project or a section…').fill(`Nov5 other ${st}`);
 await p.locator('.bulk-pop .option', { hasText: `Nov5 other ${st}` }).click(); await p.waitForTimeout(4000);
 const moved = await Promise.all([t1.id, t3.id].map((id) => req('GET', `/api/v1/tasks/${id}`)));
 check('both moved to the other project, on the server', moved.every((t) => t.project_id === Q.id), JSON.stringify(moved.map((t) => t.project_id)));

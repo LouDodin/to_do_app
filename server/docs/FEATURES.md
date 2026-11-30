@@ -221,3 +221,6 @@ Every device switches to a new version by itself: the app checks the PC's versio
 - **Sticky column names** in every list (projects and sections included).
 - **Label box**: closest match highlighted, Shift+Enter adds and continues.
 - **Planner**: widen the list (projects and labels shown), To consider (Tomorrow's groups), meeting details on click (calendar reader keeps description, link, organiser, guests).
+- **Waiting for** (30 Nov): a property (who/what, follow-up day); `to-chase` from that day (Today); a Waiting for page.
+- **Library** (30 Nov): the book button; a table page; night pass with Wikidata / Open Library (type, author, topic; a person's main works).
+- **Project picker**: sections too, keyboard (↑ ↓ Enter → ←).

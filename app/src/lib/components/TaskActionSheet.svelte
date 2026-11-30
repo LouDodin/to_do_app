@@ -8,7 +8,11 @@
 	import Modal from './Modal.svelte';
 	import ProjectPicker from './ProjectPicker.svelte';
 	import LabelPopover from './LabelPopover.svelte';
-	import { moveTaskToProject, updateTask, deleteTask, abandonTask } from '../actions/tasks';
+	import WaitingDialog from './WaitingDialog.svelte';
+	import { isWaiting } from '../actions/waiting';
+	import { isLibrary, setLibrary } from '../actions/library';
+	import { shown } from '../stores/features.svelte';
+	import { moveTaskToProject, moveTaskToSection, updateTask, deleteTask, abandonTask } from '../actions/tasks';
 	import { getInboxProject } from '../db/queries';
 	import { visibleLabels } from '../utils/context';
 	import { hasDate, toDatetimeLocal, endOfDayIso } from '../utils/dates';
@@ -16,6 +20,7 @@
 
 	let { task, onClose, onSelectMany }: { task: VikunjaTask; onClose: () => void; onSelectMany?: () => void } = $props();
 	let view = $state<'menu' | 'project' | 'labels' | 'due' | 'start'>('menu');
+	let waiting = $state(false);
 
 	const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 	const quick = [
@@ -48,6 +53,8 @@
 			<button class="item" onclick={() => (view = 'start')}>
 				<span>Start date</span><span class="dim">{hasDate(task.start_date) ? fmt(task.start_date!) : 'none'} ›</span>
 			</button>
+			<button class="item" onclick={() => (waiting = true)}><span>Waiting for…</span>{#if isWaiting(task)}<span class="dim">✓</span>{/if}</button>
+			{#if shown('page:library') || isLibrary(task)}<button class="item" onclick={() => { onClose(); void setLibrary(task.id, !isLibrary(task)); }}><span>{isLibrary(task) ? 'Out of the Library' : 'To the Library'}</span><span class="dim"><Icon name="book" size={14} /></span></button>{/if}
 			<button class="item" onclick={() => { onClose(); goto(`/task/${task.id}`); }}><span>Open the task</span><span class="dim">›</span></button>
 			{#if !task.done}<button class="item" onclick={() => { onClose(); void abandonTask(task.id).then(() => toastStore.success('Abandoned: in the Bin')); }}><span>Abandon</span></button>{/if}
 			<button class="item danger" onclick={bin}><span>Move to the Bin</span></button>
@@ -56,7 +63,7 @@
 			<div class="embed">
 				{#if view === 'project'}
 					<ProjectPicker
-						onSelect={async (p) => { await moveTaskToProject(task.id, p.id); onClose(); }}
+						onSelect={async (p, sec) => { await moveTaskToProject(task.id, p.id); if (sec) await moveTaskToSection(task.id, sec.id); onClose(); }}
 						onNone={async () => { const inbox = await getInboxProject(); if (inbox) await moveTaskToProject(task.id, inbox.id); onClose(); }}
 						onClose={() => (view = 'menu')}
 					/>
@@ -77,6 +84,8 @@
 		{/if}
 	</div>
 </Modal>
+
+{#if waiting}<WaitingDialog ids={[task.id]} onClose={() => { waiting = false; onClose(); }} />{/if}
 
 <style>
 	.sheet {

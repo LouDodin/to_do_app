@@ -353,6 +353,20 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 30 Nov 2026 (night): Waiting for, the Library, sections in the project picker
+
+App, and the PC's automations (server restarted).
+
+| Asked | Done |
+|---|---|
+| "Waiting for as a property, with who/what and a date, instead of moving tasks to a Waiting for project" | **Waiting for** on any task (`w`, the task page switch, the bar of selected tasks, the phone menu): the `waiting-for` label and a hidden first line `[waiting-for:YYYY-MM-DD] who` (`utils/taskMeta.ts`). From that day the task gets **`to-chase`** (a label of its own, as asked), shown in Today on the home page: at once by the app if the day is today or earlier, otherwise by the PC (`webhook_listener.py`, every poll). **Waiting for** page (`g f`). |
+| The existing "Waiting for perso / pro" projects | Their open tasks marked Waiting for through `task-ops` (`mark_waiting_in`), left where they are. |
+| "Books, films, series… selected like shopping, on a page of their own; at night, fill type, title, author, topic, source, status" | The **book** (New task window, task page, bar of selected tasks, phone menu, or the `library` label): leaves the Inbox for a **Library** project, never a task to do. **Library** page (`g r`): a table, type and status filters, status set by you. Night pass (`automations/library.py`, in the daily checks): Wikidata and Open Library, free, no key; only titles are sent. |
+| "If I just put an author or a director, suggest their main works" | A person is recognised (type **Person**) and gets their main works, most known first (Wikidata, by number of Wikipedia articles). |
+| "When I define the project of a task, also select the section" | The project picker lists sections: type a section's name, or ▸ next to a project; ↑ ↓ Enter, → ← open and close. In the `m` window, the task page's project field, the bar of selected tasks and the phone menu. |
+
+Tests: `e2e/nov30e.mjs` (18), `test_library.py` (6), `test_today_week.py` (to-chase), `taskMeta.test.ts`.
+
 ## 30 Nov 2026 (last of the day): Lou Canava's evening feedback
 
 App, and the PC's calendar reader (server restarted).

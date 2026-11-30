@@ -6,6 +6,11 @@ fields an update leaves out). Uses the main account's key (state/automation-toke
 itself; the key is never shown. Writes one line per task to stdout (titles only).
 
 Only these three changes exist: nothing is ever deleted.
+
+30 Nov 2026: one more, {"mark_waiting_in": "waiting for"}: every open task of the projects whose
+name starts with those words (not archived) is marked Waiting for, as the app does it: the
+waiting-for label and a hidden first line "[waiting-for]" (who / when are left for the user).
+The tasks stay in their projects.
 """
 import json
 import os
@@ -13,6 +18,7 @@ import pathlib
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -49,10 +55,68 @@ def validated_label_id():
         page += 1
 
 
+def label_id(title, hex_color):
+    page = 1
+    while True:
+        labels = call('GET', f'/labels?page={page}&per_page=50') or []
+        same = sorted(l['id'] for l in labels if (l.get('title') or '').strip().lower() == title)
+        if same:
+            return same[0]
+        if len(labels) < 50:
+            return call('PUT', '/labels', {'title': title, 'hex_color': hex_color})['id']
+        page += 1
+
+
+def mark_waiting_in(prefix):
+    """Marks the open tasks of the projects named "<prefix>…" as Waiting for. Returns the errors."""
+    prefix = prefix.strip().lower()
+    projects = [p for p in (call('GET', '/projects?per_page=200&is_archived=false') or [])
+                if (p.get('title') or '').strip().lower().startswith(prefix) and not p.get('is_archived')]
+    wid = label_id('waiting-for', '1e88e5')
+    bad = 0
+    for p in projects:
+        page = 1
+        while True:
+            q = urllib.parse.urlencode([('filter', f"project_id = {p['id']} && done = false"), ('page', str(page)), ('per_page', '50'), ('sort_by[]', 'id')])
+            tasks = call('GET', f'/tasks?{q}') or []
+            for t in tasks:
+                if t.get('done'):
+                    continue
+                try:
+                    full = call('GET', f"/tasks/{t['id']}")
+                    did = []
+                    if not any(l.get('id') == wid for l in full.get('labels') or []):
+                        try:
+                            call('PUT', f"/tasks/{t['id']}/labels", {'label_id': wid})
+                        except urllib.error.HTTPError as e:
+                            if e.code not in (400, 409):
+                                raise
+                        did.append('waiting-for label')
+                    desc = full.get('description') or ''
+                    if not desc.lstrip().lower().startswith('[waiting-for'):
+                        full = call('GET', f"/tasks/{t['id']}")
+                        full['description'] = '[waiting-for]\n' + desc
+                        call('POST', f"/tasks/{t['id']}", full)
+                        did.append('Waiting for line')
+                    print(f"OK   #{t['id']} {full.get('title', '')} ({p['title']}): {', '.join(did) or 'already waiting'}")
+                except Exception as e:  # noqa: BLE001
+                    bad += 1
+                    print(f"XX   #{t['id']}: {e}")
+            if len(tasks) < 50:
+                break
+            page += 1
+    if not projects:
+        print(f'--   no project named "{prefix}…"')
+    return bad
+
+
 def main(path):
     ops = json.loads(pathlib.Path(path).read_text(encoding='utf-8-sig')).get('ops', [])
-    vid = None
     bad = 0
+    for op in [o for o in ops if 'mark_waiting_in' in o]:
+        bad += mark_waiting_in(str(op['mark_waiting_in']))
+    ops = [o for o in ops if 'mark_waiting_in' not in o]
+    vid = None
     for op in ops:
         tid = int(op['id'])
         try:

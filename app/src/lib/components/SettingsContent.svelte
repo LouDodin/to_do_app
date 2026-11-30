@@ -264,6 +264,8 @@
 		['g h · g i · g p', 'Home · Inbox · Shopping'],
 		['g l · g c', 'Planner · its List'],
 		['g d', 'Completed'],
+		['g r · g f', 'Library · Waiting for'],
+		['w', 'Waiting for (a task selected)'],
 		['g t · g w · g b', 'Tomorrow · Weekly · Bin'],
 		['? · g u · g s', 'Help · Updates · Settings'],
 		['↑ ↓ or k j', 'Move in a list'],

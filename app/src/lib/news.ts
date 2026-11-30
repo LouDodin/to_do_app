@@ -12,9 +12,9 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-11-30f',
+		id: '2026-11-30g',
 		date: '30 Nov 2026',
-		title: 'A fuller Planner; one search box, swipe to plan',
+		title: 'Waiting for, the Library, a fuller Planner',
 		items: [
 			'Planner (menu, or g l): Day and Week show your days hour by hour, following All / Pro / Perso. On the left, the List and every other open task by project: drag one onto a time (on the phone: tap it, then the time); drag a block to move it, its lower edge to make it longer.',
 			'The same task several times in the Planner: drop it again, Alt-drag a block, or Duplicate in its menu (a click on a block). The circle on a block ticks that slot done for its day; the task stays open.',
@@ -22,6 +22,9 @@ export const NEWS: NewsEntry[] = [
 			'Full screen (the four-corner button, Esc to leave), Mon–Fri to hide the weekend, and short blocks that keep their title.',
 			'Planner list: pull its right edge to make it wider; each task then shows its project and labels. Under To consider, the same groups as Tomorrow.',
 			'Click a meeting in the Planner: place, Join the meeting, organiser, guests and description, as your calendar gives them.',
+			'Waiting for, on any task (w, or on its page): who or what, and a day to follow it up. That day it gets the to-chase label and shows in Today. Waiting for in the menu (g f) lists them all, to chase first.',
+			'Library (the book, next to the cart): books, films, series… noted fast, with who suggested them. Each night the PC fills the type, author and topic from public catalogues; an author or a director on their own gets their main works. Library in the menu (g r) shows the table; the status is yours.',
+			'Moving a task (m, or a project field): choose a section too: type its name, or ▸ next to the project; ↑ ↓ and Enter work.',
 			'Completed, in the menu (g d): every completed task, the latest first; untick one ticked by mistake.',
 			'Column names (Task, Project, Start, Due, Links) above the tasks, in project sections too, staying at the top as you scroll.',
 			'Labels: Shift+Enter in the label box adds the closest match and stays open for the next; the menu groups labels colour by colour; 🔥Energy and 🔥🔥🔥Energy are no longer seen as duplicates.',

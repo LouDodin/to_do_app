@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Plain one-colour line icons (they take the surrounding text colour),
 	// instead of the OS's coloured emoji, so they look the same everywhere.
-	let { name, size = 16 }: { name: 'home' | 'trash' | 'calendar' | 'moon' | 'search' | 'plus' | 'undo' | 'redo' | 'check' | 'folder' | 'tag' | 'more' | 'close' | 'inbox' | 'pause' | 'cart' | 'upcoming' | 'link' | 'abandon' | 'planner' | 'filter'; size?: number } = $props();
+	let { name, size = 16 }: { name: 'home' | 'trash' | 'calendar' | 'moon' | 'search' | 'plus' | 'undo' | 'redo' | 'check' | 'folder' | 'tag' | 'more' | 'close' | 'inbox' | 'pause' | 'cart' | 'upcoming' | 'link' | 'abandon' | 'planner' | 'filter' | 'book' | 'hourglass'; size?: number } = $props();
 </script>
 
 <svg
@@ -73,6 +73,12 @@
 	{:else if name === 'pause'}
 		<circle cx="12" cy="12" r="8.5" />
 		<path d="M10 9v6M14 9v6" />
+	{:else if name === 'book'}
+		<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z" />
+		<path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z" />
+	{:else if name === 'hourglass'}
+		<path d="M7 3.5h10M7 20.5h10" />
+		<path d="M8 3.5c0 4 4 5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5-4 8.5s4 4.5 4 8.5" />
 	{:else if name === 'cart'}
 		<path d="M3.5 4.5h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.1l1.4-6.3H6.6" />
 		<circle cx="9.5" cy="19.3" r="1.2" />

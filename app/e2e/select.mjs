@@ -72,7 +72,7 @@ const open = async (opts) => {
 	// The actions
 	await row('one').hover(); await row('one').locator('.pick').click(); await row('two').click(); await p.waitForTimeout(300);
 	const acts = await bar.locator('.act').allInnerTexts();
-	check('the bar: Complete, Move, Labels, Due, Pending, Shopping, Inbox, Bin (no More menu)', acts.map((a) => a.trim()).join('|') === 'Complete|Move|Labels|Due|Pending|Shopping|Inbox|Bin', JSON.stringify(acts));
+	check('the bar: Complete, Move, Labels, Due, Pending, Shopping, Library, Waiting, Inbox, Abandon, Bin (no More menu)', acts.map((a) => a.trim()).join('|') === 'Complete|Move|Labels|Due|Pending|Shopping|Library|Waiting|Inbox|Abandon|Bin', JSON.stringify(acts));
 	check('the bar is white', (await bar.evaluate((e) => getComputedStyle(e).backgroundColor)) === 'rgb(255, 255, 255)');
 	// 11 Nov 2026: every action ends the selection
 	const reselect = async () => { if ((await bar.count()) === 0) { await row('one').hover(); await row('one').locator('.pick').click(); await row('two').click(); await p.waitForTimeout(300); } };
@@ -116,7 +116,7 @@ const open = async (opts) => {
 	check('…undone in one go', both.every((t) => !(t.labels ?? []).some((l) => l.title === 'shopping')), JSON.stringify(both.map((t) => [t.project_id, t.labels?.map((l) => l.title)])));
 	await reselect();
 	await bar.getByRole('button', { name: 'Move' }).click(); await p.waitForTimeout(300);
-	await p.locator('.bulk-pop').getByPlaceholder('Search a project…').fill(`Sel other ${st}`);
+	await p.locator('.bulk-pop').getByPlaceholder('Search a project or a section…').fill(`Sel other ${st}`);
 	await p.locator('.bulk-pop .option', { hasText: `Sel other ${st}` }).click(); await wait(3500);
 	both = await Promise.all([T[0].id, T[1].id].map(get));
 	check('Move: both in the other project; the selection ends', both.every((t) => t.project_id === Q.id) && (await bar.count()) === 0);

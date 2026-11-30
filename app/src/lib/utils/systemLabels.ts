@@ -8,9 +8,11 @@
 //   last-day     set by the PC on the due day; Red on the home page
 //   waiting-for  Waiting for in the Weekly review; left out of Tomorrow
 //   shopping     the Shopping page (the cart in the New task box)
+//   to-chase     a Waiting for task whose follow-up day has come: Today on the home page (30 Nov 2026)
+//   library      the Library page (the book in the New task box), never a task to do (30 Nov 2026)
 import type { VikunjaLabel } from '../types';
 
-export const SYSTEM_LABELS = ['today', 'week', 'next-action', 'p1', 'overdue', 'last-day', 'waiting-for', 'shopping'];
+export const SYSTEM_LABELS = ['today', 'week', 'next-action', 'p1', 'overdue', 'last-day', 'waiting-for', 'to-chase', 'shopping', 'library'];
 
 const rank = (l: VikunjaLabel) => SYSTEM_LABELS.indexOf(l.title.trim().toLowerCase());
 

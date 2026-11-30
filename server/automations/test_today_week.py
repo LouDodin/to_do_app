@@ -48,3 +48,16 @@ class TodayWeek(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ToChase(unittest.TestCase):
+    """30 Nov 2026: a Waiting for task gets "to-chase" from its follow-up day."""
+
+    def test_from_the_follow_up_day(self):
+        t = lambda d, ids: {"description": d, "labels": [{"id": i} for i in ids]}  # noqa: E731
+        f = wl.chase_changes
+        self.assertEqual(f(t("[waiting-for:2026-12-05] Bob\nnotes", [7]), "2026-12-05", 7, 8), "add")
+        self.assertEqual(f(t("[waiting-for:2026-12-05] Bob", [7]), "2026-12-04", 7, 8), None)
+        self.assertEqual(f(t("[waiting-for:2026-12-09] Bob", [7, 8]), "2026-12-05", 7, 8), "remove")
+        self.assertEqual(f(t("[waiting-for] Bob", [7, 8]), "2026-12-05", 7, 8), "remove")
+        self.assertEqual(f(t("[waiting-for:2026-12-01] Bob", [8]), "2026-12-05", 7, 8), "remove")

@@ -234,6 +234,11 @@ async function addTaskLabelNow(id: number, labelId: number): Promise<void> {
 		const { setShopping } = await import('./shopping');
 		await setShopping(id, true);
 	}
+	// The same for the library label (30 Nov 2026): into the Library.
+	if (task && label?.title.trim().toLowerCase() === 'library' && (inReview(task) || isInboxProject(task.project_id, new Map((await db.projects.toArray()).map((p) => [p.id, p]))))) {
+		const { setLibrary } = await import('./library');
+		await setLibrary(id, true);
+	}
 }
 
 async function removeTaskLabelNow(id: number, labelId: number): Promise<void> {

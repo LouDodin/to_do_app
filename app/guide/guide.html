@@ -161,7 +161,8 @@ td:first-child { white-space: nowrap; }
 		<tr><td><span class="chip" style="--c:#ff473d">p1</span></td><td>Top priority</td><td>Home → Red</td></tr>
 		<tr><td><span class="chip" style="--c:#ff473d">overdue</span></td><td>Due date passed (set automatically)</td><td>Home → Red</td></tr>
 		<tr><td><span class="chip" style="--c:#ffab40">last-day</span></td><td>Due today (set automatically)</td><td>Home → Red</td></tr>
-		<tr><td><span class="chip" style="--c:#5f5ff6">waiting-for</span></td><td>You are waiting for someone else</td><td>Weekly review</td></tr>
+		<tr><td><span class="chip" style="--c:#1e88e5">waiting-for</span></td><td>You are waiting for someone or something (set with <b>Waiting for</b>, below)</td><td>Waiting for page, Weekly review</td></tr>
+		<tr><td><span class="chip" style="--c:#ff8a00">to-chase</span></td><td>A Waiting for task whose follow-up day has come (set automatically)</td><td>Home → Today</td></tr>
 	</table>
 	<p class="small"><span class="chip" style="--c:#ff473d">overdue</span> and <span class="chip" style="--c:#ffab40">last-day</span> are added and removed for you when the automations are on (section 13). Create <span class="chip" style="--c:#ff473d">p1</span> and <span class="chip" style="--c:#5f5ff6">waiting-for</span> yourself the first time you need them.</p>
 </section>
@@ -179,7 +180,7 @@ td:first-child { white-space: nowrap; }
 		<tr><td>Top right: dot</td><td>Sync status: green "Up to date", or changes waiting to be sent. Click it for the details (Status).</td></tr>
 		<tr><td>Top right: ↶ ↷ and +</td><td>Undo, redo (when there is something to undo); New task.</td></tr>
 		<tr><td>Top right: ?</td><td>The <b>Help centre</b>: Help, Updates, Status, Settings (section 15). A dot on it: blue, updates you have not seen; orange or red, something to look at in Status.</td></tr>
-		<tr><td>The menu, top</td><td>The pages: <b>Inbox</b>, <b>Shopping</b>, <b>Planner</b>, <b>Tomorrow</b>, <b>Weekly review</b>, <b>Completed</b>, <b>Bin</b>.</td></tr>
+		<tr><td>The menu, top</td><td>The pages: <b>Inbox</b>, <b>Shopping</b>, <b>Library</b>, <b>Waiting for</b>, <b>Planner</b>, <b>Tomorrow</b>, <b>Weekly review</b>, <b>Completed</b>, <b>Bin</b>.</td></tr>
 		<tr><td>The menu, then</td><td><b>Projects</b>, <b>Filters</b> and <b>Labels</b>, each with its <b>+</b> to create one. Click a heading to fold or unfold it (remembered on each device).</td></tr>
 		<tr><td>A page</td><td>Its title and its own buttons at the top (for a project: + a new task, ⋯ order, completed and pending tasks, Mark pending, Archive), then its tasks.</td></tr>
 	</table>
@@ -235,7 +236,7 @@ td:first-child { white-space: nowrap; }
 			<li>Changing a task never takes it out of the Inbox: only validating, completing or deleting it does.</li>
 			<li><b>Newest first ↓ / Oldest first ↑</b> at the top right of the list changes the order.</li>
 			<li>To send a task back to the Inbox later: "Back to Inbox" on its page, or <kbd>i</kbd>.</li>
-			<li>Keyboard: <kbd>1</kbd> sets Pro, <kbd>2</kbd> sets Perso, <kbd>m</kbd> moves to a project, <kbd>l</kbd> labels, <kbd>r</kbd> renames.</li>
+			<li>Keyboard: <kbd>1</kbd> sets Pro, <kbd>2</kbd> sets Perso, <kbd>m</kbd> moves to a project (or straight into one of its sections: type its name, or ▸ next to the project), <kbd>w</kbd> waiting for, <kbd>l</kbd> labels, <kbd>r</kbd> renames.</li>
 		</ul>
 	</div>
 </section>
@@ -327,7 +328,7 @@ td:first-child { white-space: nowrap; }
 	<h3>Labels</h3>
 	<ul>
 		<li>All your labels are in the menu, under <b>Labels</b>, sorted by colour then name (colours outside your order in Settings come after, still grouped colour by colour), with a box to find one. Click one to see its tasks.</li>
-		<li>The first line holds the labels the app and the automations act on, in this order: <b>today</b> (tomorrow's / today's list), <b>week</b> (the week's list; a task never has both: giving one takes off the other, and the server gives <b>today</b> to a task due today or earlier and <b>week</b> to one due later this week), <b>next-action</b>, <b>p1</b>, <b>overdue</b> and <b>last-day</b> (set by the server from due dates), <b>waiting-for</b>, <b>shopping</b>. Keep their names: renaming one stops what it drives. Your other labels come below, on their own line.</li>
+		<li>The first line holds the labels the app and the automations act on, in this order: <b>today</b> (tomorrow's / today's list), <b>week</b> (the week's list; a task never has both: giving one takes off the other, and the server gives <b>today</b> to a task due today or earlier and <b>week</b> to one due later this week), <b>next-action</b>, <b>p1</b>, <b>overdue</b> and <b>last-day</b> (set by the server from due dates), <b>waiting-for</b>, <b>to-chase</b>, <b>shopping</b>, <b>library</b>. Keep their names: renaming one stops what it drives. Your other labels come below, on their own line.</li>
 		<li><b>Several labels at once</b>: on a label's page, click other labels in the menu to add them (marked), or a marked one to take it off; the list follows at once. On the page itself: <b>×</b> takes a label off, <b>+</b> adds one (the way to do it on the phone), and <b>All of them</b> / <b>Any of them</b>.</li>
 		<li><b>+</b> creates a label. Right-click a label to rename it or change its colour.</li>
 		<li>On a task: the <b>+</b> next to its labels, or <kbd>l</kbd>. Start typing: the closest label is highlighted (accents, capitals and emoji do not matter, and initials work: "nxt" finds next-action). <kbd>Shift</kbd>+<kbd>Enter</kbd> adds it and empties the box for the next one, all from the keyboard; <kbd>↑</kbd> <kbd>↓</kbd> choose another; <kbd>Enter</kbd> adds the label with exactly that name, or creates it; <kbd>Esc</kbd> closes.</li>
@@ -337,6 +338,20 @@ td:first-child { white-space: nowrap; }
 		<li>In the menu, under <b>Filters</b>: lists you define once and reuse (for example "Waiting for", "Groceries", "This week"). <b>+</b> creates one; drag them into your order.</li>
 		<li>They work offline too.</li>
 		<li>For a quick, one-off search, the box at the top is simpler (section 6).</li>
+	</ul>
+	<h3>Waiting for</h3>
+	<ul>
+		<li>A task you cannot move on because you wait for someone or something stays in its own project: press <kbd>w</kbd> (a task selected, or on its page), tick <b>Waiting for</b> on its page, choose <b>Waiting</b> in the bar of several selected tasks, or <b>Waiting for…</b> in its menu on the phone.</li>
+		<li>Write <b>who or what</b> (for example "Bob, the signed quote") and, if you like, the day to <b>follow it up</b> (in 2 days, in a week, in 2 weeks, or any date). It gets the <span class="chip" style="--c:#1e88e5">waiting-for</span> label.</li>
+		<li>From the follow-up day, it also gets <span class="chip" style="--c:#ff8a00">to-chase</span> and shows in <b>Today</b> on the home page, so you know it is a reminder to chase, not a task like the others.</li>
+		<li><b>Waiting for</b> in the menu (<kbd>g</kbd> <kbd>f</kbd>): <b>To chase</b> first, then the later follow-ups by day, then those with no day. A click on who or the day changes them; <b>No longer waiting</b> in that window ends it.</li>
+	</ul>
+	<h3>Library: books, films, series…</h3>
+	<ul>
+		<li>For what is not a task but something to read, watch or listen to: tick the <b>book</b> in the New task window (next to the cart), on the task's page, or <b>Library</b> in the bar of selected tasks (for example while sorting the Inbox). It leaves the Inbox for a <b>Library</b> project and is never counted as a task (not on the home page, in the reviews or the Planner).</li>
+		<li>With the book ticked, <b>Suggested by…</b> notes who told you about it. Just the title is enough: write it fast.</li>
+		<li>Each night the PC looks the titles up in free public catalogues (Wikidata, Open Library) and fills the <b>type</b> (book, film, series, documentary, podcast, game), the <b>author</b> (or director, creator), the <b>topic</b>, the year and a link. Note just an author or a director: it becomes a <b>Person</b>, with their <b>main works</b>, to see what they do. Only the title is sent to those catalogues. A title they do not know shows <b>?</b>; fill it in yourself on the task's page.</li>
+		<li><b>Library</b> in the menu (<kbd>g</kbd> <kbd>r</kbd>): the table (Type, Title, Author, Topic, From, Status), with a box to add one, filters by type and status, and the search box at the top. <b>Status</b> is yours: Want, In progress, Done, Dropped. ✓ takes it off the list (it stays in Completed).</li>
 	</ul>
 	<h3>Shopping list</h3>
 	<p>Tick the <b>cart</b> when you add a task (or on its page) for anything to buy. It gets the <span class="chip" style="--c:#f2a93b">shopping</span> label, skips the Inbox (it goes to a <b>Shopping</b> project unless it already has a project) and stays out of the home page blocks. Choosing the <b>Shopping</b> project for a task does the same. <b>🛒 Shopping</b> in the menu (or <kbd>g</kbd> <kbd>p</kbd>) opens the list, grouped by shop: give an item a shop's label (biocoop, decathlon…) to file it under that shop. Tap the circle to tick an item off; ticked items stay at the bottom for a day, to undo a wrong tap.</p>
@@ -464,7 +479,7 @@ td:first-child { white-space: nowrap; }
 		<tr><td><b>Help</b></td><td><b>Install the app</b> (until it is installed on this device: installs it, or shows the steps for your browser); how the app is organised; <b>Open the user guide</b> (this guide, on any device); the keyboard shortcuts (computer), or how to put "New task" on your home screen (phone).</td></tr>
 		<tr><td><b>Updates</b></td><td>Every update of the app, newest first; those you have not seen yet are marked <b>New</b>. Type in the box to keep only the changes that mention every word typed (capitals and accents ignored); the words are highlighted. <kbd>g</kbd> <kbd>u</kbd> opens it.</td></tr>
 		<tr><td><b>Status</b></td><td>Is the server online; last sync and changes waiting; the server's health and your own devices' (any problem is explained, with what to do; a task it is about, "task #30", is a link that opens it). <b>Got it</b> hides a warning for you, on all your devices; it comes back if the situation changes. Lou, who runs the server, sees the same warnings and is warned too. <b>Run a health check</b>. <b>Error report (30 days)</b>: if something goes wrong, one click gathers what happened; send it to Lou.</td></tr>
-		<tr><td><b>Settings</b></td><td><b>Alerts</b>: optional, an <b>ntfy</b> topic (free app <i>ntfy</i>) to get a short notification on your phone if a device cannot sync for 15 minutes or gets signed out, and for the reminders you set on tasks; the text never contains your tasks; <b>Save</b>, then <b>Test</b>. <b>Automations</b>: on by default, turn them off or on again (section 13). <b>Pages and features</b> (your account, on all your devices): untick what you do not use: pages of the menu (Shopping, with its cart buttons; Planner, Tomorrow, Weekly review, Completed, Bin), blocks of the home page (Ongoing, Today, This week, Red, Available), and the <b>All / Pro / Perso</b> switch, <b>Ongoing tasks</b>, <b>Reminders</b>, <b>Meetings in the planner</b> and <b>Tasks wait for their start date</b>; and your <b>Calendar links</b> (section 10). Everything is ticked at first; tick again to bring it back. The Inbox always stays. <b>My data</b>: download a copy (next page). <b>Appearance</b> (on each device): <b>Light</b>, <b>Black</b> (a black page with white text and dot-matrix titles, in the spirit of Nothing phones) or <b>Like the device</b> (light by day, black when the phone or computer is set to dark), and <b>Labels in shades of grey</b> (no colours). With Black, the app's icon is black too: remove the app from the home screen and add it again to get it. <b>Label colours</b>: the order of the colours labels are sorted by. <b>Maintenance</b>: merge duplicate labels or projects (names differing only by capitals, accents or spaces; "🔥Energy" and "🔥🔥🔥Energy" are different labels); "Fresh start" is a radical reset you should not need. <b>Account</b>: <b>Sign out</b> (changes not yet sent are kept and sent after you sign in again), and the app's version. <kbd>g</kbd> <kbd>s</kbd> opens it.</td></tr>
+		<tr><td><b>Settings</b></td><td><b>Alerts</b>: optional, an <b>ntfy</b> topic (free app <i>ntfy</i>) to get a short notification on your phone if a device cannot sync for 15 minutes or gets signed out, and for the reminders you set on tasks; the text never contains your tasks; <b>Save</b>, then <b>Test</b>. <b>Automations</b>: on by default, turn them off or on again (section 13). <b>Pages and features</b> (your account, on all your devices): untick what you do not use: pages of the menu (Shopping, with its cart buttons; Library, with its book buttons; Waiting for; Planner, Tomorrow, Weekly review, Completed, Bin), blocks of the home page (Ongoing, Today, This week, Red, Available), and the <b>All / Pro / Perso</b> switch, <b>Ongoing tasks</b>, <b>Reminders</b>, <b>Meetings in the planner</b> and <b>Tasks wait for their start date</b>; and your <b>Calendar links</b> (section 10). Everything is ticked at first; tick again to bring it back. The Inbox always stays. <b>My data</b>: download a copy (next page). <b>Appearance</b> (on each device): <b>Light</b>, <b>Black</b> (a black page with white text and dot-matrix titles, in the spirit of Nothing phones) or <b>Like the device</b> (light by day, black when the phone or computer is set to dark), and <b>Labels in shades of grey</b> (no colours). With Black, the app's icon is black too: remove the app from the home screen and add it again to get it. <b>Label colours</b>: the order of the colours labels are sorted by. <b>Maintenance</b>: merge duplicate labels or projects (names differing only by capitals, accents or spaces; "🔥Energy" and "🔥🔥🔥Energy" are different labels); "Fresh start" is a radical reset you should not need. <b>Account</b>: <b>Sign out</b> (changes not yet sent are kept and sent after you sign in again), and the app's version. <kbd>g</kbd> <kbd>s</kbd> opens it.</td></tr>
 	</table>
 </section>
 
@@ -502,7 +517,8 @@ td:first-child { white-space: nowrap; }
 			<tr><td><kbd>v</kbd></td><td>Validate (Inbox)</td></tr>
 			<tr><td><kbd>r</kbd></td><td>Rename</td></tr>
 			<tr><td><kbd>l</kbd></td><td>Labels</td></tr>
-			<tr><td><kbd>m</kbd></td><td>Move to another project</td></tr>
+			<tr><td><kbd>m</kbd></td><td>Move to another project or section (type a section's name, or ▸; <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>)</td></tr>
+			<tr><td><kbd>w</kbd></td><td>Waiting for</td></tr>
 			<tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+click · <kbd>Shift</kbd>+click · <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd></td><td>Select several tasks · a range · all (while selecting)</td></tr>
 		</table>
 		<table>
@@ -519,6 +535,7 @@ td:first-child { white-space: nowrap; }
 			<tr><td><kbd>g</kbd> <kbd>w</kbd></td><td>Weekly review</td></tr>
 			<tr><td><kbd>g</kbd> <kbd>l</kbd></td><td>Planner</td></tr>
 			<tr><td><kbd>g</kbd> <kbd>d</kbd></td><td>Completed</td></tr>
+			<tr><td><kbd>g</kbd> <kbd>r</kbd> · <kbd>g</kbd> <kbd>f</kbd></td><td>Library · Waiting for</td></tr>
 			<tr><td><kbd>g</kbd> <kbd>b</kbd></td><td>Bin</td></tr>
 			<tr><td><kbd>?</kbd> · <kbd>g</kbd> <kbd>u</kbd> · <kbd>g</kbd> <kbd>s</kbd></td><td>Help centre · Updates · Settings</td></tr>
 		</table>

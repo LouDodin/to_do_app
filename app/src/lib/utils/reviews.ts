@@ -30,7 +30,8 @@ export function reviewable(tasks: VikunjaTask[], projects: VikunjaProject[]): Vi
 		for (const c of byParent.get(p.id) ?? []) hide(c);
 	};
 	for (const p of projects) if (isBinProject(p) || p.is_archived) hide(p);
-	return tasks.filter((t) => !hidden.has(t.project_id));
+	// A Library item (a book, a film…) is never a task to do (30 Nov 2026).
+	return tasks.filter((t) => !hidden.has(t.project_id) && !(t.labels ?? []).some((l) => l.title.trim().toLowerCase() === 'library'));
 }
 
 /** Waiting in the Inbox view: not validated yet, or still in the Inbox project. */

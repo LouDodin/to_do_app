@@ -9,6 +9,8 @@
 	import { multiSelect, clearMulti, pageSections, selectAll, selectableIds } from '../stores/multiSelect.svelte';
 	import { moveTaskToProject, completeTask, deleteTask, abandonTask, moveTaskToSection, validateTask, addTaskLabel, removeTaskLabel, updateTask, setTaskPending } from '../actions/tasks';
 	import { setShopping, isShopping } from '../actions/shopping';
+	import { setLibrary, isLibrary } from '../actions/library';
+	import WaitingDialog from './WaitingDialog.svelte';
 	import { recorded } from '../stores/history.svelte';
 	import { db } from '../db/schema';
 	import { liveState } from '../db/live.svelte';
@@ -50,6 +52,8 @@
 	}
 	const allPending = $derived(chosen.value.length > 0 && chosen.value.every((t) => isTaskPending(t)));
 	const allShopping = $derived(chosen.value.length > 0 && chosen.value.every((t) => isShopping(t)));
+	const allLibrary = $derived(chosen.value.length > 0 && chosen.value.every((t) => isLibrary(t)));
+	let waitingIds = $state<number[] | null>(null);
 
 	const plural = (k: number) => `${k} task${k > 1 ? 's' : ''}`;
 	async function each(label: string, fn: (id: number) => Promise<void>) {
@@ -63,9 +67,12 @@
 		menu = menu === m ? null : m;
 		labelQuery = '';
 	}
-	async function moveTo(projectId: number, title: string) {
+	async function moveTo(projectId: number, title: string, sectionId: number | null = null) {
 		menu = null;
-		const k = await each(`Move ${plural(n)}`, (id) => moveTaskToProject(id, projectId));
+		const k = await each(`Move ${plural(n)}`, async (id) => {
+			await moveTaskToProject(id, projectId);
+			if (sectionId !== null) await moveTaskToSection(id, sectionId);
+		});
 		toastStore.success(`${plural(k)} moved to ${title} (Ctrl/⌘+Z to undo)`);
 		clearMulti();
 	}
@@ -130,6 +137,12 @@
 		menu = null;
 		await each(on ? `Put ${plural(n)} on hold` : `Resume ${plural(n)}`, (id) => setTaskPending(id, on));
 		toastStore.success(on ? `${plural(n)} on hold` : `${plural(n)} resumed`);
+		clearMulti();
+	}
+	async function library(on: boolean) {
+		menu = null;
+		await each(on ? `Put ${plural(n)} in the Library` : `Take ${plural(n)} out of the Library`, (id) => setLibrary(id, on));
+		toastStore.success(on ? `${plural(n)} in the Library` : `${plural(n)} out of the Library`);
 		clearMulti();
 	}
 	async function shopping(on: boolean) {
@@ -198,6 +211,8 @@
 			<span class="sep" aria-hidden="true"></span>
 			<button class="act" class:on={allPending} onclick={() => pending(!allPending)} aria-pressed={allPending} title={allPending ? 'Resume them (no longer on hold)' : 'Put them on hold'}><Icon name="pause" /><span>{allPending ? 'Resume' : 'Pending'}</span></button>
 			{#if shown('page:shopping')}<button class="act" class:on={allShopping} onclick={() => shopping(!allShopping)} aria-pressed={allShopping} title={allShopping ? 'Take them off the Shopping list' : 'Put them on the Shopping list'}><Icon name="cart" /><span>Shopping</span></button>{/if}
+			{#if shown('page:library')}<button class="act" class:on={allLibrary} onclick={() => library(!allLibrary)} aria-pressed={allLibrary} title={allLibrary ? 'Take them out of the Library' : 'Books, films, series…: into the Library'}><Icon name="book" /><span>Library</span></button>{/if}
+			<button class="act" onclick={() => ((menu = null), (waitingIds = chosen.value.map((t) => t.id)))} title="Waiting for someone or something"><Icon name="hourglass" /><span>Waiting</span></button>
 			<button class="act" onclick={backToInbox} title="Send them back to the Inbox"><Icon name="inbox" /><span>Inbox</span></button>
 			<span class="sep" aria-hidden="true"></span>
 			<button class="act" onclick={abandonAll} title="Close them without doing them (into the Bin)"><Icon name="abandon" /><span>Abandon</span></button>
@@ -207,7 +222,7 @@
 		{#if menu}
 			<div class="bulk-pop" role="dialog" aria-label={menu === 'move' ? 'Move to' : menu === 'labels' ? 'Labels' : 'Due date'}>
 				{#if menu === 'move'}
-					<div class="picker"><ProjectPicker onSelect={(p) => moveTo(p.id, p.title)} onNone={backToInbox} onClose={() => (menu = null)} /></div>
+					<div class="picker"><ProjectPicker onSelect={(p, sec) => moveTo(p.id, sec ? `${p.title} › ${sec.title}` : p.title, sec?.id ?? null)} onNone={backToInbox} onClose={() => (menu = null)} /></div>
 					{#if onProjectPage && pageSections.list.length}
 						<div class="group">Section of this project</div>
 						<button class="item" onclick={() => toSection(null, 'the top of the project')}>No section (top)</button>
@@ -240,6 +255,8 @@
 		{/if}
 	</div>
 {/if}
+
+{#if waitingIds}<WaitingDialog ids={waitingIds} onClose={() => ((waitingIds = null), clearMulti())} />{/if}
 
 <style>
 	/* A white floating bar (11 Nov 2026), lifted by a soft shadow above the page. */
