@@ -18,7 +18,8 @@ await c.addInitScript(([a, j]) => { if (sessionStorage.getItem('s')) return; ses
 const p = await c.newPage();
 await p.goto(base + '/'); await p.waitForTimeout(6000);
 await p.goto(base + `/project/${P.id}`); await p.waitForTimeout(2500);
-await p.getByRole('button', { name: 'New task in this project' }).click(); await p.waitForTimeout(600);
+// 29 Nov 2026: a project's + adds in place; the window is the round + button's.
+await p.locator('.fab').tap(); await p.waitForTimeout(600);
 await p.getByRole('button', { name: 'Labels', exact: true }).click(); await p.waitForTimeout(600);
 const pop = p.locator('.labels-pop');
 check('the search box is not focused (no keyboard)', !(await p.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Find a label')));

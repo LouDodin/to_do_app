@@ -271,9 +271,10 @@ select:focus-visible {
 	}
 }
 
-/* Page column: content is a comfortable reading width, centred, on every page. */
+/* Page column: the same width, centred, on every page (30 Nov 2026 review: pages had five
+   different widths and alignments). The Planner and a task's page set their own. */
 .page {
-	max-width: none;
+	max-width: 1040px;
 	margin: 0 auto;
 	padding: 28px 28px 96px;
 }
@@ -289,4 +290,10 @@ select:focus-visible {
 	font-weight: 600;
 	color: var(--text-dim);
 	margin: 0 0 6px;
+}
+
+/* Ticks and choices in the app's own colour, not the browser's blue (30 Nov 2026). */
+input[type='checkbox'],
+input[type='radio'] {
+	accent-color: var(--accent);
 }

@@ -382,7 +382,7 @@
 			<main class="content scroll-y">
 				{@render children()}
 			</main>
-			{#if narrow && !showCapture && !leftOpen && !multiSelect.ids.length}
+			{#if narrow && !showCapture && !leftOpen && !multiSelect.ids.length && !page.url.pathname.startsWith('/task/') && !page.url.pathname.startsWith('/settings')}
 				<!-- Phone: the new-task button sits where the thumb is. -->
 				<button class="fab" onclick={() => (showCapture = true)} aria-label="New task">+</button>
 			{/if}

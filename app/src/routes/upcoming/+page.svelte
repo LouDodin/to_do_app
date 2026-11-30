@@ -110,7 +110,7 @@
 	</div>
 {/snippet}
 
-<div class="up">
+<div class="up page">
 	<header>
 		<h1>Upcoming</h1>
 		<div class="strip">
@@ -167,9 +167,7 @@
 
 <style>
 	.up {
-		max-width: 760px;
-		margin: 0 auto;
-		padding: 28px 24px 96px;
+		max-width: 1040px;
 	}
 	header {
 		display: flex;

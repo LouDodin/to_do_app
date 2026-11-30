@@ -353,6 +353,21 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 30 Nov 2026: review of the whole app (computer and phone)
+
+Every page, window and bar screenshotted on a computer (1280 and 1600 px wide) and a phone (Pixel 5), with the demo account; no script error on either.
+
+| Found | Done |
+|---|---|
+| Five different page widths and alignments (Shopping 640 px and Upcoming 760 px centred, the home page and the Inbox the full width, label and filter pages their own padding) | One column for every page: 1040 px, centred (`.page` in `app.css`); Upcoming, label and filter pages use it; Shopping keeps its entry box at 640 px. The Planner (full width) and a task's page (720 px, a form) keep theirs. |
+| Ticks in the browser's blue (Settings, reviews, task page), the only blue in the app | `accent-color` from the app's own colour, on every tick and choice. |
+| A label's page had no title | Its name as the title, like every other page. |
+| Phone: the round + covered the end of a task's page (Delete) and of Settings | Not shown there (nothing to add from those pages). |
+| Phone: in the New task window, Project and Repeat (16 px, needed by phones) were larger than the other buttons | All 15–16 px and 36 px high: the same size, easier to tap. |
+| Planner: ignored All / Pro / Perso; listed ongoing tasks even with "Ongoing tasks" switched off | Follows both, like the home page. |
+| Checked, fine | Inline add vs the window (a project's + adds in place; home blocks and Upcoming days open the window, since the project must be chosen there); keyboard shortcuts the same in every list; Pages and features switches (menu, g-shortcuts, home blocks, cart buttons, meetings); tasks that start later on project pages vs Upcoming / Planner / reviews; Shopping project; today / week never both, including from the Planner. |
+| Proposed, not done (decisions for Lou) | See the end of the reply of 30 Nov: one search box on the home page; swipe to plan on the phone; Planner on the home page; a dark theme check of the Planner. |
+
 ## 29 Nov 2026 (evening): the Planner, with meetings from Google / Outlook
 
 | What | Detail |

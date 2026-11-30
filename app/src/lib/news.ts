@@ -12,6 +12,16 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
+		id: '2026-11-30',
+		date: '30 Nov 2026',
+		title: 'A tidier app',
+		items: [
+			'Every page now has the same centred width on a computer, ticks are in the app’s colours, and a label’s page has its title.',
+			'The Planner follows All / Pro / Perso, like the home page.',
+			'On the phone: the buttons of the New task window are larger, and the round + no longer covers a task’s page or Settings.'
+		]
+	},
+	{
 		id: '2026-11-29b',
 		date: '29 Nov 2026',
 		title: 'The Planner, with your meetings; add tasks in place',

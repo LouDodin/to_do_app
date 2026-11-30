@@ -51,7 +51,8 @@
 </svelte:head>
 
 {#if shown.length}
-	<div class="label-page">
+	<div class="label-page page">
+		<h1 class="ltitle">{shown.map((l) => l.title).join(' + ')}</h1>
 		<div class="head">
 			{#each shown as l (l.id)}
 				<span class="sel">
@@ -89,8 +90,10 @@
 {/if}
 
 <style>
-	.label-page {
-		padding: 20px 24px 60px;
+	.ltitle {
+		font-size: var(--fs-xl);
+		letter-spacing: -0.01em;
+		margin: 4px 0 10px;
 	}
 	.head {
 		display: flex;
@@ -195,8 +198,8 @@
 		color: var(--text-faint);
 	}
 	@media (max-width: 760px) {
-		.label-page {
-			padding: 14px 12px 80px;
+		.ltitle {
+			font-size: var(--fs-lg);
 		}
 	}
 </style>

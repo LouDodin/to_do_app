@@ -13,7 +13,8 @@
 	import { updateTask, addTaskLabel } from '$lib/actions/tasks';
 	import { ensureLabel } from '$lib/actions/labels';
 	import { hasDate } from '$lib/utils/dates';
-	import { isOngoing } from '$lib/utils/context';
+	import { isOngoing, inView } from '$lib/utils/context';
+	import { areaFilter } from '$lib/stores/areaFilter.svelte';
 	import { getToken } from '$lib/api/config';
 	import { viewport } from '$lib/stores/viewport.svelte';
 	import { shown } from '$lib/stores/features.svelte';
@@ -98,6 +99,8 @@
 	);
 
 	const tasks = liveState(() => db.tasks.toArray(), [] as VikunjaTask[]);
+	const projects = liveState(() => db.projects.toArray(), []);
+	const projById = $derived(new Map(projects.value.map((p) => [p.id, p])));
 	const isPlanned = (t: VikunjaTask) => hasDate(t.start_date) && hasDate(t.end_date) && Date.parse(t.end_date!) > Date.parse(t.start_date!);
 	const planned = $derived(
 		tasks.value.filter((t) => isPlanned(t) && Date.parse(t.end_date!) > rangeStart.getTime() && Date.parse(t.start_date!) < rangeEnd.getTime())
@@ -105,11 +108,12 @@
 	const has = (t: VikunjaTask, l: string) => (t.labels ?? []).some((x) => x.title.trim().toLowerCase() === l);
 	// To plan: the open tasks on today's or the week's list, and the ongoing ones, not yet on the grid.
 	const toPlan = $derived.by(() => {
-		const open = tasks.value.filter((t) => !t.done && !isPlanned(t));
+		// The same tasks as the home page: the All / Pro / Perso choice applies (30 Nov 2026 review).
+		const open = tasks.value.filter((t) => !t.done && !isPlanned(t) && inView(t, projById, areaFilter.area));
 		return [
 			['Today', open.filter((t) => has(t, 'today'))],
 			['This week', open.filter((t) => has(t, 'week') && !has(t, 'today'))],
-			['Ongoing', open.filter((t) => isOngoing(t) && !has(t, 'today') && !has(t, 'week'))]
+			['Ongoing', shown('ongoing') ? open.filter((t) => isOngoing(t) && !has(t, 'today') && !has(t, 'week')) : []]
 		].filter(([, l]) => (l as VikunjaTask[]).length) as [string, VikunjaTask[]][];
 	});
 

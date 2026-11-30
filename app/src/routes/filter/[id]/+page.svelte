@@ -36,7 +36,7 @@
 </svelte:head>
 
 {#if filter.value}
-	<div class="filter-page">
+	<div class="filter-page page">
 		<h1>{filter.value.title}</h1>
 		{#if filter.value.filters?.filter}<p class="query" title="Filter definition">{filter.value.filters.filter}</p>{/if}
 		{#if result.error}
@@ -50,9 +50,6 @@
 {/if}
 
 <style>
-	.filter-page {
-		padding: 20px 24px 96px;
-	}
 	h1 {
 		font-size: var(--fs-xl);
 		margin: 0 0 4px;
@@ -74,8 +71,5 @@
 		color: var(--text-faint);
 	}
 	@media (max-width: 640px) {
-		.filter-page {
-			padding: 16px 16px 96px;
-		}
 	}
 </style>

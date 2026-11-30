@@ -95,7 +95,7 @@
 </div>
 
 <style>
-	.shopping {
+	.shopping form.add {
 		max-width: 640px;
 	}
 	h1 {

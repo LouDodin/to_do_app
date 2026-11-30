@@ -515,5 +515,10 @@
 		.sel select {
 			font-size: 16px;
 		}
+		/* The same size as the menus (which must be 16px on phones), and easier to tap (30 Nov 2026). */
+		.pill {
+			height: 36px;
+			font-size: 15px;
+		}
 	}
 </style>
