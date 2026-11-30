@@ -12,11 +12,14 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-11-30d',
+		id: '2026-11-30e',
 		date: '30 Nov 2026',
-		title: 'Upcoming joins the Planner; one search box, swipe to plan',
+		title: 'A fuller Planner; one search box, swipe to plan',
 		items: [
-			'Planner (menu, or g l): Day and Week show your days hour by hour, following All / Pro / Perso. Drag a task from To plan onto a time (on the phone: tap it, then the time); drag it to move it, its lower edge to make it longer; × takes it off.',
+			'Planner (menu, or g l): Day and Week show your days hour by hour, following All / Pro / Perso. On the left, the List and every other open task by project: drag one onto a time (on the phone: tap it, then the time); drag a block to move it, its lower edge to make it longer.',
+			'The same task several times in the Planner: drop it again, Alt-drag a block, or Duplicate in its menu (a click on a block). The circle on a block ticks that slot done for its day; the task stays open.',
+			'Repeat every week (block menu): choose the days, and an end date if you like. Moving one asks This week only or Every week, as in Google Calendar; taking one off, This one only or This one and all after.',
+			'Full screen (the four-corner button, Esc to leave), Mon–Fri to hide the weekend, and short blocks that keep their title.',
 			'List, in the Planner (or g c), replaces Upcoming: a strip of the next 7 days, then Overdue and To schedule (the week’s list with no day yet), then every day for two months at least, up to your last planned task. Plan a task for a day with the calendar button on its row, or drag it onto a day; + next to a day adds a task for that day. Each device remembers Day, Week or List.',
 			'One box at the top: type and the page you are on keeps only the matching tasks (title, notes, labels, project); below it, matches from everywhere, Enter opens one. × or Esc clears it, and so does going to another page. Ctrl/⌘+K or / puts the cursor in it. On the phone it turns colour while the page is filtered, with × beside it.',
 			'Home page: Filter, next to the blocks, for labels (Enter turns one into a chip, a tap makes it “not”), a due date or a project; Clear removes them. They combine with the words of the top box.',

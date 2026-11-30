@@ -59,7 +59,7 @@ await p.waitForTimeout(2500);
 let t = await req('GET', `/api/v1/tasks/${a.id}`);
 check('drag onto 10:00: planned 10:00–11:00', new Date(t.start_date).getTime() === at(10).getTime() && new Date(t.end_date).getTime() === at(11).getTime(), JSON.stringify([t.start_date, t.end_date]));
 const blk = p.locator('.block.task', { hasText: `write the report ${st}` });
-check('…a block on the grid, off the To plan list', (await blk.count()) === 1 && (await p.locator('.toplan .item', { hasText: `write the report ${st}` }).count()) === 0);
+check('…a block on the grid; the panel marks it as planned (30 Nov 2026)', (await blk.count()) === 1 && (await p.locator('.toplan .item', { hasText: `write the report ${st}` }).locator('.in').count()) >= 1);
 // move down one hour
 let bb = await blk.boundingBox();
 await p.mouse.move(bb.x + 20, bb.y + 10); await p.mouse.down(); await p.mouse.move(bb.x + 20, bb.y + 10 + HOUR / 2, { steps: 4 }); await p.mouse.move(bb.x + 20, bb.y + 10 + HOUR, { steps: 4 }); await p.mouse.up();
@@ -78,13 +78,14 @@ await p.waitForTimeout(2500);
 const mb = await p.locator('.block.meeting', { hasText: `Board meeting ${st}` }).boundingBox(), cb = await p.locator('.block.task', { hasText: `call the bank ${st}` }).boundingBox();
 check('a task at the meeting’s time: side by side, not on top', cb && mb && (cb.x >= mb.x + mb.width - 2 || mb.x >= cb.x + cb.width - 2), JSON.stringify([mb, cb]));
 // click opens
-await p.locator('.block.task', { hasText: `call the bank ${st}` }).click(); await p.waitForTimeout(1500);
-check('a click on a block opens the task', p.url().includes(`/task/${b2.id}`), p.url());
+await p.locator('.block.task', { hasText: `call the bank ${st}` }).click(); await p.waitForTimeout(500);
+await p.getByRole('menuitem', { name: 'Open the task' }).click(); await p.waitForTimeout(1500);
+check('a click on a block: its menu, Open the task (30 Nov 2026)', p.url().includes(`/task/${b2.id}`), p.url());
 await p.goBack(); await p.waitForTimeout(2000);
 // × unplans
-await blk.hover(); await blk.getByRole('button', { name: /off the planner/ }).click(); await p.waitForTimeout(2500);
+await blk.click(); await p.waitForTimeout(400); await p.getByRole('menuitem', { name: 'Take off the planner' }).click(); await p.waitForTimeout(2500);
 t = await req('GET', `/api/v1/tasks/${a.id}`);
-check('× takes it off the grid (its start stays)', (!t.end_date || t.end_date.startsWith('0001')) && new Date(t.start_date).getTime() === at(11).getTime() && (await p.locator('.toplan .item', { hasText: `write the report ${st}` }).count()) === 1, JSON.stringify([t.start_date, t.end_date]));
+check('Take off the planner: off the grid (its start stays)', (!t.end_date || t.end_date.startsWith('0001')) && new Date(t.start_date).getTime() === at(11).getTime() && (await blk.count()) === 0, JSON.stringify([t.start_date, t.end_date]));
 // week view
 await p.getByRole('radio', { name: 'Week' }).click(); await p.waitForTimeout(800);
 check('Week: seven days, today marked', (await p.locator('.col').count()) === 7 && (await p.locator('.dhead.today').count()) === 1);

@@ -1,31 +1,38 @@
 <script lang="ts">
 	import { pageSearch } from '$lib/stores/pageSearch.svelte';
-	import { matchText } from '$lib/utils/selfFilter';
 	// The Planner (29 Nov 2026, Lou Canava's idea, Lou's go-ahead): a day or a week as a time grid.
 	// Drag a task onto a time (computer; on the phone: tap it, then tap the time): it is planned
 	// there, from its start date to its end date (one hour at first). Drag a block to move it, its
 	// lower edge to make it longer or shorter; × takes it off the grid (its start date stays). A task
 	// planned for today gets the "today" label, later this week "week".
+	// 30 Nov 2026 (Lou Canava's feedback): the List and every other task beside the grid
+	// (PlannerPanel); a task can have several slots (drop it again, Alt-drag a block, or Duplicate)
+	// and a weekly repeat, changed for one week or for all (Google Calendar's way); each slot can be
+	// ticked done for its day without completing the task (utils/plannerSlots.ts, kept in the
+	// account). Full screen (Esc leaves), Mon–Fri only, and short blocks that still show their title.
 	// Meetings come from the account's calendar links (Settings › Pages and features), read by the PC
-	// every 15 minutes, shown greyed, read only. "Meetings in the planner" can be switched off there.
+	// every 15 minutes, shown outlined, read only. "Meetings in the planner" can be switched off there.
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import UpcomingList from '$lib/components/UpcomingList.svelte';
+	import PlannerPanel from '$lib/components/PlannerPanel.svelte';
+	import Modal from '$lib/components/Modal.svelte';
 	import { liveState } from '$lib/db/live.svelte';
 	import { db } from '$lib/db/schema';
-	import { updateTask, addTaskLabel } from '$lib/actions/tasks';
+	import { updateTask, addTaskLabel, completeTask } from '$lib/actions/tasks';
 	import { ensureLabel } from '$lib/actions/labels';
-	import { hasDate } from '$lib/utils/dates';
-	import { isOngoing, inView } from '$lib/utils/context';
-	import { areaFilter } from '$lib/stores/areaFilter.svelte';
 	import { getToken } from '$lib/api/config';
 	import { viewport } from '$lib/stores/viewport.svelte';
 	import { shown } from '$lib/stores/features.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
+	import { planner, loadPlanner, changePlanner, newSlotId } from '$lib/stores/plannerSlots.svelte';
+	import { occurrences, hasSlot, isPlanned, ruleFrom, moveRuleAll, ymd, weekday, type Occurrence } from '$lib/utils/plannerSlots';
 	import type { VikunjaTask } from '$lib/types';
 
-	const HOUR = 48; // px per hour
+	// Full screen (30 Nov 2026): the whole window, taller hours; Esc or the button leaves it.
+	let big = $state(false);
+	const HOUR = $derived(big ? 64 : 48); // px per hour
 	const SNAP = 15; // minutes
 	const FIRST = 6; // the grid shows 6:00 to 23:00
 	const LAST = 23;
@@ -35,27 +42,40 @@
 	// Day and Week: the hour grid; List: every day ahead, the ex-Upcoming page (30 Nov 2026).
 	type Mode = 'day' | 'week' | 'list';
 	let mode = $state<Mode>('week');
+	let workWeek = $state(false); // Mon–Fri only (each device)
 	let anchor = $state(startOfDay(new Date()));
 	let meetings = $state<Meeting[]>([]);
 	let meetingsInfo = $state<{ updated?: string; failed?: number[] }>({});
-	let placing = $state<number | null>(null); // phone: the task waiting for a tap on a time
+	let placing = $state<number | null>(null); // the task waiting for a click (a tap) on a time
 	let now = $state(new Date());
 
-	onMount(() => {
+	const local = (k: string) => {
 		try {
-			const m = localStorage.getItem('planner_mode');
-			mode = m === 'day' || m === 'week' || m === 'list' ? m : viewport.phone ? 'day' : 'week';
+			return localStorage.getItem(k);
 		} catch {
-			mode = viewport.phone ? 'day' : 'week';
+			return null;
 		}
+	};
+	const keep = (k: string, v: string) => {
+		try {
+			localStorage.setItem(k, v);
+		} catch {
+			/* kept for this visit */
+		}
+	};
+	onMount(() => {
+		const m = local('planner_mode');
+		mode = m === 'day' || m === 'week' || m === 'list' ? m : viewport.phone ? 'day' : 'week';
+		workWeek = local('planner_workweek') === '1';
 		void loadMeetings();
+		void loadPlanner();
 		const t = setInterval(() => (now = new Date()), 60_000);
-		const m = setInterval(() => void loadMeetings(), 5 * 60_000);
+		const mt = setInterval(() => void loadMeetings(), 5 * 60_000);
 		// Start the view at 8:00.
 		requestAnimationFrame(() => gridEl?.scrollTo({ top: (8 - FIRST) * HOUR - 12 }));
 		return () => {
 			clearInterval(t);
-			clearInterval(m);
+			clearInterval(mt);
 		};
 	});
 	// ?view=list (g c, old Upcoming links) opens a view, then the address is tidied.
@@ -69,12 +89,25 @@
 	function setMode(m: Mode) {
 		const wasList = mode === 'list';
 		mode = m;
+		if (m === 'list') big = false;
 		if (wasList && m !== 'list') requestAnimationFrame(() => gridEl?.scrollTo({ top: (8 - FIRST) * HOUR - 12 }));
-		try {
-			localStorage.setItem('planner_mode', m);
-		} catch {
-			/* kept for this visit */
-		}
+		keep('planner_mode', m);
+	}
+	function setWorkWeek(on: boolean) {
+		workWeek = on;
+		keep('planner_workweek', on ? '1' : '0');
+	}
+	function toggleBig() {
+		const hourNow = (gridEl?.scrollTop ?? 0) / HOUR;
+		big = !big;
+		requestAnimationFrame(() => gridEl?.scrollTo({ top: hourNow * HOUR }));
+	}
+	// Esc leaves full screen (an open window closes first, by its own Esc).
+	function keydown(e: KeyboardEvent) {
+		if (e.key !== 'Escape' || !big || document.querySelector('[role=dialog]') || menu) return;
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		toggleBig();
 	}
 
 	async function loadMeetings() {
@@ -103,7 +136,7 @@
 	const days = $derived.by(() => {
 		if (mode === 'day') return [anchor];
 		const monday = addDays(anchor, -((anchor.getDay() + 6) % 7));
-		return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+		return Array.from({ length: workWeek ? 5 : 7 }, (_, i) => addDays(monday, i));
 	});
 	const rangeStart = $derived(days[0]);
 	const rangeEnd = $derived(addDays(days[days.length - 1], 1));
@@ -111,29 +144,15 @@
 	const title = $derived(
 		mode === 'day'
 			? anchor.toLocaleDateString('en-GB', viewport.phone ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long' })
-			: `${days[0].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${days[6].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+			: `${days[0].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${days[days.length - 1].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
 	);
 
 	const tasks = liveState(() => db.tasks.toArray(), [] as VikunjaTask[]);
-	const projects = liveState(() => db.projects.toArray(), []);
-	const projById = $derived(new Map(projects.value.map((p) => [p.id, p])));
-	const isPlanned = (t: VikunjaTask) => hasDate(t.start_date) && hasDate(t.end_date) && Date.parse(t.end_date!) > Date.parse(t.start_date!);
-	const planned = $derived(
-		tasks.value.filter((t) => isPlanned(t) && Date.parse(t.end_date!) > rangeStart.getTime() && Date.parse(t.start_date!) < rangeEnd.getTime())
-	);
 	const has = (t: VikunjaTask, l: string) => (t.labels ?? []).some((x) => x.title.trim().toLowerCase() === l);
-	// To plan: the open tasks on today's or the week's list, and the ongoing ones, not yet on the grid.
-	const toPlan = $derived.by(() => {
-		// The same tasks as the home page: the All / Pro / Perso choice applies (30 Nov 2026 review).
-		const open = tasks.value.filter((t) => !t.done && !isPlanned(t) && inView(t, projById, areaFilter.area) && matchText(t, pageSearch.q, projById.get(t.project_id)?.title ?? ''));
-		return [
-			['Today', open.filter((t) => has(t, 'today'))],
-			['This week', open.filter((t) => has(t, 'week') && !has(t, 'today'))],
-			['Ongoing', shown('ongoing') ? open.filter((t) => isOngoing(t) && !has(t, 'today') && !has(t, 'week')) : []]
-		].filter(([, l]) => (l as VikunjaTask[]).length) as [string, VikunjaTask[]][];
-	});
+	const occs = $derived(occurrences(tasks.value, planner.data, rangeStart, rangeEnd));
+	const inGrid = $derived(new Set(tasks.value.filter((t) => hasSlot(t, planner.data)).map((t) => t.id)));
 
-	type Block = { key: string; top: number; height: number; col: number; cols: number; task?: VikunjaTask; meeting?: Meeting; start: Date; end: Date };
+	type Block = { key: string; top: number; height: number; col: number; cols: number; occ?: Occurrence; meeting?: Meeting; start: Date; end: Date };
 	function layout(day: Date): Block[] {
 		const d0 = day.getTime();
 		const d1 = addDays(day, 1).getTime();
@@ -145,7 +164,7 @@
 			items.push({ key, top, height: Math.max(((b - a) / 3_600_000) * HOUR, 18), col: 0, cols: 1, start: new Date(s), end: new Date(e), ...extra });
 		};
 		for (const m of meetings) if (!m.allDay) push(`m${m.start}${m.title}`, Date.parse(m.start), Date.parse(m.end), { meeting: m });
-		for (const t of planned) push(`t${t.id}`, Date.parse(t.start_date!), Date.parse(t.end_date!), { task: t });
+		for (const o of occs) push(o.key, o.start.getTime(), o.end.getTime(), { occ: o });
 		items.sort((a, b) => a.top - b.top || b.height - a.height);
 		// Side by side when they overlap.
 		let group: Block[] = [];
@@ -170,7 +189,6 @@
 		return items;
 	}
 	const allDay = (day: Date) => meetings.filter((m) => m.allDay && m.start <= ymd(day) && m.end > ymd(day));
-	const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	const hhmm = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 	// ---- planning
@@ -182,24 +200,44 @@
 		d.setHours(0, Math.max(0, Math.min(24 * 60 - SNAP, mins)), 0, 0);
 		return d;
 	}
+	async function labelFor(t: VikunjaTask, start: Date) {
+		// Planned for today: on today's list; later this week: on the week's (never both, see actions).
+		const today = startOfDay(new Date());
+		const sunday = addDays(today, 7 - ((today.getDay() + 6) % 7));
+		if (sameDay(start, today) && !has(t, 'today')) await addTaskLabel(t.id, await ensureLabel('today', '000000'));
+		else if (start > today && start < sunday && !has(t, 'today') && !has(t, 'week')) await addTaskLabel(t.id, await ensureLabel('week', '1e88e5'));
+	}
 	async function plan(id: number, start: Date, minutes?: number) {
 		const t = await db.tasks.get(id);
 		if (!t) return;
 		const length = minutes ?? (isPlanned(t) ? (Date.parse(t.end_date!) - Date.parse(t.start_date!)) / 60_000 : 60);
 		const end = new Date(start.getTime() + length * 60_000);
 		await updateTask(id, { start_date: start.toISOString(), end_date: end.toISOString() });
-		// Planned for today: on today's list; later this week: on the week's (never both, see actions).
-		const today = startOfDay(new Date());
-		const sunday = addDays(today, 7 - ((today.getDay() + 6) % 7));
-		if (sameDay(start, today) && !has(t, 'today')) await addTaskLabel(id, await ensureLabel('today', '000000'));
-		else if (start > today && start < sunday && !has(t, 'today') && !has(t, 'week')) await addTaskLabel(id, await ensureLabel('week', '1e88e5'));
+		await labelFor(t, start);
 	}
-	async function unplan(id: number) {
-		await updateTask(id, { end_date: null });
-		toastStore.success('Off the planner (Ctrl/⌘+Z to undo)');
+	/** The length of a task's slots: its first slot's, its repeat's, or an hour. */
+	function lengthOf(t: VikunjaTask): number {
+		const r = planner.data.rules[String(t.id)];
+		if (r) return r.min;
+		if (isPlanned(t)) return (Date.parse(t.end_date!) - Date.parse(t.start_date!)) / 60_000;
+		return 60;
+	}
+	function addSlot(t: VikunjaTask, start: Date, minutes = lengthOf(t)) {
+		const end = new Date(start.getTime() + minutes * 60_000);
+		changePlanner(`One more slot for “${t.title}”`, (d) => {
+			d.slots[String(t.id)] = [...(d.slots[String(t.id)] ?? []), { id: newSlotId(), s: start.toISOString(), e: end.toISOString() }];
+		});
+		void labelFor(t, start);
+	}
+	/** A task dropped (or placed) on a time: planned there, or one more slot when it already has one. */
+	async function place(id: number, start: Date) {
+		const t = await db.tasks.get(id);
+		if (!t) return;
+		if (hasSlot(t, planner.data)) addSlot(t, start);
+		else await plan(id, start);
 	}
 
-	// Drag from "To plan" (or any task list) onto a day.
+	// Drag from the panel (or any task list) onto a day.
 	let dropDay = $state<string | null>(null);
 	function over(e: DragEvent, day: Date) {
 		if (!e.dataTransfer?.types.includes('application/x-task-id')) return;
@@ -211,34 +249,34 @@
 		const id = Number(e.dataTransfer?.getData('application/x-task-id'));
 		if (!id) return;
 		e.preventDefault();
-		await plan(id, timeAt(e, e.currentTarget as HTMLElement, day));
+		await place(id, timeAt(e, e.currentTarget as HTMLElement, day));
 	}
 	// Phone (or a click): choose a task, then a time.
 	async function tapColumn(e: MouseEvent, day: Date) {
 		if (placing === null) return;
 		const id = placing;
 		placing = null;
-		await plan(id, timeAt(e, e.currentTarget as HTMLElement, day));
+		await place(id, timeAt(e, e.currentTarget as HTMLElement, day));
 	}
 
-	// Move or resize a block with the pointer (mouse or finger).
-	let drag = $state<{ id: number; kind: 'move' | 'size'; y0: number; x0: number; start: Date; end: Date; moved: boolean } | null>(null);
-	let ghost = $state<{ id: number; start: Date; end: Date } | null>(null);
+	// Move or resize a block with the pointer (mouse or finger); Alt-drag copies it.
+	let drag = $state<{ occ: Occurrence; kind: 'move' | 'size'; copy: boolean; y0: number; x0: number; moved: boolean; el: HTMLElement } | null>(null);
+	let ghost = $state<{ key: string; start: Date; end: Date } | null>(null);
 	function pointerDown(e: PointerEvent, b: Block, kind: 'move' | 'size') {
-		if (!b.task || e.button > 0) return;
+		if (!b.occ || e.button > 0) return;
 		e.stopPropagation();
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-		drag = { id: b.task.id, kind, y0: e.clientY, x0: e.clientX, start: new Date(Date.parse(b.task.start_date!)), end: new Date(Date.parse(b.task.end_date!)), moved: false };
+		drag = { occ: b.occ, kind, copy: e.altKey, y0: e.clientY, x0: e.clientX, moved: false, el: (e.currentTarget as HTMLElement).closest('.block') as HTMLElement };
 	}
 	function pointerMove(e: PointerEvent) {
 		if (!drag) return;
 		const dy = e.clientY - drag.y0;
 		if (!drag.moved && Math.abs(dy) < 4 && Math.abs(e.clientX - drag.x0) < 4) return;
 		drag.moved = true;
+		const { start, end } = drag.occ;
 		const dm = Math.round(((dy / HOUR) * 60) / SNAP) * SNAP;
 		if (drag.kind === 'size') {
-			const end = new Date(Math.max(drag.start.getTime() + SNAP * 60_000, drag.end.getTime() + dm * 60_000));
-			ghost = { id: drag.id, start: drag.start, end };
+			ghost = { key: drag.occ.key, start, end: new Date(Math.max(start.getTime() + SNAP * 60_000, end.getTime() + dm * 60_000)) };
 			return;
 		}
 		// Another day: the column under the pointer.
@@ -248,38 +286,161 @@
 			const r = c.getBoundingClientRect();
 			return e.clientX >= r.left && e.clientX < r.right;
 		});
-		const from = days.findIndex((d) => sameDay(d, drag!.start));
+		const from = days.findIndex((d) => sameDay(d, start));
 		if (under >= 0 && from >= 0) dayShift = under - from;
 		const shift = (dm + dayShift * 24 * 60) * 60_000;
-		ghost = { id: drag.id, start: new Date(drag.start.getTime() + shift), end: new Date(drag.end.getTime() + shift) };
+		ghost = { key: drag.occ.key, start: new Date(start.getTime() + shift), end: new Date(end.getTime() + shift) };
 	}
 	async function pointerUp() {
 		const d = drag;
 		drag = null;
 		const g = ghost;
-		ghost = null;
 		if (!d) return;
-		if (!d.moved) return goto(`/task/${d.id}`);
-		if (g) {
-			if (d.kind === 'size') await updateTask(d.id, { end_date: g.end.toISOString() });
-			else await plan(d.id, g.start, (g.end.getTime() - g.start.getTime()) / 60_000);
+		if (!d.moved) {
+			ghost = null;
+			return openMenu(d.occ, d.el);
 		}
+		if (!g) return;
+		if (d.copy && d.kind === 'move') {
+			ghost = null;
+			return addSlot(d.occ.task, g.start, (g.end.getTime() - g.start.getTime()) / 60_000);
+		}
+		await change(d.occ, g.start, g.end);
 	}
-	const view = (b: Block) => (ghost && b.task && ghost.id === b.task.id ? { ...b, ...geometry(ghost.start, ghost.end, b) } : b);
-	function geometry(s: Date, e: Date, b: Block) {
+	/** A slot moved or resized: its task's dates, its own slot, or (a repeat) this week or every week. */
+	async function change(o: Occurrence, start: Date, end: Date) {
+		if (o.kind === 'main') {
+			ghost = null;
+			if (sameDay(start, o.start) && start.getTime() === o.start.getTime()) await updateTask(o.task.id, { end_date: end.toISOString() });
+			else await plan(o.task.id, start, (end.getTime() - start.getTime()) / 60_000);
+		} else if (o.kind === 'extra') {
+			ghost = null;
+			changePlanner('Slot moved', (d) => {
+				const l = d.slots[String(o.task.id)] ?? [];
+				d.slots[String(o.task.id)] = l.map((s) => (s.id === o.slotId ? { ...s, s: start.toISOString(), e: end.toISOString() } : s));
+			});
+		} else ask = { kind: 'move', occ: o, start, end }; // the ghost stays until answered
+	}
+	function applyMove(scope: 'one' | 'all') {
+		const a = ask;
+		ask = null;
+		ghost = null;
+		if (!a || a.kind !== 'move' || !a.start || !a.end) return;
+		const id = String(a.occ.task.id);
+		changePlanner(scope === 'one' ? 'Changed for this week' : 'Changed for every week', (d) => {
+			const r = d.rules[id];
+			if (!r) return;
+			if (scope === 'one') r.moved = { ...(r.moved ?? {}), [a.occ.day!]: { s: a.start!.toISOString(), e: a.end!.toISOString() } };
+			else d.rules[id] = moveRuleAll(r, a.occ.day!, a.start!, a.end!);
+		});
+	}
+	function takeOff(o: Occurrence) {
+		menu = null;
+		if (o.kind === 'main') {
+			void updateTask(o.task.id, { end_date: null });
+			toastStore.success('Off the planner (Ctrl/⌘+Z to undo)');
+		} else if (o.kind === 'extra')
+			changePlanner('Slot taken off', (d) => {
+				d.slots[String(o.task.id)] = (d.slots[String(o.task.id)] ?? []).filter((s) => s.id !== o.slotId);
+			});
+		else ask = { kind: 'remove', occ: o };
+	}
+	function applyRemove(scope: 'one' | 'after') {
+		const a = ask;
+		ask = null;
+		if (!a) return;
+		const id = String(a.occ.task.id);
+		const day = a.occ.day!;
+		changePlanner(scope === 'one' ? 'Taken off this week' : 'No more repeats from this one', (d) => {
+			const r = d.rules[id];
+			if (!r) return;
+			if (scope === 'one') r.skip = { ...(r.skip ?? {}), [day]: true };
+			else {
+				const before = new Date(`${day}T12:00:00`);
+				before.setDate(before.getDate() - 1);
+				if (ymd(before) < r.from) delete d.rules[id];
+				else r.until = ymd(before);
+			}
+		});
+	}
+	function toggleDone(o: Occurrence) {
+		changePlanner(o.done ? 'Not done' : 'Done', (d) => {
+			if (o.done) delete d.done[o.key];
+			else d.done[o.key] = ymd(o.start);
+		}, false);
+	}
+
+	// The small menu of a block (a click, or a tap on the phone).
+	let menu = $state<{ occ: Occurrence; x: number; y: number } | null>(null);
+	function openMenu(o: Occurrence, el: HTMLElement) {
+		const r = el.getBoundingClientRect();
+		const w = 220;
+		const x = Math.min(Math.max(8, r.right + 6 + w > innerWidth ? r.left - w - 6 : r.right + 6), innerWidth - w - 8);
+		menu = { occ: o, x: Math.max(8, x), y: Math.min(r.top, innerHeight - 290) };
+	}
+	// Questions: a repeat changed (this week or every week), a repeat taken off, the repeat's days.
+	let ask = $state<{ kind: 'move' | 'remove'; occ: Occurrence; start?: Date; end?: Date } | null>(null);
+	let repeatOf = $state<Occurrence | null>(null);
+	let repeatDays = $state<number[]>([]);
+	let repeatUntil = $state('');
+	function openRepeat(o: Occurrence) {
+		menu = null;
+		const r = planner.data.rules[String(o.task.id)];
+		repeatOf = o;
+		repeatDays = r ? [...r.days] : [weekday(o.start)];
+		repeatUntil = r?.until ?? '';
+	}
+	function saveRepeat() {
+		const o = repeatOf;
+		repeatOf = null;
+		if (!o || !repeatDays.length) return;
+		const id = String(o.task.id);
+		changePlanner(planner.data.rules[id] ? 'Repeat changed' : 'Repeats every week', (d) => {
+			const r = d.rules[id];
+			if (r) d.rules[id] = { ...r, days: [...repeatDays].sort(), until: repeatUntil || undefined };
+			else {
+				d.rules[id] = ruleFrom(o.start, o.end, repeatDays, repeatUntil || undefined, o.kind === 'main');
+				// From one of its extra slots: that slot is now the repeat.
+				if (o.kind === 'extra') d.slots[id] = (d.slots[id] ?? []).filter((s) => s.id !== o.slotId);
+			}
+			if (!d.rules[id].until) delete d.rules[id].until;
+		});
+	}
+	function stopRepeat(o: Occurrence) {
+		menu = null;
+		changePlanner('No longer repeats', (d) => {
+			delete d.rules[String(o.task.id)];
+		});
+	}
+	function duplicate(o: Occurrence) {
+		menu = null;
+		placing = o.task.id;
+		toastStore.show(viewport.phone ? 'Now tap a time for the copy' : 'Now click a time for the copy', 'info');
+	}
+	const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+	const view = (b: Block) => (ghost && b.occ && ghost.key === b.occ.key ? { ...b, ...geometry(ghost.start, ghost.end, b) } : b);
+	function geometry(s: Date, e: Date, b: Pick<Block, 'cols'>) {
 		const d0 = startOfDay(s).getTime();
 		return { top: ((s.getTime() - d0) / 3_600_000 - FIRST) * HOUR, height: Math.max(((e.getTime() - s.getTime()) / 3_600_000) * HOUR, 18), start: s, end: e, col: 0, cols: b.cols > 1 ? b.cols : 1 };
 	}
 	const ghostDay = $derived(ghost ? ymd(ghost.start) : null);
+	const ghostOcc = $derived(ghost ? (occs.find((o) => o.key === ghost!.key) ?? drag?.occ ?? ask?.occ ?? null) : null);
+	// Short blocks keep their title (30 Nov 2026): one line, the time after it, or only the title.
+	const size = (h: number) => (h < 26 ? 'tiny' : h < 40 ? 'short' : '');
 </script>
 
 <svelte:head>
 	<title>Planner — Tasks</title>
 </svelte:head>
 
-<svelte:window onpointermove={pointerMove} onpointerup={pointerUp} />
+<svelte:window onpointermove={pointerMove} onpointerup={pointerUp} onkeydowncapture={keydown} />
 
-<div class="planner page" class:phone={viewport.phone}>
+{#snippet blockBody(name: string, start: Date, end: Date, h: number)}
+	<span class="bt" style:-webkit-line-clamp={size(h) ? undefined : Math.max(1, Math.floor((h - 18) / 15))}>{name}</span>{#if size(h) !== 'tiny'}<span class="bh">{hhmm(start)}–{hhmm(end)}</span>{/if}
+{/snippet}
+
+<div class="planner page" class:phone={viewport.phone} class:big>
 	<header class="top">
 		<h1>Planner</h1>
 		{#if mode !== 'list'}
@@ -288,6 +449,14 @@
 				<button class="btn-icon" aria-label="Previous" onclick={() => (anchor = addDays(anchor, mode === 'day' ? -1 : -7))}>‹</button>
 				<button class="btn-icon" aria-label="Next" onclick={() => (anchor = addDays(anchor, mode === 'day' ? 1 : 7))}>›</button>
 				<span class="range">{title}</span>
+				{#if mode === 'week'}
+					<button class="opt" class:on={workWeek} aria-pressed={workWeek} onclick={() => setWorkWeek(!workWeek)} title="Show Monday to Friday only">Mon–Fri</button>
+				{/if}
+				<button class="btn-icon full" aria-label={big ? 'Leave full screen' : 'Full screen'} title={big ? 'Leave full screen (Esc)' : 'Full screen'} onclick={toggleBig}>
+					<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						{#if big}<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />{:else}<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />{/if}
+					</svg>
+				</button>
 			</div>
 		{/if}
 		<div class="seg" role="radiogroup" aria-label="View">
@@ -302,26 +471,9 @@
 	{:else}
 	<div class="body">
 		<aside class="toplan" aria-label="To plan">
-			{#each toPlan as [name, list] (name)}
-				<h2>{name}</h2>
-				{#each list as t (t.id)}
-					<button
-						class="item"
-						class:placing={placing === t.id}
-						draggable="true"
-						ondragstart={(e) => {
-							e.dataTransfer?.setData('application/x-task-id', String(t.id));
-							if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-						}}
-						onclick={() => (placing = placing === t.id ? null : t.id)}
-						title="Drag it onto a time, or click it then click a time">{t.title}</button
-					>
-				{/each}
-			{:else}
-				<p class="empty">Nothing on today's or the week's list.</p>
-			{/each}
-			{#if placing !== null}<p class="hint">Now tap a time.</p>{/if}
+			{#if placing !== null}<p class="hint now-tap">{viewport.phone ? 'Now tap a time' : 'Now click a time'} <button class="link" onclick={() => (placing = null)}>Cancel</button></p>{/if}
 			{#if shown('meetings') && meetingsInfo.failed?.length}<p class="hint">A calendar link could not be read (Settings).</p>{/if}
+			<PlannerPanel bind:placing {inGrid} />
 		</aside>
 
 		<div class="grid-wrap">
@@ -342,7 +494,7 @@
 					{/each}
 				</div>
 				{#each days as d (d.toISOString())}
-					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (a task is placed from the To plan list by keyboard too: Enter opens it) -->
+					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (a task is placed from the panel by keyboard too: Enter picks it) -->
 					<div
 						class="col"
 						class:drop={dropDay === ymd(d)}
@@ -356,39 +508,41 @@
 					>
 						{#each Array.from({ length: LAST - FIRST }, (_, i) => i) as i (i)}<span class="line" style:top="{i * HOUR}px"></span>{/each}
 						{#if sameDay(d, now)}<span class="now" style:top="{((now.getHours() + now.getMinutes() / 60) - FIRST) * HOUR}px"></span>{/if}
-						{#each layout(d).filter((b) => !(ghost && b.task?.id === ghost.id && ghostDay !== ymd(d))) as b0 (b0.key)}
-							{@const b = view(b0)}
+						{#each layout(d).filter((b) => !(ghost && b.occ?.key === ghost.key && !drag?.copy && ghostDay !== ymd(d))) as b0 (b0.key)}
+							{@const b = drag?.copy ? b0 : view(b0)}
 							{#if b.meeting}
-								<div class="block meeting" style:top="{b.top}px" style:height="{b.height}px" style:left="calc({(b.col / b.cols) * 100}% + 2px)" style:width="calc({100 / b.cols}% - 4px)" title="{b.meeting.title} · {hhmm(b.start)}–{hhmm(b.end)}">
-									<span class="bt">{b.meeting.title}</span><span class="bh">{hhmm(b.start)}–{hhmm(b.end)}</span>
+								<div class="block meeting {size(b.height)}" style:top="{b.top}px" style:height="{b.height}px" style:left="calc({(b.col / b.cols) * 100}% + 2px)" style:width="calc({100 / b.cols}% - 4px)" title="{b.meeting.title} · {hhmm(b.start)}–{hhmm(b.end)}">
+									{@render blockBody(b.meeting.title, b.start, b.end, b.height)}
 								</div>
-							{:else if b.task}
+							{:else if b.occ}
+								{@const o = b.occ}
 								<!-- svelte-ignore a11y_no_static_element_interactions -->
 								<div
-									class="block task"
-									class:done={b.task.done}
+									class="block task {size(b.height)}"
+									class:done={o.done || o.task.done}
+									class:repeat={o.kind === 'rule'}
 									style:top="{b.top}px"
 									style:height="{b.height}px"
 									style:left="calc({(b.col / b.cols) * 100}% + 2px)"
 									style:width="calc({100 / b.cols}% - 4px)"
-									data-task={b.task.id}
+									data-task={o.task.id}
+									data-slot={o.key}
 									onpointerdown={(e) => pointerDown(e, b, 'move')}
 									onclick={(e) => e.stopPropagation()}
-									title="{b.task.title} · {hhmm(b.start)}–{hhmm(b.end)}"
+									title="{o.task.title} · {hhmm(b.start)}–{hhmm(b.end)}{o.kind === 'rule' ? ' · every week' : ''}"
 								>
-									<span class="bt">{b.task.title}</span><span class="bh">{hhmm(b.start)}–{hhmm(b.end)}</span>
-									<button class="x" aria-label="Take {b.task.title} off the planner" onpointerdown={(e) => e.stopPropagation()} onclick={(e) => (e.stopPropagation(), unplan(b.task!.id))}>×</button>
+									<button class="tick" class:on={o.done} aria-label="{o.done ? 'Not done' : 'Done'}: {o.task.title}, {hhmm(o.start)}" aria-pressed={o.done} onpointerdown={(e) => e.stopPropagation()} onclick={(e) => (e.stopPropagation(), toggleDone(o))}></button>
+									<div class="txt">{@render blockBody(o.task.title, b.start, b.end, b.height)}</div>
+									{#if o.kind === 'rule'}<span class="rep" aria-label="every week" title="Every week">↻</span>{/if}
 									<span class="size" aria-hidden="true" onpointerdown={(e) => pointerDown(e, b, 'size')}></span>
 								</div>
 							{/if}
 						{/each}
-						{#if ghost && ghostDay === ymd(d) && !layout(d).some((b) => b.task?.id === ghost!.id)}
-							{@const gt = planned.find((t) => t.id === ghost!.id)}
-							{#if gt}
-								<div class="block task ghosting" style:top="{geometry(ghost.start, ghost.end, { cols: 1 } as Block).top}px" style:height="{geometry(ghost.start, ghost.end, { cols: 1 } as Block).height}px" style:left="2px" style:width="calc(100% - 4px)">
-									<span class="bt">{gt.title}</span><span class="bh">{hhmm(ghost.start)}–{hhmm(ghost.end)}</span>
-								</div>
-							{/if}
+						{#if ghost && ghostOcc && ghostDay === ymd(d) && (drag?.copy || !layout(d).some((b) => b.occ?.key === ghost!.key))}
+							{@const gg = geometry(ghost.start, ghost.end, { cols: 1 })}
+							<div class="block task ghosting {size(gg.height)}" style:top="{gg.top}px" style:height="{gg.height}px" style:left="2px" style:width="calc(100% - 4px)">
+								<div class="txt">{@render blockBody(ghostOcc.task.title, ghost.start, ghost.end, gg.height)}</div>
+							</div>
 						{/if}
 					</div>
 				{/each}
@@ -397,6 +551,60 @@
 	</div>
 	{/if}
 </div>
+
+{#if menu}
+	{@const o = menu.occ}
+	<!-- Closes on a press, not a click: the tap that opened the menu ends with a click right here. -->
+	<button class="menu-veil" aria-label="Close" onpointerdown={() => (menu = null)} onclick={(e) => e.preventDefault()}></button>
+	<div class="bmenu" role="menu" aria-label={o.task.title} style:left="{menu.x}px" style:top="{menu.y}px">
+		<p class="mt">{o.task.title}<span>{hhmm(o.start)}–{hhmm(o.end)}{o.kind === 'rule' ? ' · every week' : ''}</span></p>
+		<button role="menuitem" onclick={() => (toggleDone(o), (menu = null))}>{o.done ? 'Not done' : 'Done'} <small>{o.kind === 'main' && !planner.data.slots[String(o.task.id)]?.length ? '' : 'this slot'}</small></button>
+		<button role="menuitem" onclick={() => goto(`/task/${o.task.id}`)}>Open the task</button>
+		<button role="menuitem" onclick={() => duplicate(o)}>Duplicate</button>
+		{#if o.kind === 'rule'}
+			<button role="menuitem" onclick={() => openRepeat(o)}>Change the repeat…</button>
+			<button role="menuitem" onclick={() => stopRepeat(o)}>Stop repeating</button>
+		{:else}
+			<button role="menuitem" onclick={() => openRepeat(o)}>Repeat every week…</button>
+		{/if}
+		<button role="menuitem" onclick={() => (menu = null, void completeTask(o.task.id, true))}>Complete the task</button>
+		<button role="menuitem" class="danger" onclick={() => takeOff(o)}>Take off the planner</button>
+	</div>
+{/if}
+
+{#if ask?.kind === 'move'}
+	<Modal title="Change “{ask.occ.task.title}”" onClose={() => ((ask = null), (ghost = null))}>
+		<p class="q">It repeats every week. Change:</p>
+		<div class="choices">
+			<button class="btn" onclick={() => applyMove('one')}>This week only</button>
+			<button class="btn primary" onclick={() => applyMove('all')}>Every week</button>
+		</div>
+	</Modal>
+{:else if ask?.kind === 'remove'}
+	<Modal title="Take “{ask.occ.task.title}” off" onClose={() => (ask = null)}>
+		<p class="q">It repeats every week. Take off:</p>
+		<div class="choices">
+			<button class="btn" onclick={() => applyRemove('one')}>This one only</button>
+			<button class="btn primary" onclick={() => applyRemove('after')}>This one and all after</button>
+		</div>
+	</Modal>
+{/if}
+
+{#if repeatOf}
+	<Modal title="Repeat “{repeatOf.task.title}”" onClose={() => (repeatOf = null)}>
+		<p class="q">Every week, {hhmm(repeatOf.start)}–{hhmm(repeatOf.end)}, on:</p>
+		<div class="wd" role="group" aria-label="Days">
+			{#each WD as name, i (name)}
+				<button class="opt" class:on={repeatDays.includes(i)} aria-pressed={repeatDays.includes(i)} onclick={() => (repeatDays = repeatDays.includes(i) ? repeatDays.filter((x) => x !== i) : [...repeatDays, i])}>{name}</button>
+			{/each}
+		</div>
+		<label class="until">Until <input type="date" bind:value={repeatUntil} min={ymd(repeatOf.start)} /> <span class="faint">(empty: always)</span></label>
+		<div class="choices">
+			<button class="btn" onclick={() => (repeatOf = null)}>Cancel</button>
+			<button class="btn primary" disabled={!repeatDays.length} onclick={saveRepeat}>Save</button>
+		</div>
+	</Modal>
+{/if}
 
 <style>
 	.list-wrap {
@@ -458,37 +666,12 @@
 		gap: 14px;
 	}
 	.toplan {
-		width: 220px;
+		width: 260px;
 		flex: none;
 		overflow-y: auto;
 		border-right: 1px solid var(--border);
 		padding-right: 10px;
 	}
-	.toplan h2 {
-		font-size: var(--fs-xs);
-		color: var(--text-dim);
-		margin: 10px 0 4px;
-	}
-	.item {
-		display: block;
-		width: 100%;
-		text-align: left;
-		padding: 6px 8px;
-		margin-bottom: 4px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg);
-		font-size: var(--fs-sm);
-		cursor: grab;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.item.placing {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
-	}
-	.empty,
 	.hint {
 		font-size: var(--fs-sm);
 		color: var(--text-faint);
@@ -591,16 +774,70 @@
 		flex-direction: column;
 		line-height: 1.25;
 		z-index: 2;
+		container-type: inline-size;
 	}
+	/* Narrow blocks (side by side in a week): the title gets all the room. */
+	@container (max-width: 56px) {
+		.tick,
+		.bh,
+		.rep {
+			display: none;
+		}
+		.bt {
+			font-size: 11px;
+		}
+	}
+	/* The title first, wrapping as far as the block allows (30 Nov 2026: long meeting names). */
+	/* As many lines as the block holds, the time kept below, "…" when cut. */
 	.bt {
 		font-weight: 600;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: break-word;
+		flex: 0 0 auto;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		line-clamp: 1;
 	}
 	.bh {
+		flex: none;
 		font-size: 11px;
 		opacity: 0.75;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.txt {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		flex: 1;
+		overflow: hidden;
+	}
+	/* Short blocks: one line, the title then the time; tiny ones: the title only. */
+	.block.short .txt,
+	.block.short.meeting,
+	.block.tiny .txt,
+	.block.tiny.meeting {
+		flex-direction: row;
+		align-items: baseline;
+		gap: 6px;
+	}
+	.block.short,
+	.block.tiny {
+		padding-top: 1px;
+		padding-bottom: 0;
+	}
+	.block.short .bt,
+	.block.tiny .bt {
+		display: block;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+	.block.tiny {
+		font-size: 11px;
+		line-height: 1.15;
 	}
 	/* Meetings: outlined, read only; tasks: filled (29 Nov 2026). */
 	.meeting {
@@ -616,9 +853,58 @@
 		cursor: grab;
 		touch-action: none;
 		user-select: none;
+		flex-direction: row;
+		align-items: flex-start;
+		gap: 5px;
+		padding-left: 4px;
 	}
 	.task.done {
 		opacity: 0.5;
+	}
+	/* Ticked done for its day (30 Nov 2026), without completing the task. */
+	.tick {
+		flex: none;
+		width: 13px;
+		height: 13px;
+		margin-top: 1px;
+		border-radius: 50%;
+		border: 1.5px solid currentColor;
+		opacity: 0.55;
+		padding: 0;
+		position: relative;
+	}
+	/* A bigger place to tap on touch screens only (with a mouse, the block around it stays draggable). */
+	@media (pointer: coarse) {
+		.tick::after {
+			content: '';
+			position: absolute;
+			inset: -6px;
+		}
+	}
+	.tick:hover {
+		opacity: 1;
+	}
+	.tick.on {
+		background: var(--accent);
+		border-color: var(--accent);
+		opacity: 1;
+	}
+	.block.tiny .tick {
+		width: 11px;
+		height: 11px;
+		margin-top: 0;
+	}
+	.rep {
+		position: absolute;
+		right: 4px;
+		bottom: 1px;
+		font-size: 11px;
+		opacity: 0.6;
+	}
+	.block.short .rep,
+	.block.tiny .rep {
+		bottom: auto;
+		top: 1px;
 	}
 	.task.done .bt {
 		text-decoration: line-through;
@@ -626,20 +912,6 @@
 	.task.ghosting {
 		opacity: 0.85;
 		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-	}
-	.x {
-		position: absolute;
-		top: 1px;
-		right: 3px;
-		font-size: 14px;
-		line-height: 1;
-		padding: 2px 4px;
-		color: var(--text-dim);
-		opacity: 0;
-	}
-	.task:hover .x,
-	.x:focus-visible {
-		opacity: 1;
 	}
 	.size {
 		position: absolute;
@@ -649,20 +921,17 @@
 		height: 7px;
 		cursor: ns-resize;
 	}
-	/* Phone: the To plan list above the grid, as a row to scroll sideways. */
+	/* Phone: the panel above the grid. */
 	.phone .body {
 		flex-direction: column;
 		gap: 8px;
 	}
 	.phone .toplan {
 		width: auto;
-		max-height: 120px;
+		max-height: 150px;
 		border-right: none;
 		border-bottom: 1px solid var(--border);
 		padding: 0 0 6px;
-	}
-	.phone .x {
-		opacity: 0.8;
 	}
 	/* Phone header (30 Nov 2026): the title and Day / Week / List, then Today ‹ › the dates. */
 	.phone .top {
@@ -692,5 +961,115 @@
 		order: 2;
 		margin-left: 0;
 		flex: none;
+	}
+	/* Week options and full screen (30 Nov 2026) */
+	.opt {
+		font-size: var(--fs-sm);
+		padding: 3px 10px;
+		border-radius: 999px;
+		border: 1px solid var(--border);
+		color: var(--text-dim);
+	}
+	.opt.on {
+		background: var(--text);
+		border-color: var(--text);
+		color: var(--bg);
+	}
+	.planner.big {
+		position: fixed;
+		inset: 0;
+		z-index: 80;
+		height: 100dvh;
+		background: var(--bg);
+		padding: 10px 16px 12px;
+		margin: 0;
+	}
+	.planner.big .toplan {
+		width: 240px;
+	}
+	.now-tap {
+		margin: 0 0 6px;
+		color: var(--accent);
+	}
+	.link {
+		color: var(--text-dim);
+		text-decoration: underline;
+		font-size: inherit;
+	}
+	/* A block's menu */
+	.menu-veil {
+		position: fixed;
+		inset: 0;
+		z-index: 90;
+		background: transparent;
+		cursor: default;
+	}
+	.bmenu {
+		position: fixed;
+		z-index: 91;
+		width: 220px;
+		background: var(--bg);
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+		padding: 6px;
+		display: flex;
+		flex-direction: column;
+	}
+	.bmenu .mt {
+		margin: 2px 8px 6px;
+		font-weight: 600;
+		font-size: var(--fs-sm);
+		display: flex;
+		flex-direction: column;
+		overflow-wrap: anywhere;
+	}
+	.bmenu .mt span {
+		font-weight: 400;
+		font-size: var(--fs-xs);
+		color: var(--text-dim);
+	}
+	.bmenu button {
+		text-align: left;
+		padding: 7px 8px;
+		border-radius: 6px;
+		font-size: var(--fs-sm);
+		color: var(--text);
+	}
+	.bmenu button:hover {
+		background: var(--bg-hover);
+	}
+	.bmenu small {
+		color: var(--text-faint);
+		margin-left: 4px;
+	}
+	.bmenu .danger {
+		color: var(--danger);
+	}
+	.q {
+		margin: 0 0 12px;
+		color: var(--text-dim);
+	}
+	.choices {
+		display: flex;
+		gap: 8px;
+		justify-content: flex-end;
+		flex-wrap: wrap;
+	}
+	.wd {
+		display: flex;
+		gap: 6px;
+		flex-wrap: wrap;
+		margin-bottom: 12px;
+	}
+	.until {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 14px;
+		font-size: var(--fs-sm);
+	}
+	.faint {
+		color: var(--text-faint);
 	}
 </style>

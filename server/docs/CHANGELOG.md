@@ -353,6 +353,19 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 30 Nov 2026 (late night): the Planner after Lou Canava's feedback
+
+App only; nothing changes on the PC.
+
+| Feedback | Done |
+|---|---|
+| "Put task 1 at several places in the week; tick whether it was done today" | Drop a task again (or Alt-drag a block, or Duplicate in its menu): one more slot. A circle on each block ticks that slot done for its day; the task stays open. |
+| "The tasks on the left are only a selection; put the List there to drag straight into the calendar" | Left of Day / Week: the List (overdue, to schedule, each day ahead) then **Not planned**: every other open task by project (`components/PlannerPanel.svelte`). The top search box filters it. |
+| "Every Monday shopping 18:00–19:00, and change one week only, like Google Calendar" | **Repeat every week…** (days, optional end). Moving or resizing a repeat asks This week only / Every week; taking one off asks This one only / This one and all after. |
+| "Long Outlook names don't fit; full screen with Esc; hide Saturday and Sunday; short tasks show only the time" | Full-screen button (taller hours, Esc leaves), **Mon–Fri**, titles wrap in tall blocks and come first on one line in short ones. |
+
+How it is kept: a task's own slot is still its start and end dates in Vikunja. Extra slots, repeats and ticks are in the account's settings (`frontend_settings.tasks_planner`, `utils/plannerSlots.ts`, unit-tested), on every device; ticks older than 90 days are dropped. Clicking a block now opens its menu (Open the task is in it). Tests: `e2e/nov30c.mjs` (19 checks), `plannerSlots.test.ts`.
+
 ## 30 Nov 2026 (night): every page checked at every width
 
 App only. Lou: "planner width doesn't adapt to the phone width".

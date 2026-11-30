@@ -76,6 +76,20 @@ const shot = (p, name, clip) => p.screenshot({ path: `${out}/${name}.png`, ...(c
 		await p.goto(base + '/planner?view=list'); await wait(p, 2500); // Upcoming is the Planner's List since 30 Nov 2026
 		await shot(p, 'desk-upcoming', { x: 250, y: 0, width: 1030, height: 800 });
 		await p.evaluate(() => localStorage.setItem('planner_mode', 'week'));
+		// The Planner, a week (30 Nov 2026): two tasks placed, one of them twice, the panel on the left
+		const upd = async (t, o) => fetch(api + `/api/v1/tasks/${t.id}`, { method: 'POST', headers: H, body: JSON.stringify({ ...(await (await fetch(api + `/api/v1/tasks/${t.id}`, { headers: H })).json()), ...o }) });
+		await upd(b2, { start_date: day(2, 14), end_date: day(2, 16) });
+		await upd(a, { start_date: day(1, 9), end_date: day(1, 10) });
+		await p.goto(base + '/planner'); await wait(p, 3000);
+		await p.locator('.grid').evaluate((g) => g.scrollTo({ top: 2 * 48 }));
+		{
+			const item = p.locator('.toplan .item', { hasText: 'Water the plants' }).first();
+			const target = p.locator('.col').nth((new Date(day(3)).getDay() + 6) % 7);
+			if (await item.count()) await item.dragTo(target, { targetPosition: { x: 30, y: 2 * 48 + 2 } }).catch(() => {});
+			await wait(p, 1500);
+			await p.locator('.toast, [role=status]').evaluateAll((l) => l.forEach((e) => e.remove())).catch(() => {});
+		}
+		await shot(p, 'desk-planner', { x: 250, y: 50, width: 1030, height: 700 });
 	}
 	// help
 	await p.goto(base + '/'); await wait(p, 1500);
