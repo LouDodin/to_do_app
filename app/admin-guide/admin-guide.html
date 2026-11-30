@@ -435,6 +435,7 @@ table.scripts td:nth-child(2) { text-align: center; color: var(--green); font-we
 		<li><code>docs\CHANGELOG.md</code>, and the detailed <code>docs\*.md</code> concerned;</li>
 		<li>the app's <b>Updates</b> (<code>src/lib/news.ts</code>), for anything a user notices, in plain words: each device shows the new entries once after the update ("What's new" box), and ? → Updates keeps and searches them all. <b>One feature, one place</b>: when a feature is reworked, its lines are taken out of the older updates and the newest one describes it in full, as it is now; several changes on the same day make one update.</li>
 	</ul>
+	<p>Before each update, <code>e2e/widths.mjs</code> checks every page at phone, tablet and computer widths (320 to 1280 px): nothing may run off the screen or be cut (since 30 Nov 2026).</p>
 	<h3>Where a new feature goes (since 10 Nov 2026)</h3>
 	<p>One rule per area of the screen, so the app stays clear as it grows:</p>
 	<table>

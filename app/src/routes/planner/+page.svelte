@@ -282,18 +282,18 @@
 <div class="planner page" class:phone={viewport.phone}>
 	<header class="top">
 		<h1>Planner</h1>
-		<div class="nav">
-			{#if mode !== 'list'}
+		{#if mode !== 'list'}
+			<div class="nav">
 				<button class="btn small" onclick={() => (anchor = startOfDay(new Date()))}>Today</button>
 				<button class="btn-icon" aria-label="Previous" onclick={() => (anchor = addDays(anchor, mode === 'day' ? -1 : -7))}>‹</button>
 				<button class="btn-icon" aria-label="Next" onclick={() => (anchor = addDays(anchor, mode === 'day' ? 1 : 7))}>›</button>
 				<span class="range">{title}</span>
-			{/if}
-			<div class="seg" role="radiogroup" aria-label="View">
-				<button role="radio" aria-checked={mode === 'day'} class:on={mode === 'day'} onclick={() => setMode('day')}>Day</button>
-				<button role="radio" aria-checked={mode === 'week'} class:on={mode === 'week'} onclick={() => setMode('week')}>Week</button>
-				<button role="radio" aria-checked={mode === 'list'} class:on={mode === 'list'} onclick={() => setMode('list')}>List</button>
 			</div>
+		{/if}
+		<div class="seg" role="radiogroup" aria-label="View">
+			<button role="radio" aria-checked={mode === 'day'} class:on={mode === 'day'} onclick={() => setMode('day')}>Day</button>
+			<button role="radio" aria-checked={mode === 'week'} class:on={mode === 'week'} onclick={() => setMode('week')}>Week</button>
+			<button role="radio" aria-checked={mode === 'list'} class:on={mode === 'list'} onclick={() => setMode('list')}>List</button>
 		</div>
 	</header>
 
@@ -664,15 +664,20 @@
 	.phone .x {
 		opacity: 0.8;
 	}
-	/* Phone header: the title, then one line: Today ‹ › the day, Day / Week. */
+	/* Phone header (30 Nov 2026): the title and Day / Week / List, then Today ‹ › the dates. */
 	.phone .top {
-		flex-direction: column;
-		align-items: stretch;
-		gap: 6px;
+		flex-wrap: wrap;
+		gap: 6px 10px;
+	}
+	.phone h1 {
+		flex: 1;
 	}
 	.phone .nav {
+		order: 3;
+		flex: 1 1 100%;
 		flex-wrap: nowrap;
 		gap: 2px;
+		min-width: 0;
 	}
 	.phone .range {
 		flex: 1;
@@ -684,6 +689,7 @@
 		white-space: nowrap;
 	}
 	.phone .seg {
+		order: 2;
 		margin-left: 0;
 		flex: none;
 	}

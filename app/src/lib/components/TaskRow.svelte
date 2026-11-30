@@ -99,6 +99,9 @@
 	const GAP = 10;
 	const CHIP_GAP = 4;
 	let mainW = $state(0);
+	// A narrow list on a computer or tablet lays rows out like the phone (TaskList's COMPACT, 30 Nov 2026).
+	let rowW = $state(0);
+	const compact = $derived(viewport.phone || (rowW > 0 && rowW <= 636));
 	let projW = $state(0);
 	let projEl: HTMLElement | undefined = $state();
 	let rowLines = $state(1);
@@ -156,7 +159,7 @@
 	const plan = $derived.by(() => {
 		const none = { labelsW: null as number | null, titleLines: 2, labelLines: 1, cropped: false };
 		// Phone: the title gets the full width (up to 3 lines) and the labels wrap below it.
-		if (viewport.phone) return { labelsW: null as number | null, titleLines: 3, labelLines: 20, cropped: false };
+		if (compact) return { labelsW: null as number | null, titleLines: 3, labelLines: 20, cropped: false };
 		if (!mainW || chipWidths.length === 0 || typeof document === 'undefined') return none;
 		const font = titleEl ? getComputedStyle(titleEl).font : '15px sans-serif';
 		const widths = chipWidths;
@@ -194,7 +197,7 @@
 		if (!projectName || !projectRoot) return { multi: false, text: projectName ?? '', root: '', local: '' };
 		// The top-level project is always its first 5 characters, nothing added.
 		const root5 = projectRoot.slice(0, 5);
-		if (viewport.phone) return { multi: false, text: projectRoot === projectName ? projectName : `${projectRoot} / ${projectName}`, root: '', local: '' };
+		if (compact) return { multi: false, text: projectRoot === projectName ? projectName : `${projectRoot} / ${projectName}`, root: '', local: '' };
 		if (rowLines >= 2) return { multi: true, text: '', root: root5, local: projectName };
 		// One line: if root and project do not fit together, the project is shortened.
 		const el = projEl;
@@ -404,6 +407,7 @@
 
 <div
 	class="row"
+	bind:clientWidth={rowW}
 	class:phone={viewport.phone}
 	class:swiping={swipeX < 0}
 	style:transform={swipeX < 0 ? `translateX(${swipeX}px)` : undefined}
@@ -945,6 +949,10 @@
 	.labels {
 		position: relative;
 	}
+	/* Room for the + of a task with no label, never cut (30 Nov 2026). */
+	.labels:has(> .add-wrap:not(.overlay)) {
+		min-width: 22px;
+	}
 	.labels > .add-wrap.overlay {
 		position: absolute;
 		right: 0;
@@ -1217,6 +1225,69 @@
 		.chip {
 			padding: 1px 0;
 			pointer-events: none;
+		}
+		.chip.multi .p-root {
+			display: inline;
+		}
+		.chip.multi .p-root::after {
+			content: ' / ';
+		}
+		.chip.multi .p-local {
+			display: inline;
+		}
+		.cols:not(:has(.cell:not(.col-icon) .chip:not(.empty))) {
+			display: none;
+		}
+	}
+	/* A narrow list on a computer or tablet (30 Nov 2026): the phone's layout, without its bigger
+	   touch targets. TaskList's COMPACT width. */
+	@container tasklist (max-width: 620px) {
+		.row {
+			flex-wrap: wrap;
+			align-items: flex-start;
+			row-gap: 2px;
+			column-gap: 12px;
+			padding-top: 8px;
+			padding-bottom: 8px;
+		}
+		.main {
+			flex: 1 1 calc(100% - 80px);
+			flex-direction: column;
+			align-items: stretch;
+			gap: 4px;
+		}
+		.title {
+			flex: none;
+			min-width: 0;
+		}
+		.labels {
+			width: auto !important;
+			max-width: 100%;
+			max-height: none !important;
+			padding: 0;
+		}
+		.labels:empty {
+			display: none;
+		}
+		.cols {
+			flex-basis: 100%;
+			flex-wrap: wrap;
+			padding-left: 48px;
+			gap: 2px 6px;
+		}
+		.row:has(.checkbox.right) .cols {
+			padding-left: 0;
+			order: 100;
+		}
+		.cell:has(.chip.empty),
+		.col-icon {
+			display: none;
+		}
+		.col-project,
+		.col-date,
+		.col-link {
+			width: auto;
+			max-width: 100%;
 		}
 		.chip.multi .p-root {
 			display: inline;

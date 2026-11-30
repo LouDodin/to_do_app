@@ -1,4 +1,6 @@
 <script lang="ts">
+	const COMPACT = 620; // px: below it, rows go compact and the column heads go (TaskRow's @container)
+	let listW = $state(0);
 	import { pageSearch } from '../stores/pageSearch.svelte';
 	import { matchText } from '../utils/selfFilter';
 	import { remappedId } from '../db/idRemap';
@@ -217,7 +219,7 @@
 	</button>
 {/if}
 
-{#if visibleTasks.length > 0 && columnHeads}
+{#if visibleTasks.length > 0 && columnHeads && !(listW && listW < COMPACT)}
 	<div class="head" aria-hidden="true" style:--col-project={projectWidth ?? (simple ? '240px' : undefined)}>
 		<span class="h-main"></span>
 		<span class="h-project">Project</span>
@@ -230,7 +232,7 @@
 	</div>
 {/if}
 
-<div class="list">
+<div class="list" bind:clientWidth={listW}>
 	{#each visibleTasks as task (task.id)}
 		<div
 			class="slot"
@@ -322,9 +324,12 @@
 			display: none;
 		}
 	}
+	/* A narrow list (a tablet, a small window, the menu open: 30 Nov 2026) lays its rows out like
+	   the phone's: the title over the full width, labels and properties beneath (TaskRow). */
 	.list {
 		display: flex;
 		flex-direction: column;
+		container: tasklist / inline-size;
 	}
 	.slot {
 		position: relative;

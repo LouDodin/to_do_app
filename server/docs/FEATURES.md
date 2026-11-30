@@ -215,3 +215,4 @@ Every device switches to a new version by itself: the app checks the PC's versio
 - **Swipe to plan** (phone): Today, Tomorrow, This week, a day.
 - **Weekly review, step 4**: Place the big ones in the Planner.
 - **Upcoming merged into the Planner** (30 Nov): Planner › Day / Week / List; one menu entry, one Settings switch.
+- **Narrow screens** (30 Nov): lists under 620 px wide (tablet, small window) use the phone's row layout; checked at 8 widths by `e2e/widths.mjs`.

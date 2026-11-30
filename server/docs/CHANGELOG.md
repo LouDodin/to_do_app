@@ -353,6 +353,18 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 30 Nov 2026 (night): every page checked at every width
+
+App only. Lou: "planner width doesn't adapt to the phone width".
+
+| Found | Done |
+|---|---|
+| Phone: the Planner's Day / Week / List switch ran off the screen (List cut) | The switch sits beside the title; Today ‹ › and the dates on the line below (only for Day and Week). |
+| Tablet or narrow window (menu open, about 768 px): task rows squeezed the title to one word per line and hid the labels | A list narrower than 620 px lays its rows out like the phone (`@container tasklist` in `TaskRow`, `compact` in its layout code); the column heads go. |
+| Help › shortcuts: a long key pushed the page sideways at 768 px | The two columns become one when they do not fit. |
+| A task with no label: its + cut by 3 px in the Weekly review at 1024 px | Room kept for it. |
+| Test | `e2e/widths.mjs`: 17 pages (Planner in each view, Settings tabs, a task, a label, projects) at 320, 360, 390, 412, 600, 768, 1024 and 1280 px: nothing wider than the screen or cut by its box, no sideways scrolling (136 checks). |
+
 ## 30 Nov 2026 (late): Upcoming merged into the Planner
 
 App only; nothing changes on the PC.

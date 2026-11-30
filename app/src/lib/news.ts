@@ -12,7 +12,7 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-11-30c',
+		id: '2026-11-30d',
 		date: '30 Nov 2026',
 		title: 'Upcoming joins the Planner; one search box, swipe to plan',
 		items: [
@@ -20,6 +20,7 @@ export const NEWS: NewsEntry[] = [
 			'List, in the Planner (or g c), replaces Upcoming: a strip of the next 7 days, then Overdue and To schedule (the week’s list with no day yet), then every day for two months at least, up to your last planned task. Plan a task for a day with the calendar button on its row, or drag it onto a day; + next to a day adds a task for that day. Each device remembers Day, Week or List.',
 			'One box at the top: type and the page you are on keeps only the matching tasks (title, notes, labels, project); below it, matches from everywhere, Enter opens one. × or Esc clears it, and so does going to another page. Ctrl/⌘+K or / puts the cursor in it. On the phone it turns colour while the page is filtered, with × beside it.',
 			'Home page: Filter, next to the blocks, for labels (Enter turns one into a chip, a tap makes it “not”), a due date or a project; Clear removes them. They combine with the words of the top box.',
+			'Narrow screens: on the phone the Planner’s Day / Week / List switch sits beside its title, no longer cut off. On a tablet or a narrow window, tasks are laid out as on the phone (title on its own line, labels and project beneath) instead of squeezing the title.',
 			'On the phone, swipe a task to the left to plan it: Today, Tomorrow (from 9:00), This week or a day. Undo in the message.',
 			'Weekly review, in four steps: Clean up (tick Desktop, Downloads, Emails and the Inbox, a click on the line; the Inbox also ticks itself once it is empty, and Open takes you there), Projects and tasks on hold (no next action, pending, waiting for, untouched), Plan the coming week (your list for the week, then Planned this week, not done, Overdue, Due in the next 7 days and the same groups as Tomorrow; in place of the circle of each task, the calendar puts it on the week’s list, the moon on tomorrow’s, one above the other on the phone), and Place the big ones in the Planner (Open the Planner ›).',
 			'Every page now has the same centred width on a computer, ticks are in the app’s colours, and a label’s page has its title.',
