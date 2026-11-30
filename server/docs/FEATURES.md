@@ -11,11 +11,11 @@ A minimal, keyboard-friendly task manager built for a GTD way of working, on top
 | **Project page** | The project's tasks (oldest first), its path (e.g. Pro / Client A), and **sections** to group them (since 10 Nov 2026 kept in your account: the same on every device, the phone included). Below them, **Sub-projects (n) and their tasks**: every project inside it, each with its tasks (foldable). **Add a task to this project…** at the bottom of the list: type, Enter, and the next one. The task is validated at once (it does not go through the Inbox); set its labels, dates and the rest in its row, as in the Inbox, or on its page. |
 | **Task page** | Title, project (and "Back to Inbox"), labels, start and due dates, repeat, description, relations (precedes / follows), Duplicate, Delete (then back to the page you came from; Esc too). **New:** picking a related task now shows a list of matching open tasks. It used to link the first match blindly, possibly the wrong task. |
 | **Filter page / Label page** | Tasks matching a saved Vikunja filter (its definition is shown under the title), or carrying a label. Filters are evaluated on the device, so they work offline too. **New:** the filter page was blank since 8 Oct; it is rebuilt and checked against Vikunja's own results. |
-| **Weekly review** | **Redone 13–14 Nov 2026** (no figures, only what is ahead; on Sundays it replaces Tomorrow). Three steps: **Clean up** (tick Desktop, Downloads, Emails; the Inbox), **Projects and tasks on hold** (projects without a next action, pending projects → Activate, pending tasks → Resume, waiting for, untouched for 60 days → Abandon / Bin), **Plan the coming week**: your list for the week, then groups: Planned this week, not done (on a day's list in the last 7 days, or on the week's list when the page was opened), Overdue, Due in the next 7 days, Next actions, Due in the next two weeks, Due later, Recently added. On each task: ☆/★ the week's list (label `week`) and **Tomorrow** (label `today`). Steps 1 and 2 are ticked by hand for the week (`step-clean`, `step-review` in `tasks_weekly_routine`). |
+| **Weekly review** | **Redone 13–14 Nov 2026** (no figures, only what is ahead; on Sundays it replaces Tomorrow). Four steps: **Clean up** (tick Desktop, Downloads, Emails; the Inbox), **Projects and tasks on hold** (projects without a next action, pending projects → Activate, pending tasks → Resume, waiting for, untouched for 60 days → Abandon / Bin), **Plan the coming week**: your list for the week, then groups: Planned this week, not done (on a day's list in the last 7 days, or on the week's list when the page was opened), Overdue, Due in the next 7 days, Next actions, Due in the next two weeks, Due later, Recently added. On each task: ☆/★ the week's list (label `week`) and **Tomorrow** (label `today`). **Place the big ones in the Planner** (link to the Planner, with the number on the week's list; hidden when the Planner page is switched off). Steps 1, 2 and 4 are ticked by hand for the week (`step-clean`, `step-review`, `step-place` in `tasks_weekly_routine`). |
 | **Tomorrow** (called Tomorrow's priorities until 14 Nov 2026) | No figures, nothing already done: **Your list for tomorrow**, **To consider** (groups: Planned for today, not done — from `tasks_day_plans`, ★ = still on tomorrow's list —, Due by tomorrow, This week, Next actions, Due in the next two weeks, Due later, Recently added). ☆ adds the `today` label, ★ removes it. A task chosen in the evening is written under tomorrow's date in the day plans, so it does not count as planned for today. |
 | **Bin** | Tasks deleted in the last 30 days (also those of a deleted project), each with days left. Restore puts it back in the Inbox. |
 | **Left panel, bottom corner** | Three icons, from left to right: Tomorrow's priorities (moon), Weekly review (calendar), Bin. Hover for the name. |
-| **Search** (⌘K / Ctrl+K, or /) | Searches everything, with recent searches. |
+| **Search** (⌘K / Ctrl+K, or /) | Filters the current page as you type; Enter opens a match from everywhere (recent searches when empty). |
 | **Settings** | See below. |
 
 ## The Inbox (validation)
@@ -112,6 +112,7 @@ Removed: "Send all tasks to the Inbox view" (Fresh start does it), the separate 
 
 ## Phone (new, 19 Oct)
 
+- **Swipe a task to the left** (phone, any list): Plan › Today, Tomorrow (today label, start tomorrow 09:00), This week (week label) or a day (start that day 09:00, week label if before next Monday). Undo in the toast or Ctrl/⌘+Z.
 - **Long-press a task** in any list: a menu to change its project, labels, due date (Today, Tomorrow, In a week, any date, or none) or start date, open it, or move it to the Bin (with Undo). A normal tap still opens the task.
 - **The back gesture** (or back button) closes what is open, the New task box, a menu, a dialog or a side panel, instead of leaving the page.
 - The task title on the task page grows over several lines.
@@ -133,17 +134,12 @@ Every device switches to a new version by itself: the app checks the PC's versio
 - **new** A red banner appears on every device when the server has a problem. Tap it for details, or hide it.
 - **new** Sign-in supports two-factor codes and gives clearer messages (wrong password, too many attempts, server unreachable).
 
-## The filter box on the home page (19 Oct, reworked 25 Oct)
+## Search and Filter (19 Oct, reworked 25 Oct and 30 Nov)
 
-At the top of the home page, in All, Perso and Pro. Empty, it is just one search box and the page shows Today, This week, Red and Available.
-
-- **Type**: the matching tasks of the view replace the blocks at once. Words are found in the title, the notes, the **label names** and the **project name** (every word, any order, accents ignored).
-- The labels matching what you type are proposed: **Enter** (or a click) turns one into a label chip and the box empties for the next. Backspace in the empty box removes the last label. With two labels or more: **All of them** or **Any of them**.
-- Tap a chip to switch between "with" and "not" (struck out); × on the chip removes it.
-- Once something is chosen, two small menus appear: due date (overdue, today, next 7 days, has / has no due date, between two dates) and project (sub-projects included), with the number of open tasks found.
-- Everything is combined (AND), across the whole view, Today, This week, Red and Available included.
-- **×** at the right of the box, or **Esc**, clears it and the blocks come back. It is not remembered: the home page always opens on the blocks.
-- The search in the top bar is unchanged: it finds any task, in every view.
+- **One box, in the top bar**, on every page: typing filters the page you are on at once (home blocks, project, label, filter, Upcoming, Planner). Words are found in the title, the notes, the **label names** and the **project name** (every word, any order, accents ignored).
+- Below it, the matches from **everywhere** (recent searches when empty): arrows and **Enter** open one. **×** or **Esc** clears the words, and going to another page clears them too. ⌘K / Ctrl+K or / puts the cursor in it.
+- Phone: a button in the top bar opens the box; closed, it turns the accent colour while the page is filtered, with × beside it.
+- **Filter** button on the home page: label chips (Enter or a click; tap a chip for "not"; All of them / Any of them with two or more), due date (overdue, today, next 7 days, has / has no due date, between two dates) and project (sub-projects included); **Clear** removes them. Combined (AND) with the words of the top box, across the whole view. Not remembered: the home page always opens on the blocks.
 
 ## Alerts (new, 10 Oct)
 
@@ -215,3 +211,6 @@ At the top of the home page, in All, Perso and Pro. Empty, it is just one search
 - **Add in place** (project page): + next to a section's name opens a line there; Enter adds and selects the task (l, m, r…).
 - **Tasks wait for their start date** on project and label pages (Pending shows them); switch in Settings.
 - **Planner** (day / week time grid): drag tasks onto times, move, resize; meetings from Google / Outlook (private iCal links, read by the PC every 15 min), switchable.
+- **One search box** (30 Nov): the top box filters the current page; Enter opens a match from everywhere. Home: a **Filter** button for labels, due date and project.
+- **Swipe to plan** (phone): Today, Tomorrow, This week, a day.
+- **Weekly review, step 4**: Place the big ones in the Planner.

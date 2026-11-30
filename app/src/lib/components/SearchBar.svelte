@@ -7,9 +7,22 @@
 	import { db } from '../db/schema';
 	import { loadRecent, saveRecent, type RecentResult } from '../utils/recentSearches';
 	import { cleanFilterTitle } from '../utils/filterOrder';
+	import { pageSearch, clearPageSearch } from '../stores/pageSearch.svelte';
+	import { viewport } from '../stores/viewport.svelte';
+	import { liveState } from '../db/live.svelte';
 
+	// Project names for the page filter (a task matches its project's name).
+	const projectsLive = liveState(() => db.projects.toArray(), []);
+	$effect(() => {
+		pageSearch.projects = new Map(projectsLive.value.map((p) => [p.id, p.title]));
+	});
+
+	// 30 Nov 2026 (Lou: one search box): the query is the page filter too (stores/pageSearch). On a
+	// computer the box is in the bar; on a phone the magnifier opens it over the page, and the page
+	// stays filtered when it closes (the bar shows the words, × clears).
 	let open = $state(false);
-	let query = $state('');
+	let focused = $state(false);
+	const query = $derived(pageSearch.q);
 	let results = $state<{ kind: string; id: number; label: string; project?: string }[]>([]);
 	let activeIndex = $state(0);
 	let recent = $state<(RecentResult & { project?: string })[]>([]);
@@ -61,13 +74,18 @@
 			}
 			recent = keep;
 		})();
-		query = '';
 		results = [];
 		queueMicrotask(() => inputEl?.focus());
 	}
 
 	function closeSearch() {
 		open = false;
+		focused = false;
+		inputEl?.blur();
+	}
+	function clearAll() {
+		clearPageSearch();
+		closeSearch();
 	}
 
 	function go(result: { kind: string; id: number; label: string }) {
@@ -80,6 +98,7 @@
 					: result.kind === 'Label'
 						? `/label/${result.id}`
 						: `/task/${result.id}`;
+		clearPageSearch();
 		goto(path);
 		closeSearch();
 	}
@@ -87,16 +106,22 @@
 	function handleGlobalKeydown(e: KeyboardEvent) {
 		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
 			e.preventDefault();
-			open ? closeSearch() : openSearch();
-		} else if (open && e.key === 'Escape') {
-			closeSearch();
-		} else if (open && e.key === 'ArrowDown') {
+			if (viewport.phone) open ? closeSearch() : openSearch();
+			else {
+				inputEl?.focus();
+				inputEl?.select();
+			}
+		} else if ((open || focused) && e.key === 'Escape') {
+			// Esc: first the list of results, then the words (the page shows everything again).
+			if (pageSearch.q) clearPageSearch();
+			else closeSearch();
+		} else if ((open || focused) && e.key === 'ArrowDown') {
 			e.preventDefault();
 			activeIndex = Math.min(activeIndex + 1, results.length - 1);
-		} else if (open && e.key === 'ArrowUp') {
+		} else if ((open || focused) && e.key === 'ArrowUp') {
 			e.preventDefault();
 			activeIndex = Math.max(activeIndex - 1, 0);
-		} else if (open && e.key === 'Enter' && results[activeIndex]) {
+		} else if ((open || focused) && e.key === 'Enter' && results[activeIndex]) {
 			e.preventDefault();
 			go(results[activeIndex]);
 		}
@@ -105,48 +130,66 @@
 
 <svelte:window onkeydown={handleGlobalKeydown} />
 
-<button class="trigger btn" onclick={openSearch} aria-label="Search">
-	<Icon name="search" size={14} /><span class="word">Search</span>
-</button>
+{#snippet list()}
+	<div class="results">
+		{#if query.trim()}<div class="recent-title">This page is filtered by these words · everywhere:</div>{/if}
+		{#if !query.trim() && recent.length}
+			<div class="recent-title">Opened recently</div>
+			{#each recent as r (r.kind + r.id)}
+				<button class="result" onmousedown={(e) => e.preventDefault()} onclick={() => go(r)}>
+					<span class="kind">{r.kind}</span>
+					<span class="rtitle">{r.label}</span>
+					{#if r.project}<span class="proj">{r.project}</span>{/if}
+				</button>
+			{/each}
+		{/if}
+		{#each results as result, i (result.kind + result.id)}
+			<button class="result" class:active={i === activeIndex} onmousedown={(e) => e.preventDefault()} onclick={() => go(result)}>
+				<span class="kind">{result.kind}</span>
+				<span class="rtitle">{result.label}</span>
+				{#if result.project}<span class="proj">{result.project}</span>{/if}
+			</button>
+		{/each}
+		{#if query && results.length === 0}
+			<div class="empty">Nothing elsewhere</div>
+		{/if}
+	</div>
+{/snippet}
 
-{#if open}
-	<div
-		class="backdrop"
-		onclick={closeSearch}
-		onkeydown={(e) => { if (e.key === 'Escape') closeSearch(); }}
-		role="button"
-		tabindex="-1"
-	>
-		<div class="box" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Search" tabindex="-1">
-			<input
-				bind:this={inputEl}
-				type="text"
-				placeholder="Search a project, filter, label or task…"
-				bind:value={query}
-			/>
-			<div class="results">
-				{#if !query.trim() && recent.length}
-					<div class="recent-title">Opened recently</div>
-					{#each recent as r (r.kind + r.id)}
-						<button class="result" onclick={() => go(r)}>
-							<span class="kind">{r.kind}</span>
-							<span class="rtitle">{r.label}</span>
-							{#if r.project}<span class="proj">{r.project}</span>{/if}
-						</button>
-					{/each}
-				{/if}
-				{#each results as result, i (result.kind + result.id)}
-					<button class="result" class:active={i === activeIndex} onclick={() => go(result)}>
-						<span class="kind">{result.kind}</span>
-						<span class="rtitle">{result.label}</span>
-						{#if result.project}<span class="proj">{result.project}</span>{/if}
-					</button>
-				{/each}
-				{#if query && results.length === 0}
-					<div class="empty">No results</div>
-				{/if}
+{#if viewport.phone}
+	<button class="trigger btn" class:on={!!query} onclick={openSearch} aria-label="Search">
+		<Icon name="search" size={14} /><span class="word">{query || 'Search'}</span>
+	</button>
+	{#if query && !open}<button class="x" onclick={clearAll} aria-label="Clear the search">×</button>{/if}
+	{#if open}
+		<div class="backdrop" onclick={closeSearch} onkeydown={(e) => { if (e.key === 'Escape') closeSearch(); }} role="button" tabindex="-1">
+			<div class="box" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Search" tabindex="-1">
+				<input bind:this={inputEl} type="search" placeholder="Search, or filter this page…" value={pageSearch.q} oninput={(e) => (pageSearch.q = (e.currentTarget as HTMLInputElement).value)} />
+				{@render list()}
 			</div>
 		</div>
+	{/if}
+{:else}
+	<div class="inline" class:focused>
+		<span class="lead" aria-hidden="true"><Icon name="search" size={14} /></span>
+		<input
+			bind:this={inputEl}
+			class="field"
+			type="search"
+			aria-label="Search"
+			placeholder="Search, or filter this page"
+			autocomplete="off"
+			spellcheck="false"
+			value={pageSearch.q}
+			oninput={(e) => (pageSearch.q = (e.currentTarget as HTMLInputElement).value)}
+			onfocus={() => {
+				focused = true;
+				recent = loadRecent();
+			}}
+			onblur={() => (focused = false)}
+		/>
+		{#if query}<button class="x in" onmousedown={(e) => e.preventDefault()} onclick={clearAll} aria-label="Clear the search">×</button>{/if}
+		{#if focused && (query.trim() || recent.length)}<div class="drop">{@render list()}</div>{/if}
 	</div>
 {/if}
 
@@ -169,6 +212,77 @@
 			display: none;
 		}
 	}
+	/* Words in the box: the page is filtered, so the bar shows it even when only the magnifier fits. */
+	.trigger.on {
+		color: var(--accent-contrast);
+		background: var(--accent);
+	}
+	.word {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.x {
+		flex: none;
+		width: 28px;
+		height: 28px;
+		display: grid;
+		place-items: center;
+		font-size: 16px;
+		color: var(--text-dim);
+		border-radius: 50%;
+	}
+	.x:hover {
+		background: var(--bg-hover);
+	}
+	/* Computer: the box in the bar, its list just under it. */
+	.inline {
+		position: relative;
+		display: flex;
+		align-items: center;
+		width: 100%;
+		height: 32px;
+		border-radius: var(--radius);
+		background: var(--bg-elevated);
+	}
+	.inline.focused {
+		background: var(--bg);
+		box-shadow: 0 0 0 1px var(--border-strong);
+	}
+	.inline .lead {
+		position: absolute;
+		left: 10px;
+		color: var(--text-faint);
+		display: flex;
+	}
+	.inline .field {
+		flex: 1;
+		min-width: 0;
+		height: 32px;
+		border: none;
+		border-bottom: none;
+		background: transparent;
+		padding: 0 8px 0 32px;
+		font-size: var(--fs-sm);
+	}
+	.inline .field::-webkit-search-cancel-button {
+		display: none;
+	}
+	.x.in {
+		margin-right: 2px;
+	}
+	.drop {
+		position: absolute;
+		top: calc(100% + 6px);
+		left: 0;
+		right: 0;
+		min-width: 360px;
+		background: var(--bg);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-pop);
+		z-index: 200;
+		overflow: hidden;
+	}
 	.trigger:hover:not(:disabled) {
 		background: var(--bg-hover);
 	}
@@ -190,7 +304,7 @@
 		box-shadow: var(--shadow-pop);
 		overflow: hidden;
 	}
-	input {
+	.box input {
 		width: 100%;
 		height: auto;
 		border: none;
@@ -199,7 +313,8 @@
 		padding: 16px 18px;
 		font-size: var(--fs-lg);
 	}
-	input:focus {
+	.box input:focus,
+	.inline .field:focus {
 		outline: none;
 		border-color: var(--border);
 	}

@@ -76,7 +76,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
 	await p.keyboard.press('g'); await p.keyboard.press('t'); await p.waitForTimeout(1500);
 	check('shortcut g t opens Tomorrow\'s priorities', p.url().endsWith('/today-review'), p.url());
 	await p.keyboard.press('/'); await p.waitForTimeout(500);
-	check('shortcut / opens the search', (await p.locator('[role=dialog][aria-label=Search]').count()) === 1);
+	check('shortcut / puts the cursor in the search box', await p.locator('input[aria-label="Search"]').evaluate((e) => e === document.activeElement));
 	await p.keyboard.press('Escape');
 	await p.keyboard.press('g'); await p.keyboard.press('s'); await p.waitForTimeout(1500);
 	check('shortcut g s opens the Help centre on Settings', (await p.locator('[role=tab][aria-selected=true]').innerText().catch(() => '')) === 'Settings');

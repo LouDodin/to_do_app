@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { pageSearch } from '../stores/pageSearch.svelte';
+	import { matchText } from '../utils/selfFilter';
 	import { remappedId } from '../db/idRemap';
 	import { heldBack } from '../stores/features.svelte';
 	// Owns selection + keyboard shortcuts for one list of tasks, per spec
@@ -108,8 +110,10 @@
 
 	// Pending (on hold) tasks come after the others (10 Nov 2026).
 	const held = (t: VikunjaTask) => (holdLater ? heldBack(t) : isTaskPending(t));
-	const openTasks = $derived([...tasks.filter((t) => !t.done && !held(t)), ...tasks.filter((t) => !t.done && held(t))]);
-	const completedTasks = $derived(tasks.filter((t) => t.done));
+	// The top search box filters every list of the page as you type (30 Nov 2026).
+	const shownTasks = $derived(pageSearch.q.trim() ? tasks.filter((t) => matchText(t, pageSearch.q, pageSearch.projects.get(t.project_id) ?? '')) : tasks);
+	const openTasks = $derived([...shownTasks.filter((t) => !t.done && !held(t)), ...shownTasks.filter((t) => !t.done && held(t))]);
+	const completedTasks = $derived(shownTasks.filter((t) => t.done));
 	const withDone = $derived(completed === 'toggle' ? showCompleted : completed === 'show');
 	const visibleTasks = $derived(withDone ? [...openTasks, ...completedTasks] : openTasks);
 
@@ -273,7 +277,7 @@
 		</div>
 	{/each}
 	{#if visibleTasks.length === 0 && emptyLabel}
-		<div class="empty">{emptyLabel}</div>
+		<div class="empty">{pageSearch.q.trim() && tasks.length ? 'Nothing matches the search' : emptyLabel}</div>
 	{/if}
 </div>
 

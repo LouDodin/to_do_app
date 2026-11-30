@@ -27,6 +27,7 @@
 	import ProjectPicker from './ProjectPicker.svelte';
 	import { multiSelect, isMultiSelected } from '../stores/multiSelect.svelte';
 	import TaskActionSheet from './TaskActionSheet.svelte';
+	import PlanSheet from './PlanSheet.svelte';
 	import type { VikunjaTask } from '../types';
 
 	let {
@@ -302,18 +303,51 @@
 		navigator.vibrate?.(15);
 		sheetOpen = true;
 	}
+	// --- Phone: swipe a task to the left to plan it (30 Nov 2026): Today, Tomorrow, This week, a day ---
+	let swipeX = $state(0);
+	let swiping = false;
+	let tracking = false;
+	let planOpen = $state(false);
+	const SWIPE_OPEN = 72;
 	function pressStart(e: PointerEvent) {
 		if (!viewport.phone || isEditing || e.pointerType === 'mouse' || selecting) return;
 		if ((e.target as HTMLElement).closest('.checkbox')) return;
 		pressAt = { x: e.clientX, y: e.clientY };
+		tracking = true;
+		swiping = false;
 		pressTimer = setTimeout(() => openSheet(), 500);
 	}
 	function pressMove(e: PointerEvent) {
-		if (pressTimer && Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 10) pressCancel();
+		const dx = e.clientX - pressAt.x, dy = e.clientY - pressAt.y;
+		if (pressTimer && Math.hypot(dx, dy) > 10) {
+			clearTimeout(pressTimer);
+			pressTimer = undefined;
+		}
+		if (!tracking) return;
+		if (!swiping && dx < -12 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+			swiping = true;
+			(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+		}
+		if (swiping) swipeX = Math.max(-120, Math.min(0, dx));
+		else if (Math.abs(dy) > 12) tracking = false;
 	}
 	function pressCancel() {
 		clearTimeout(pressTimer);
 		pressTimer = undefined;
+		if (swiping && swipeX <= -SWIPE_OPEN) {
+			// The finger is already up: only the click it may still make is swallowed, not the next tap.
+			const block = (ev: Event) => {
+				ev.stopPropagation();
+				ev.preventDefault();
+			};
+			window.addEventListener('click', block, true);
+			setTimeout(() => window.removeEventListener('click', block, true), 300);
+			navigator.vibrate?.(10);
+			planOpen = true;
+		}
+		swiping = false;
+		tracking = false;
+		swipeX = 0;
 	}
 
 	// --- Title editing: click the text, Enter saves, Alt+Enter adds a line ---
@@ -371,6 +405,8 @@
 <div
 	class="row"
 	class:phone={viewport.phone}
+	class:swiping={swipeX < 0}
+	style:transform={swipeX < 0 ? `translateX(${swipeX}px)` : undefined}
 	style:--col-project={projectWidth ?? (simple ? '240px' : undefined)}
 	class:selected
 	class:picked
@@ -416,6 +452,7 @@
 		}
 	}}
 >
+	{#if swipeX < 0}<span class="swipe-hint" class:ready={swipeX <= -SWIPE_OPEN} aria-hidden="true"><Icon name="planner" size={18} />Plan</span>{/if}
 	{#if onPick}
 		<button
 			class="pick"
@@ -663,6 +700,7 @@
 	</div>
 </div>
 
+{#if planOpen}<PlanSheet {task} onClose={() => (planOpen = false)} />{/if}
 {#if sheetOpen}<TaskActionSheet {task} onClose={() => (sheetOpen = false)} onSelectMany={onPick ? () => onPick('toggle') : undefined} />{/if}
 
 <style>
@@ -1192,5 +1230,32 @@
 		.cols:not(:has(.cell:not(.col-icon) .chip:not(.empty))) {
 			display: none;
 		}
+	}
+	/* Swipe to plan (30 Nov 2026): vertical scrolling stays the browser's; sideways is ours. */
+	.row.phone {
+		touch-action: pan-y;
+	}
+	.row.swiping {
+		position: relative;
+		transition: none;
+		overflow: visible;
+	}
+	.swipe-hint {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		right: -96px;
+		width: 96px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		font-size: 14px;
+		color: var(--text-dim);
+		background: var(--bg-hover);
+	}
+	.swipe-hint.ready {
+		background: var(--text);
+		color: var(--bg);
 	}
 </style>

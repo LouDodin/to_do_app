@@ -31,8 +31,11 @@
 
 	// Labels come first (the main way to filter, often many at once): type, Enter (or click) adds the
 	// label and the box stays ready for the next; Backspace in the empty box removes the last one.
+	// 30 Nov 2026: the words are typed in the top bar's box (one search box); this one only picks
+	// labels.
 	let open = $state(false);
-	const query = $derived(f.text);
+	let query = $state('');
+	if (f.text) selfFilter.update({ text: '' });
 	let hi = $state(0);
 	let inputEl: HTMLInputElement | undefined = $state();
 	// While typing, the exact name comes first, then names starting with it ("dad" before "dad-place").
@@ -53,7 +56,8 @@
 	});
 
 	function addLabel(id: number) {
-		selfFilter.update({ withLabels: [...f.withLabels, id], text: '' });
+		selfFilter.update({ withLabels: [...f.withLabels, id] });
+		query = '';
 		open = false;
 		inputEl?.focus();
 	}
@@ -114,13 +118,13 @@
 				bind:this={inputEl}
 				class="tag-input"
 				type="text"
-				placeholder={chosen.length ? 'Another label or words' : 'Filter: labels, words, project…'}
-				aria-label="Filter tasks"
+				placeholder={chosen.length ? 'Another label' : 'Add a label…'}
+				aria-label="Filter by label"
 				autocomplete="off"
 				spellcheck="false"
 				value={query}
 				oninput={(e) => {
-					selfFilter.update({ text: (e.currentTarget as HTMLInputElement).value });
+					query = (e.currentTarget as HTMLInputElement).value;
 					open = true;
 				}}
 				onkeydown={onKey}
@@ -140,7 +144,7 @@
 							onclick={(e) => { e.stopPropagation(); addLabel(l.id); }}
 						><span class="dot" style="--dot: #{l.hex_color}"></span>{l.title}</button>
 					{:else}
-						<div class="dim empty">No label "{query.trim()}": the tasks below match the words</div>
+						<div class="dim empty">No label "{query.trim()}"</div>
 					{/each}
 				</div>
 			{/if}
@@ -153,7 +157,6 @@
 		{/if}
 	</div>
 
-	{#if isActive(f)}
 	<div class="more">
 		<select value={f.due} onchange={(e) => selfFilter.update({ due: (e.currentTarget as HTMLSelectElement).value as DueChoice })} aria-label="Due date">
 			{#each dueChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
@@ -179,8 +182,8 @@
 			{/each}
 		</select>
 		<span class="count dim">{count} task{count === 1 ? '' : 's'}</span>
+		{#if isActive(f)}<button class="clear-all dim" onclick={() => selfFilter.clear()}>Clear</button>{/if}
 	</div>
-	{/if}
 </div>
 
 <style>

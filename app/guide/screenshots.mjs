@@ -22,10 +22,11 @@ const shot = (p, name, clip) => p.screenshot({ path: `${out}/${name}.png`, ...(c
 	// All / Pro / Perso, top left (14 Nov 2026: written side by side, no menu)
 	await shot(p, 'desk-views', { x: 0, y: 0, width: 420, height: 60 });
 	// filter box
-	const box = p.getByRole('textbox', { name: 'Filter tasks' });
-	await box.click(); await box.pressSequentially('call', { delay: 40 }); await wait(p, 600);
-	await shot(p, 'desk-filter', { x: 250, y: 50, width: 780, height: 420 });
-	await p.getByRole('button', { name: 'Clear the filter' }).click(); await wait(p, 300);
+	// the top box filters the page; matches from everywhere below it (30 Nov 2026)
+	const box = p.locator('input[aria-label="Search"]');
+	await box.click(); await box.pressSequentially('call', { delay: 40 }); await wait(p, 1200);
+	await shot(p, 'desk-filter', { x: 250, y: 0, width: 1030, height: 460 });
+	await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await wait(p, 300);
 	// Inbox page
 	await p.goto(base + '/inbox'); await wait(p, 2500);
 	await shot(p, 'desk-inbox', { x: 250, y: 50, width: 1030, height: 300 });

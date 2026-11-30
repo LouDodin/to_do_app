@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { shown as featureShown } from '../../lib/stores/features.svelte';
+	import { shown as featureShown, shown } from '../../lib/stores/features.svelte';
 	// Weekly review. Redone 13 Nov 2026 (Lou: as few sections as possible, only what is ahead, no
 	// figures; on Sundays it replaces Tomorrow's priorities, so Tomorrow's choices are here too):
 	//   1. Clean up: the computer (Desktop, Downloads, Emails) and the Inbox.
@@ -252,6 +252,16 @@
 			{/if}
 		{/each}
 	</ReviewStep>
+
+	{#if shown('page:planner')}
+		<!-- 30 Nov 2026 (Lou): then place the week's big tasks around the meetings, in the Planner. -->
+		<ReviewStep n={4} id="place" ticked={stepDone('place')} onTick={() => toggleRoutine('step-place')} title="Place the big ones in the Planner">
+			<div class="place-row">
+				<span class="rhint">{weekList.length ? `${weekList.length} on the week’s list` : 'The week’s list is empty'}</span>
+				<a class="open-planner" href="/planner">Open the Planner ›</a>
+			</div>
+		</ReviewStep>
+	{/if}
 </div>
 
 <style>
@@ -423,5 +433,29 @@
 		height: 28px;
 		padding: 0 10px;
 		font-size: var(--fs-xs);
+	}
+	.place-row {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 40px;
+	}
+	.place-row .rhint {
+		flex: 1;
+		color: var(--text-faint);
+		font-size: var(--fs-sm);
+	}
+	.open-planner {
+		flex: none;
+		padding: 4px 10px;
+		border-radius: var(--radius);
+		border: 1px solid var(--border);
+		background: var(--bg);
+		font-size: var(--fs-sm);
+		color: var(--text);
+		text-decoration: none;
+	}
+	.open-planner:hover {
+		border-color: var(--border-strong, var(--text-faint));
 	}
 </style>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { pageSearch } from '../../lib/stores/pageSearch.svelte';
+	import { matchText } from '../../lib/utils/selfFilter';
 	// Upcoming (13 Nov 2026, idea from Things; redone the same day, "modern and plain").
 	// At the top, a strip of the next 7 days (a dot under a day with something; a click jumps to
 	// it). Then: Overdue and "To schedule" (the week's list with no day yet), if any; then every day
@@ -27,7 +29,9 @@
 		const t = setTimeout(() => (now = new Date()), Math.max(1000, dayStart(now, 1).getTime() - Date.now() + 1000));
 		return () => clearTimeout(t);
 	});
-	const u = $derived(upcoming(tasks.value, projects.value, now));
+	// The top search box's words filter the agenda too (30 Nov 2026).
+	const searched = $derived(pageSearch.q.trim() ? tasks.value.filter((t) => matchText(t, pageSearch.q, pageSearch.projects.get(t.project_id) ?? '')) : tasks.value);
+	const u = $derived(upcoming(searched, projects.value, now));
 
 	type Item = { t: VikunjaTask; due: boolean; day: Date };
 	const itemsOf = (i: number): Item[] => [

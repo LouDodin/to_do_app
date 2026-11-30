@@ -175,7 +175,7 @@ td:first-child { white-space: nowrap; }
 		<tr><th>Where</th><th>What</th></tr>
 		<tr><td>Top left: ☰</td><td>Shows or hides the <b>menu</b>.</td></tr>
 		<tr><td>Top left: house, <b>All Pro Perso</b>, ← →</td><td>Home page; what the home page and the menu show (click <b>All</b>, <b>Pro</b> or <b>Perso</b>, section 7); back and forward.</td></tr>
-		<tr><td>Top middle: Search</td><td>Finds any task, in every view.</td></tr>
+		<tr><td>Top middle: Search</td><td>Filters the page you are on as you type; <kbd>Enter</kbd> opens a match from anywhere.</td></tr>
 		<tr><td>Top right: dot</td><td>Sync status: green "Up to date", or changes waiting to be sent. Click it for the details (Status).</td></tr>
 		<tr><td>Top right: ↶ ↷ and +</td><td>Undo, redo (when there is something to undo); New task.</td></tr>
 		<tr><td>Top right: ?</td><td>The <b>Help centre</b>: Help, Updates, Status, Settings (section 15). A dot on it: blue, updates you have not seen; orange or red, something to look at in Status.</td></tr>
@@ -252,14 +252,13 @@ td:first-child { white-space: nowrap; }
 		<tr><td><b>Available</b></td><td>Your next actions: <span class="chip" style="--c:#5f5ff6">next-action</span>, plus every open task of a project whose name starts with <b>Single tasks</b> (for example "Single tasks Pro" and "Single tasks Perso"), unless it is <span class="chip" style="--c:#5f5ff6">waiting-for</span>.</td></tr>
 	</table>
 	<p>Complete a task with its <b>circle</b> on the left (or <kbd>x</kbd>). On a computer, open it with the <b>+ at the right end of its row</b> (clicking the title renames it); on a phone, tap it.</p>
-	<h3>The filter box</h3>
-	<figure><img src="desk-filter.png" alt=""><figcaption>Typing "call": the matching tasks appear at once, and the label "call" is proposed.</figcaption></figure>
+	<h3>Search and Filter</h3>
+	<figure><img src="desk-filter.png" alt=""><figcaption>Typing "call" in the top box: the page keeps only the matching tasks; below the box, matches from everywhere.</figcaption></figure>
 	<ul>
-		<li><b>Type</b>: the matching tasks of the view replace the four blocks immediately. Words are searched in the title, the notes, the label names and the project name.</li>
-		<li>The <b>labels</b> matching what you type are proposed: <kbd>Enter</kbd> (or a click) turns one into a chip, and you can add more. With two labels or more, choose <b>All of them</b> or <b>Any of them</b>.</li>
-		<li>Tap a chip to switch it to "<b>not</b>" (tasks <i>without</i> that label); its × removes it.</li>
-		<li>Two small menus then appear: <b>due date</b> (overdue, today, next 7 days, between two dates…) and <b>project</b> (sub-projects included).</li>
-		<li><b>×</b> at the right of the box, or <kbd>Esc</kbd>, clears it and brings the blocks back. The home page always opens with an empty box.</li>
+		<li><b>The box at the top</b> filters the page you are on as you type (the home page, a project, a label, Upcoming, the Planner…). Words are searched in the title, the notes, the label names and the project name.</li>
+		<li>Below it, the matches from <b>everywhere</b>: <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd> (or a click) open one. Your recent searches are offered when the box is empty.</li>
+		<li><b>×</b>, or <kbd>Esc</kbd>, clears it; going to another page clears it too.</li>
+		<li><b>Filter</b>, on the home page: labels (<kbd>Enter</kbd> or a click turns one into a chip; tap a chip for "<b>not</b>"; with two labels or more, <b>All of them</b> or <b>Any of them</b>), <b>due date</b> and <b>project</b> (sub-projects included). <b>Clear</b> removes them. They combine with the words of the top box.</li>
 	</ul>
 </section>
 
@@ -335,12 +334,12 @@ td:first-child { white-space: nowrap; }
 	<ul>
 		<li>In the menu, under <b>Filters</b>: lists you define once and reuse (for example "Waiting for", "Groceries", "This week"). <b>+</b> creates one; drag them into your order.</li>
 		<li>They work offline too.</li>
-		<li>For a quick, one-off search, the filter box on the home page is simpler (section 6).</li>
+		<li>For a quick, one-off search, the box at the top is simpler (section 6).</li>
 	</ul>
 	<h3>Shopping list</h3>
 	<p>Tick the <b>cart</b> when you add a task (or on its page) for anything to buy. It gets the <span class="chip" style="--c:#f2a93b">shopping</span> label, skips the Inbox (it goes to a <b>Shopping</b> project unless it already has a project) and stays out of the home page blocks. Choosing the <b>Shopping</b> project for a task does the same. <b>🛒 Shopping</b> in the menu (or <kbd>g</kbd> <kbd>p</kbd>) opens the list, grouped by shop: give an item a shop's label (biocoop, decathlon…) to file it under that shop. Tap the circle to tick an item off; ticked items stay at the bottom for a day, to undo a wrong tap.</p>
 	<h3>Search</h3>
-	<p>The search box at the top (or <kbd>/</kbd>, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd>) finds any task by its title, in every view, and remembers your recent searches.</p>
+	<p>The box at the top (or <kbd>/</kbd>, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd>) filters the page you are on as you type, and <kbd>Enter</kbd> opens a match from anywhere (section 6). On the phone, tap it: once closed, it shows in colour while the page is filtered, with × to clear it.</p>
 </section>
 
 <!-- ============================================================ 10 -->
@@ -359,11 +358,12 @@ td:first-child { white-space: nowrap; }
 	</ol>
 	<p class="small">Never shown: tasks in the Inbox, on hold, shopping items, tasks waiting for someone, tasks that start after tomorrow, and the projects your saved filter "Tomorrow" leaves out. What was planned each day is remembered in your account, on all your devices.</p>
 	<h3>Weekly review: once a week, 20 minutes (on Sundays, instead of Tomorrow)</h3>
-	<p>Three steps, only what is ahead. Click the number of step 1 or 2 to tick it for the week (on all your devices).</p>
+	<p>Four steps, only what is ahead. Click the number of steps 1, 2 or 4 to tick it for the week (on all your devices).</p>
 	<ol class="steps">
 		<li><b>Clean up</b>: empty your <b>Desktop</b> and <b>Downloads</b>, sort your <b>Emails</b> (tick each one; the ticks start again every Monday), and empty the <b>Inbox</b> (<b>Open</b> takes you there; its box ticks itself once the Inbox is empty, or tick it yourself: kept until the app is reloaded).</li>
 		<li><b>Projects and tasks on hold</b>: projects without a next action (give each one), pending projects (<b>Activate</b>), pending tasks (<b>Resume</b>), waiting for (anyone to chase?), and tasks untouched for 60 days (<b>Abandon</b> or <b>Bin</b>).</li>
 		<li><b>Plan the coming week</b>: your list for the week, then, in groups: <b>Planned this week, not done</b> (on a day's list in the last 7 days or on the week's list, still to do), overdue, due in the next 7 days, and the same groups as Tomorrow.</li>
+		<li><b>Place the big ones in the Planner</b>: <b>Open the Planner ›</b> and drag the week's big tasks around your meetings (it says how many are on the week's list). Not shown if the Planner is unticked in Settings.</li>
 	</ol>
 	<p class="small">In place of the circle of every task of step 3: the <b>calendar</b> (as for Weekly review in the menu) puts it on the week's list (the <span class="chip" style="--c:#1e88e5">week</span> label: the home page's This week block, and on <b>Upcoming</b> the tasks with no day yet); the <b>moon</b> puts it on tomorrow's list, so on Sundays you plan Monday here too. Filled means chosen; a click takes it off. On the phone they sit one above the other.</p>
 	<h3>Upcoming: plan each day ahead</h3>
@@ -403,6 +403,7 @@ td:first-child { white-space: nowrap; }
 	</div>
 	<ul>
 		<li><b>Tap</b> a task to open it. <b>Long-press</b> it for a quick menu: project, labels, due date (Today, Tomorrow, In a week, any date, none), start date, open, or move to the Bin.</li>
+		<li><b>Swipe a task to the left</b> to plan it: <b>Today</b>, <b>Tomorrow</b> (on tomorrow's list, from 9:00 tomorrow), <b>This week</b> (the week's list) or <b>A day</b> (from 9:00 that day). <b>Undo</b> in the message that follows.</li>
 		<li>The round <b>+</b> creates a task; <b>☰</b> opens the same menu as on a computer (it closes when you pick a page); <b>?</b> opens the Help centre.</li>
 		<li>The <b>back gesture</b> closes what is open (a menu, the New task box, a panel) before leaving the page.</li>
 		<li>Everything else works as on a computer.</li>
@@ -488,7 +489,7 @@ td:first-child { white-space: nowrap; }
 		<table>
 			<tr><th>Key</th><th>Does</th></tr>
 			<tr><td><kbd>n</kbd></td><td>New task</td></tr>
-			<tr><td><kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd></td><td>Search</td></tr>
+			<tr><td><kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd></td><td>Search: filter this page, Enter opens a match</td></tr>
 			<tr><td><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>k</kbd> <kbd>j</kbd></td><td>Move in a list</td></tr>
 			<tr><td><kbd>Enter</kbd> or <kbd>o</kbd></td><td>Open the task</td></tr>
 			<tr><td><kbd>x</kbd> or <kbd>Space</kbd></td><td>Complete</td></tr>

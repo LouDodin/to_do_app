@@ -12,10 +12,14 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-11-30',
+		id: '2026-11-30b',
 		date: '30 Nov 2026',
-		title: 'A tidier app',
+		title: 'One search box, swipe to plan, a tidier app',
 		items: [
+			'One box at the top: type and the page you are on keeps only the matching tasks (title, notes, labels, project); below it, matches from everywhere, Enter opens one. × or Esc clears it, and so does going to another page. Ctrl/⌘+K or / puts the cursor in it. On the phone it turns colour while the page is filtered, with × beside it.',
+			'Home page: Filter, next to the blocks, for labels (Enter turns one into a chip, a tap makes it “not”), a due date or a project; Clear removes them. They combine with the words of the top box.',
+			'On the phone, swipe a task to the left to plan it: Today, Tomorrow (from 9:00), This week or a day. Undo in the message.',
+			'Weekly review, in four steps: Clean up (tick Desktop, Downloads, Emails and the Inbox, a click on the line; the Inbox also ticks itself once it is empty, and Open takes you there), Projects and tasks on hold (no next action, pending, waiting for, untouched), Plan the coming week (your list for the week, then Planned this week, not done, Overdue, Due in the next 7 days and the same groups as Tomorrow; in place of the circle of each task, the calendar puts it on the week’s list, the moon on tomorrow’s, one above the other on the phone), and Place the big ones in the Planner (Open the Planner ›).',
 			'Every page now has the same centred width on a computer, ticks are in the app’s colours, and a label’s page has its title.',
 			'The Planner follows All / Pro / Perso, like the home page.',
 			'On the phone: the buttons of the New task window are larger, and the round + no longer covers a task’s page or Settings.'
@@ -74,11 +78,9 @@ export const NEWS: NewsEntry[] = [
 		date: '15 Nov 2026',
 		title: 'Tidier on the phone; a moon and a calendar to choose',
 		items: [
-			'On the phone: the search box shows only its magnifier when space is short, and the green dot no longer sits on it.',
 			'A task’s page on the phone: the day and the time side by side, the time no longer cut; Link a task, Duplicate, Abandon and Delete fit on the line.',
 			'The New task window on the phone: the Start, Due and Labels lists open across the window, never past the screen’s edge.',
 			'Tomorrow (the evening review): only what is ahead, no figures. Clean the Inbox first (Open takes you there; its box ticks itself once the Inbox is empty, or tick it yourself), then your list for tomorrow, then To consider, in groups: Planned for today, not done, Due by tomorrow, This week, Next actions, Due in the next two weeks, Due later, Recently added. A moon (like Tomorrow in the menu) in place of the circle chooses a task for tomorrow; filled, it is chosen, and a tap takes it off.',
-			'Weekly review, in three steps: Clean up (tick Desktop, Downloads, Emails and the Inbox, a click on the line; the Inbox also ticks itself once it is empty, and Open takes you there), Projects and tasks on hold (no next action, pending, waiting for, untouched), and Plan the coming week: your list for the week, then Planned this week, not done, Overdue, Due in the next 7 days and the same groups as Tomorrow. In place of the circle of each task: the calendar (like Weekly review in the menu) puts it on the week’s list, the moon on tomorrow’s, so on Sundays it is the only review you need. On the phone they sit one above the other; the line under each task runs full width.',
 			'The week’s list (label “week”): the calendar in the Weekly review. These tasks have their own block on the home page (This week, under Today) and a group in Tomorrow; on Upcoming, those with no day yet wait at the top, under To schedule.',
 			'Upcoming on the phone: bigger places to tap for completing, planning and + on each day.',
 			'No coloured emoji left (the link and the tick in the task menus are grey line icons).'
@@ -141,14 +143,7 @@ export const NEWS: NewsEntry[] = [
 			'A dot on ? says there is something to see: red or orange in Status, blue for updates you have not seen. The warning bar and the sync dot open Status. The same on the phone.',
 			'After each update, a small “What’s new” box says what changed (once per device); All updates opens this tab.',
 			'Shortcuts: g p Shopping, g u Updates, g s Settings.',
-			'Phone: Shopping is in the menu (no longer under the filter box of the home page).'
-		]
-	},
-	{
-		id: '2026-11-10',
-		date: '10 Nov 2026',
-		title: 'Markdown, sections on every device',
-		items: [
+			'Phone: Shopping is in the menu.',
 			'Descriptions can be written in Markdown: **bold**, *italic*, - lists, # titles, [text](https://…) links. Click the text to edit it.',
 			'Sections and your own order now follow your account: what you set on the computer appears on the phone, and the other way round.'
 		]
@@ -208,9 +203,8 @@ export const NEWS: NewsEntry[] = [
 	{
 		id: '2026-10-25',
 		date: '25 Oct 2026',
-		title: 'The filter box on the home page',
+		title: 'Updates by themselves',
 		items: [
-			'At the top of the home page: type to see the matching tasks at once (title, notes, labels, project). Enter turns a label into a chip; add a due date or a project when needed; × or Esc clears it.',
 			'Updates install themselves: every device moves to the latest version of the app by itself, properly, even on a slow connection, when you are not typing.',
 			'Losing the network shows “offline”, not an error.'
 		]

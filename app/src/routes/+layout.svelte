@@ -12,6 +12,7 @@
 	import { watchSections } from '../lib/stores/sectionSync';
 	import { initErrorReport } from '../lib/stores/errorReport';
 	import { goto, afterNavigate, beforeNavigate } from '$app/navigation';
+	import { clearPageSearch } from '../lib/stores/pageSearch.svelte';
 	import { page } from '$app/state';
 	import { syncOverlays, openOverlay, closeOverlay } from '../lib/stores/overlays.svelte';
 	import { isConfigured } from '../lib/api/config';
@@ -167,6 +168,10 @@
 	const searchLeft = $derived(Math.max(!narrow && leftOpen ? leftW : 0, startW + 20));
 	const searchRight = $derived(endW + 20);
 
+	// The search box's words filter the page they were typed on only (30 Nov 2026).
+	afterNavigate((nav) => {
+		if (nav.from?.url?.pathname !== nav.to?.url?.pathname) clearPageSearch();
+	});
 	afterNavigate((nav) => {
 		if (narrow) leftOpen = false;
 		// Going to another page closes the Help centre (a link or g + a letter from inside it).

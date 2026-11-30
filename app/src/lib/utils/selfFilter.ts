@@ -92,15 +92,17 @@ export function matchSelfFilter(task: VikunjaTask, f: SelfFilter, projects: Viku
 	if (f.withoutLabels.some((id) => ids.has(id))) return false;
 	if (f.projectId !== null && !projectAndChildren(f.projectId, projects).has(task.project_id)) return false;
 	if (!dueMatches(task, f, now)) return false;
-	const words = norm(f.text).split(/\s+/).filter(Boolean);
-	if (words.length) {
-		// What you type finds the task by its title, notes, labels or project (25 Oct 2026).
-		const project = projects.find((p) => p.id === task.project_id)?.title ?? '';
-		const labels = (task.labels ?? []).map((l) => l.title).join(' ');
-		const hay = norm(`${task.title} ${task.description ?? ''} ${labels} ${project}`);
-		if (!words.every((w) => hay.includes(w))) return false; // every word, in any order
-	}
-	return true;
+	return matchText(task, f.text, projects.find((p) => p.id === task.project_id)?.title ?? '');
+}
+
+/** What you type finds the task by its title, notes, labels or project (25 Oct 2026): every word,
+ *  in any order, accents and case ignored. Also the top search box's page filter (30 Nov 2026). */
+export function matchText(task: VikunjaTask, text: string, projectTitle = ''): boolean {
+	const words = norm(text).split(/\s+/).filter(Boolean);
+	if (!words.length) return true;
+	const labels = (task.labels ?? []).map((l) => l.title).join(' ');
+	const hay = norm(`${task.title} ${task.description ?? ''} ${labels} ${projectTitle}`);
+	return words.every((w) => hay.includes(w));
 }
 
 /** Reads a saved filter, tolerating older or damaged data. */

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { pageSearch } from '$lib/stores/pageSearch.svelte';
+	import { matchText } from '$lib/utils/selfFilter';
 	// The Planner (29 Nov 2026, Lou Canava's idea, Lou's go-ahead): a day or a week as a time grid.
 	// Drag a task onto a time (computer; on the phone: tap it, then tap the time): it is planned
 	// there, from its start date to its end date (one hour at first). Drag a block to move it, its
@@ -109,7 +111,7 @@
 	// To plan: the open tasks on today's or the week's list, and the ongoing ones, not yet on the grid.
 	const toPlan = $derived.by(() => {
 		// The same tasks as the home page: the All / Pro / Perso choice applies (30 Nov 2026 review).
-		const open = tasks.value.filter((t) => !t.done && !isPlanned(t) && inView(t, projById, areaFilter.area));
+		const open = tasks.value.filter((t) => !t.done && !isPlanned(t) && inView(t, projById, areaFilter.area) && matchText(t, pageSearch.q, projById.get(t.project_id)?.title ?? ''));
 		return [
 			['Today', open.filter((t) => has(t, 'today'))],
 			['This week', open.filter((t) => has(t, 'week') && !has(t, 'today'))],

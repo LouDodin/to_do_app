@@ -353,6 +353,19 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 30 Nov 2026 (evening): one search box, swipe to plan, Weekly review step 4
+
+App only; nothing changes on the PC.
+
+| What | How |
+|---|---|
+| One search box | The top bar's box filters the current page as you type (`stores/pageSearch.svelte.ts`, read by `TaskList`, the home page, Upcoming and the Planner; `matchText` in `utils/selfFilter.ts`). Its dropdown lists matches from everywhere; Enter opens one. Cleared by ×, Esc, or going to another page (`afterNavigate` in `+layout.svelte`). Phone: the trigger turns the accent colour while words are in it. |
+| Home filter | The text box under the top bar is gone; a **Filter** button opens the labels / due date / project bar (`SelfFilterBar`, label picker only). |
+| Swipe to plan (phone) | Swipe a row left past 72 px: `PlanSheet` (Today, Tomorrow, This week, a day), `actions/plan.ts`, one undo step each. Vertical scrolling is untouched (`touch-action: pan-y`). |
+| Weekly review | Step 4 "Place the big ones in the Planner" (`step-place` in `tasks_weekly_routine`), shown only when the Planner page is on. |
+| Fixed on the way | A null `from.url` on the first page load threw in the new afterNavigate; the first tap after a swipe was swallowed. |
+| Tests | `e2e/nov30.mjs` (19 checks); suites updated for the new search box. |
+
 ## 30 Nov 2026: review of the whole app (computer and phone)
 
 Every page, window and bar screenshotted on a computer (1280 and 1600 px wide) and a phone (Pixel 5), with the demo account; no script error on either.
@@ -366,7 +379,7 @@ Every page, window and bar screenshotted on a computer (1280 and 1600 px wide) a
 | Phone: in the New task window, Project and Repeat (16 px, needed by phones) were larger than the other buttons | All 15–16 px and 36 px high: the same size, easier to tap. |
 | Planner: ignored All / Pro / Perso; listed ongoing tasks even with "Ongoing tasks" switched off | Follows both, like the home page. |
 | Checked, fine | Inline add vs the window (a project's + adds in place; home blocks and Upcoming days open the window, since the project must be chosen there); keyboard shortcuts the same in every list; Pages and features switches (menu, g-shortcuts, home blocks, cart buttons, meetings); tasks that start later on project pages vs Upcoming / Planner / reviews; Shopping project; today / week never both, including from the Planner. |
-| Proposed, not done (decisions for Lou) | See the end of the reply of 30 Nov: one search box on the home page; swipe to plan on the phone; Planner on the home page; a dark theme check of the Planner. |
+| Proposed, not done (decisions for Lou) | See the end of the reply of 30 Nov. Lou chose 1, 4 and 5: done the same day (next section). Planner on the home page and a dark theme check of the Planner: not done. |
 
 ## 29 Nov 2026 (evening): the Planner, with meetings from Google / Outlook
 

@@ -11,6 +11,7 @@
 	import TaskList from '../lib/components/TaskList.svelte';
 	import SelfFilterBar from '../lib/components/SelfFilterBar.svelte';
 	import { selfFilter } from '../lib/stores/selfFilter.svelte';
+	import { pageSearch } from '../lib/stores/pageSearch.svelte';
 	import { isActive, matchSelfFilter } from '../lib/utils/selfFilter';
 	import { db } from '../lib/db/schema';
 	import { onMount } from 'svelte';
@@ -62,8 +63,13 @@
 	);
 	const projects = liveState(() => db.projects.toArray(), []);
 	// Searched in the whole view (All, Perso or Pro), Today, Red and Available included.
-	const filtering = $derived(isActive(selfFilter.value));
-	const filtered = $derived(filtering ? blocks.value.pool.filter((t) => matchSelfFilter(t, selfFilter.value, projects.value)) : []);
+	// 30 Nov 2026 (Lou: one search box): the words come from the top bar's box; labels, due date and
+	// project from the Filter button.
+	const criteria = $derived({ ...selfFilter.value, text: pageSearch.q });
+	const filtering = $derived(isActive(criteria));
+	const filtered = $derived(filtering ? blocks.value.pool.filter((t) => matchSelfFilter(t, criteria, projects.value)) : []);
+	let filterOpen = $state(false);
+	const barShown = $derived(filterOpen || isActive({ ...selfFilter.value, text: '' }));
 	const openCount = $derived(filtered.filter((t) => !t.done).length);
 
 	// Old links to the Inbox view (/?view=inbox) open the Inbox page (13 Nov 2026).
@@ -84,7 +90,11 @@
 
 <div class="home page">
 		<div class="finder">
-			<SelfFilterBar count={openCount} />
+			{#if barShown}
+				<SelfFilterBar count={openCount} />
+			{:else}
+				<button class="filter-btn" onclick={() => (filterOpen = true)} title="Filter by labels, due date or project"><Icon name="filter" size={15} /> Filter</button>
+			{/if}
 		</div>
 		{#if filtering}
 			<section class="results" aria-label="Matching tasks">
@@ -181,5 +191,18 @@
 	}
 	section.drop.over {
 		outline-color: var(--accent);
+	}
+	.filter-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 10px;
+		border-radius: var(--radius);
+		font-size: var(--fs-sm);
+		color: var(--text-dim);
+	}
+	.filter-btn:hover {
+		background: var(--bg-hover);
+		color: var(--text);
 	}
 </style>

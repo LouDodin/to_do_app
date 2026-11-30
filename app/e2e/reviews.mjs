@@ -90,7 +90,7 @@ if (shots) await p.screenshot({ path: `${shots}/tomorrow.png`, fullPage: true })
 // ---- Weekly
 await p.goto(base + '/weekly'); await p.waitForTimeout(3500);
 const wt = (await p.locator('.step > .head .title').allInnerTexts()).map((s) => s.trim());
-check('weekly: three sections: Clean up, Projects and tasks on hold, Plan the coming week', wt.join('|') === 'Clean up|Projects and tasks on hold|Plan the coming week', wt.join('|'));
+check('weekly: four sections: Clean up, Projects and tasks on hold, Plan the coming week, Place the big ones in the Planner (30 Nov 2026)', wt.join('|') === 'Clean up|Projects and tasks on hold|Plan the coming week|Place the big ones in the Planner', wt.join('|'));
 const wGroups = (await step('plan').locator('.group').allInnerTexts()).map((x) => x.replace('›', '').trim());
 check('weekly: Plan the coming week: Your list for the week, then Planned this week, not done', wGroups[0] === 'Your list for the week' && wGroups[1] === 'Planned this week, not done', wGroups.join('|'));
 check('weekly: no figures, nothing finished listed', (await p.locator('.stat, .step .count').count()) === 0 && !(await p.locator('.review').innerText()).includes(`done today ${st}`));
