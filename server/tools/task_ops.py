@@ -70,8 +70,14 @@ def label_id(title, hex_color):
 def mark_waiting_in(prefix):
     """Marks the open tasks of the projects named "<prefix>…" as Waiting for. Returns the errors."""
     prefix = prefix.strip().lower()
-    projects = [p for p in (call('GET', '/projects?per_page=200&is_archived=false') or [])
-                if (p.get('title') or '').strip().lower().startswith(prefix) and not p.get('is_archived')]
+    every, page = [], 1
+    while True:  # Vikunja gives at most 50 a page (30 Nov 2026: the second project was missed)
+        batch = call('GET', f'/projects?page={page}&per_page=50') or []
+        every += batch
+        if len(batch) < 50:
+            break
+        page += 1
+    projects = [p for p in every if prefix in (p.get('title') or '').strip().lower() and not p.get('is_archived')]
     wid = label_id('waiting-for', '1e88e5')
     bad = 0
     for p in projects:
