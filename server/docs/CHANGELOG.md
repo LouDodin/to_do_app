@@ -353,6 +353,10 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 1 Dec 2026: due today, labelled at once
+
+Lou: "Faire retour de mission", due today, showed no `today` / `last-day` label. The PC adds them on its pass, every minute (the log shows them added at 16:19:01, seconds after the screenshot), so a new task could show without them for up to a minute. The app now adds them itself as soon as a due date of today or earlier is given (creation or change): `today`, plus `last-day` (today) or `overdue` (before). The PC still keeps them right and removes them when the date moves later. Test: `e2e/dec01.mjs`.
+
 ## 30 Nov 2026 (night): Waiting for, the Library, sections in the project picker
 
 App, and the PC's automations (server restarted).

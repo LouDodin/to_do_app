@@ -12,6 +12,14 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
+		id: '2026-12-01',
+		date: '1 Dec 2026',
+		title: 'Due today: labelled at once',
+		items: [
+			'A task given a due date of today gets today and last-day straight away (overdue if the date has passed), no longer a minute later.'
+		]
+	},
+	{
 		id: '2026-11-30g',
 		date: '30 Nov 2026',
 		title: 'Waiting for, the Library, a fuller Planner',

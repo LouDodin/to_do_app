@@ -87,13 +87,31 @@ async function createTaskNow(input: {
 	if (input.label_ids?.length) {
 		await setTaskLabels(id, input.label_ids);
 	}
+	if (hasDate(input.due_date ?? null)) await dueLabelsNow(id);
 	return id;
+}
+
+// A due date of today or earlier gets its labels at once (1 Dec 2026, Lou: "Faire retour de
+// mission", due today, showed no label until the PC's next pass, up to a minute later): today,
+// plus last-day (due today) or overdue (due before). The PC keeps them right afterwards, and takes
+// them off when the date moves later (sync_due_date_labels, sync_today_week_labels).
+async function dueLabelsNow(id: number): Promise<void> {
+	const t = await db.tasks.get(id);
+	if (!t || t.done || !hasDate(t.due_date ?? null) || (t.labels ?? []).some((l) => l.title.trim().toLowerCase() === PENDING_LABEL)) return;
+	const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+	const due = day(new Date(t.due_date!));
+	const today = day(new Date());
+	if (due > today) return;
+	const has = (l: string) => (t.labels ?? []).some((x) => x.title.trim().toLowerCase() === l);
+	const want: [string, string][] = [['today', '000000'], due === today ? ['last-day', 'ffab40'] : ['overdue', 'ff473d']];
+	for (const [title, hex] of want) if (!has(title)) await addTaskLabel(id, await ensureHiddenLabel(title, hex));
 }
 
 async function updateTaskNow(id: number, patch: Partial<VikunjaTask>): Promise<void> {
 	id = liveId(id);
 	await db.tasks.update(id, { ...patch, updated: new Date().toISOString() });
 	await queueWrite({ entity: 'task', op: 'update', targetId: id, payload: patch });
+	if ('due_date' in patch || patch.done === false) await dueLabelsNow(id);
 }
 
 async function completeTaskNow(id: number, done = true): Promise<void> {
