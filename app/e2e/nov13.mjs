@@ -40,7 +40,7 @@ const open = async (opts) => {
 	return { ctx, p };
 };
 const { ctx, p } = await open({ viewport: { width: 1280, height: 900 } });
-const txt = async (sel = 'main') => (await p.locator(sel).first().innerText()).toLowerCase();
+const txt = async (sel = 'main') => ((await p.locator(sel).first().innerText()) + ' ' + (await p.locator(sel).first().locator('input').evaluateAll((l) => l.map((e) => e.value).join(' ')))).toLowerCase(); // input values too (names edited in place, 1 Dec 2026)
 
 // ---------- Tomorrow's priorities: candidates, pending hidden ----------
 await p.goto(base + '/today-review'); await p.waitForTimeout(2500);
@@ -85,15 +85,16 @@ check('Upcoming: a task due tomorrow is under tomorrow, as due', (await dayBox(1
 check('Upcoming: the week\'s list not planned yet is at the top', (await p.locator('.to-plan').innerText()).toLowerCase().includes(`a next action ${st}`));
 check('Upcoming: a task in three weeks is under its own day', (await dayBox(20).innerText()).toLowerCase().includes(`next month ${st}`), await dayBox(20).innerText());
 check('Upcoming: a pending task is not there', !(await txt()).includes(`held with next action ${st}`));
-// Plan the week task for day 3 with the row's menu.
-await p.locator('.to-plan .item', { hasText: `a next action ${st}` }).locator('.plan input').fill(new Date(day(3)).toLocaleDateString('en-CA'));
-await p.waitForTimeout(1500);
-check('Upcoming: planned with the menu, it moves under that day', (await dayBox(3).innerText()).toLowerCase().includes(`a next action ${st}`) && !(await p.locator('.to-plan').count()));
+// Plan the week task for day 3 with the row's Start cell (1 Dec 2026: the List uses the usual rows).
+await p.locator('.to-plan .row', { hasText: `a next action ${st}` }).getByRole('button', { name: 'Change start date' }).click(); await p.waitForTimeout(300);
+await p.getByRole('dialog', { name: 'Start date' }).locator('input.day').fill(new Date(day(3)).toLocaleDateString('en-CA'));
+await p.waitForTimeout(1500); await p.keyboard.press('Escape');
+check('Upcoming: planned with its Start cell, it moves under that day', (await dayBox(3).innerText()).toLowerCase().includes(`a next action ${st}`) && !(await p.locator('.to-plan').count()));
 server = await req('GET', `/api/v1/tasks/${nx.id}`);
 for (let k = 0; k < 8 && new Date(server?.start_date).getDate() !== new Date(day(3)).getDate(); k++) { await wait(1000); server = await req('GET', `/api/v1/tasks/${nx.id}`); }
 check('Upcoming: …its start date is that day on the server', new Date(server?.start_date).getDate() === new Date(day(3)).getDate(), server?.start_date);
 // Drag it to tomorrow (computer).
-await dayBox(3).locator('.item', { hasText: `a next action ${st}` }).dragTo(dayBox(1).locator('.dh'));
+await dayBox(3).locator('.row', { hasText: `a next action ${st}` }).dragTo(dayBox(1).locator('.dh'));
 await p.waitForTimeout(1500);
 check('Upcoming: dragged onto another day, it moves there', (await dayBox(1).innerText()).toLowerCase().includes(`a next action ${st}`), await dayBox(1).innerText());
 if (shots) await p.screenshot({ path: `${shots}/upcoming.png`, fullPage: true });

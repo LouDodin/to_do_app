@@ -40,7 +40,7 @@ await p.locator('main').click({ position: { x: 5, y: 5 } }).catch(() => {});
 await p.keyboard.press('g'); await p.keyboard.press('c'); await p.waitForTimeout(1500);
 check('g c opens the List', (await seg.getByRole('radio', { name: 'List' }).getAttribute('aria-checked')) === 'true', p.url());
 await p.locator('input[aria-label="Search"]').fill(`two days ${st}`); await p.waitForTimeout(600);
-check('the top box filters the List', (await p.locator('.up .item').count()) === 1);
+check('the top box filters the List', (await p.locator('.up .row').count()) === 1);
 check('no script error', errors.length === 0, errors.join(' | '));
 await browser.close();
 await req('DELETE', `/api/v1/tasks/${t.id}`); await req('DELETE', `/api/v1/projects/${P.id}`);

@@ -5,7 +5,7 @@
 	import { liveState } from '../../lib/db/live.svelte';
 	import { db } from '../../lib/db/schema';
 	import { isShopping, addShoppingItem, SHOPPING_LABEL } from '../../lib/actions/shopping';
-	import { completeTask } from '../../lib/actions/tasks';
+	import { completeTask, updateTask } from '../../lib/actions/tasks';
 	import { visibleLabels } from '../../lib/utils/context';
 	import { toastStore } from '../../lib/stores/toast.svelte';
 	import type { VikunjaTask } from '../../lib/types';
@@ -45,6 +45,10 @@
 		await completeTask(t.id, done);
 		if (done) toastStore.success(`${t.title}: ticked off`);
 	}
+	function rename(t: { id: number; title: string }, v: string) {
+		const x = v.trim();
+		if (x && x !== t.title) void updateTask(t.id, { title: x });
+	}
 </script>
 
 <svelte:head>
@@ -72,7 +76,9 @@
 				{#each list as t (t.id)}
 					<li>
 						<button class="tick" onclick={() => tick(t, true)} aria-label="Tick off {t.title}"></button>
-						<a href="/task/{t.id}">{t.title}</a>
+						<!-- The name changes right here (1 Dec 2026, Lou); › opens the item. -->
+						<input class="name" value={t.title} aria-label="Name of {t.title}" onchange={(e) => rename(t, (e.target as HTMLInputElement).value)} onkeydown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+						<a class="open" href="/task/{t.id}" aria-label="Open {t.title}" title="Open">›</a>
 					</li>
 				{/each}
 			</ul>
@@ -161,5 +167,34 @@
 	}
 	.empty {
 		color: var(--text-faint);
+	}
+	.name {
+		flex: 1;
+		min-width: 0;
+		font: inherit;
+		color: var(--text);
+		background: transparent;
+		border: 1px solid transparent;
+		border-radius: 6px;
+		padding: 3px 6px;
+		margin-left: -6px;
+	}
+	.name:hover {
+		border-color: var(--border);
+	}
+	.name:focus {
+		border-color: var(--accent);
+		outline: none;
+		background: var(--bg);
+	}
+	.open {
+		flex: none;
+		color: var(--text-faint);
+		text-decoration: none;
+		padding: 2px 8px;
+		font-size: 18px;
+	}
+	.open:hover {
+		color: var(--text);
 	}
 </style>

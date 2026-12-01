@@ -38,6 +38,7 @@
 		simple = false,
 		projectWidth = undefined,
 		extra,
+		sub,
 		onDropOnTask,
 		completed = 'toggle',
 		columnHeads = true,
@@ -53,6 +54,8 @@
 		projectWidth?: string;
 		// Optional control shown at the right of every row (e.g. the "+ today" button).
 		extra?: Snippet<[VikunjaTask]>;
+		/** A line under a row (1 Dec 2026: who a task waits for, and when to chase). */
+		sub?: Snippet<[VikunjaTask]>;
 		// Given: a task (or several selected ones) dropped on a row goes just before or after it.
 		onDropOnTask?: (ids: number[], targetId: number, after: boolean) => void;
 		// 'toggle' (default): the list's own "Show completed" line. 'show' / 'hide': the page decides
@@ -285,6 +288,7 @@
 		</div>
 		{#if extra}<div class="extra">{@render extra(task)}</div>{/if}
 		</div>
+		{#if sub}<div class="sub">{@render sub(task)}</div>{/if}
 	{/each}
 	{#if visibleTasks.length === 0 && emptyLabel}
 		<div class="empty">{pageSearch.q.trim() && tasks.length ? 'Nothing matches the search' : emptyLabel}</div>
@@ -364,6 +368,14 @@
 	}
 	.slot.drop-after::after {
 		bottom: -1px;
+	}
+	.sub {
+		padding: 0 0 8px 34px;
+		margin-top: -4px;
+		border-bottom: 1px solid var(--border);
+	}
+	.slot:has(+ .sub) :global(.row) {
+		border-bottom-color: transparent;
 	}
 	.with-extra {
 		display: flex;

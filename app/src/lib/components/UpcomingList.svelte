@@ -10,6 +10,8 @@
 	// A task is planned for a day by its start date (it reaches the home page that day); a task due
 	// that day is shown under it too, flagged. Plan: the calendar button on a row, or drag a row
 	// onto a day (computer). + next to a day or a block: a new task for that day. Data: utils/upcoming.ts.
+	// 1 Dec 2026 (Lou): the rows are the app's usual task rows (title, dates, project, labels
+	// changed right here): its Start date is the day it is planned for.
 	import { db } from '../db/schema';
 	import { liveState } from '../db/live.svelte';
 	import { upcoming, planFor, dayStart } from '../utils/upcoming';
@@ -18,6 +20,7 @@
 	import { draggedIds } from '../stores/multiSelect.svelte';
 	import { hasDate } from '../utils/dates';
 	import NewTaskDialog from './NewTaskDialog.svelte';
+	import TaskList from './TaskList.svelte';
 	import Icon from './Icon.svelte';
 	import type { VikunjaTask } from '../types';
 
@@ -78,37 +81,8 @@
 	const plannedDay = (t: VikunjaTask) => (hasDate(t.start_date) && new Date(t.start_date!).getTime() >= dayStart(now).getTime() ? iso(new Date(t.start_date!)) : '');
 </script>
 
-{#snippet row(it: Item, showDay: boolean)}
-	{@const t = it.t}
-	<div class="item" draggable="true" role="listitem" ondragstart={(e) => e.dataTransfer?.setData('application/x-task-id', String(t.id))}>
-		<button class="tick" onclick={() => completeTask(t.id, true)} aria-label="Complete {t.title}" title="Complete"></button>
-		{#if showDay}<span class="when">{fmt(it.day, { weekday: 'short', day: 'numeric' })}</span>{/if}
-		<a class="title" href="/task/{t.id}">{t.title}</a>
-		<span class="meta">
-			{#if it.due}<span class="flag">due</span>{:else if hasDate(t.due_date)}<span class="flag soft">due {shortDay(new Date(t.due_date!))}</span>{/if}
-			<span class="proj">{projectName.get(t.project_id) ?? ''}</span>
-		</span>
-		<label class="plan" title="Plan it for a day">
-			<Icon name="upcoming" size={14} />
-			<input
-				type="date"
-				aria-label="Plan {t.title} for a day"
-				min={iso(now)}
-				value={plannedDay(t)}
-				onclick={(e) => {
-					try {
-						(e.currentTarget as HTMLInputElement).showPicker?.();
-					} catch {
-						/* the browser opens it its own way */
-					}
-				}}
-				onchange={(e) => {
-					const v = (e.target as HTMLInputElement).value;
-					if (v) void planOn([t.id], new Date(`${v}T00:00`));
-				}}
-			/>
-		</label>
-	</div>
+{#snippet rows(list: VikunjaTask[])}
+	<div class="rows"><TaskList tasks={[...new Map(list.map((t) => [t.id, t])).values()]} emptyLabel="" columnHeads={false} /></div>
 {/snippet}
 
 <div class="up">
@@ -127,13 +101,13 @@
 	{#if u.overdue.length}
 		<section class="block overdue">
 			<h2 class="label late">Overdue</h2>
-			<div role="list">{#each u.overdue as t (t.id)}{@render row({ t, due: true, day: new Date(t.due_date!) }, true)}{/each}</div>
+			{@render rows(u.overdue)}
 		</section>
 	{/if}
 	{#if u.toPlan.length}
 		<section class="block to-plan">
 			<h2 class="label">To schedule <span class="hint">the week's list, no day yet</span></h2>
-			<div role="list">{#each u.toPlan as t (t.id)}{@render row({ t, due: false, day: now }, false)}{/each}</div>
+			{@render rows(u.toPlan)}
 		</section>
 	{/if}
 
@@ -155,7 +129,7 @@
 				{#if d.i > 1 && d.i < 7 && d.date.getMonth() !== now.getMonth()}<span class="sub">{fmt(d.date, { month: 'short' })}</span>{/if}
 				<button class="plus" onclick={() => (newFor = d.date)} aria-label="New task for {fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}" title="New task for this day"><Icon name="plus" size={15} /></button>
 			</div>
-			{#if d.items.length}<div role="list">{#each d.items as it (`${it.t.id}${it.due ? 'd' : 'p'}`)}{@render row(it, false)}{/each}</div>{/if}
+			{#if d.items.length}{@render rows(d.items.map((it) => it.t))}{/if}
 		</section>
 	{/each}
 
@@ -327,133 +301,14 @@
 		background: var(--bg-hover);
 		color: var(--text);
 	}
-	/* A task */
-	.item {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 40px;
-		padding: 4px 2px;
-		border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-	}
-	.item:last-child {
-		border-bottom: none;
-	}
-	.tick {
-		flex: none;
-		width: 18px;
-		height: 18px;
-		border-radius: 50%;
-		border: 1.5px solid var(--text-faint);
-		transition:
-			border-color 0.12s,
-			background 0.12s;
-	}
-	.tick:hover {
-		border-color: var(--text);
-		background: color-mix(in srgb, var(--text) 8%, transparent);
-	}
-	.when {
-		flex: none;
-		width: 56px;
-		font-size: var(--fs-xs);
-		color: var(--text-dim);
-		font-variant-numeric: tabular-nums;
-	}
-	.title {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		color: var(--text);
-		text-decoration: none;
-		font-size: var(--fs-md);
-	}
-	.title:hover {
-		text-decoration: underline;
-		text-decoration-color: var(--border-strong);
-	}
-	.meta {
-		flex: none;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		font-size: var(--fs-xs);
-		color: var(--text-faint);
-		max-width: 40%;
-	}
-	.proj {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.flag {
-		color: var(--danger);
-		font-weight: 600;
-	}
-	.flag.soft {
-		font-weight: 500;
-		color: var(--text-dim);
-	}
-	/* The calendar button: an icon over an invisible date box (the device's own date picker). */
-	.plan {
-		position: relative;
-		flex: none;
-		width: 28px;
-		height: 28px;
-		display: grid;
-		place-items: center;
-		border-radius: 50%;
-		color: var(--text-faint);
-		opacity: 0;
-		cursor: pointer;
-	}
-	.item:hover .plan,
-	.plan:focus-within {
-		opacity: 1;
-	}
-	.plan:hover {
-		background: var(--bg-hover);
-		color: var(--text);
-	}
-	.plan input {
-		position: absolute;
-		inset: 0;
-		opacity: 0;
-		cursor: pointer;
-		width: 100%;
-		height: 100%;
-		padding: 0;
-		border: none;
-	}
-	.plan input::-webkit-calendar-picker-indicator {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		cursor: pointer;
-	}
 	@media (hover: none) {
-		.plus,
-		.plan {
+		.plus {
 			opacity: 0.7;
 		}
 		/* Phones (15 Nov 2026): bigger places to tap, same look. */
-		.plus,
-		.plan {
+		.plus {
 			width: 40px;
 			height: 40px;
-		}
-		.tick {
-			position: relative;
-			width: 20px;
-			height: 20px;
-		}
-		.tick::after {
-			content: '';
-			position: absolute;
-			inset: -11px;
 		}
 	}
 	@media (max-width: 760px) {
@@ -463,12 +318,6 @@
 		.strip {
 			width: 100%;
 			justify-content: space-between;
-		}
-		.meta .proj {
-			display: none;
-		}
-		.title {
-			font-size: var(--fs-sm);
 		}
 	}
 </style>

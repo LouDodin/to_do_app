@@ -31,8 +31,20 @@
 		startDay = undefined,
 		labelTitles = [],
 		inboxFirst = false,
+		waiting = false,
 		onClose
-	}: { projectId?: number; sectionId?: number | null; startDay?: Date; labelTitles?: string[]; inboxFirst?: boolean; onClose: () => void } = $props();
+	}: { projectId?: number; sectionId?: number | null; startDay?: Date; labelTitles?: string[]; inboxFirst?: boolean; waiting?: boolean; onClose: () => void } = $props();
+	// Waiting for, straight away (1 Dec 2026, Lou): the hourglass, who or what, a follow-up day.
+	// Already on when opened from the Waiting for page.
+	// svelte-ignore state_referenced_locally
+	let waitOn = $state(waiting);
+	let waitWho = $state('');
+	let waitDay = $state('');
+	const inDays = (n: number) => {
+		const d = new Date();
+		d.setDate(d.getDate() + n);
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	};
 
 	const LAST = 'new_task_last_project';
 	const projects = liveState(() => db.projects.filter((p) => !p.is_archived && !isBinProject(p)).toArray(), []);
@@ -175,7 +187,7 @@
 			}
 			const byId = new Map((await db.projects.toArray()).map((p) => [p.id, p]));
 			const validated = isInboxProject(project, byId) ? [] : [await ensureHiddenLabel(VALIDATED_LABEL, '4caf50')];
-			await createTask({
+			const newId = await createTask({
 				title: t,
 				project_id: project,
 				description: notes.trim() || undefined,
@@ -196,8 +208,14 @@
 					/* not remembered */
 				}
 			}
-			toastStore.success(validated.length ? 'Task added' : 'Added to the Inbox');
+			if (waitOn) {
+				const { setWaiting } = await import('../actions/waiting');
+				await setWaiting(newId, { what: waitWho.trim(), on: waitDay || null });
+			}
+			toastStore.success(waitOn ? 'Added, waiting for' + (waitWho.trim() ? `: ${waitWho.trim()}` : '') : validated.length ? 'Task added' : 'Added to the Inbox');
 			if (!keepOpen) return onClose();
+			waitWho = '';
+			waitDay = '';
 			title = '';
 			notes = '';
 			labelIds = [];
@@ -320,16 +338,42 @@
 			</span>
 			<!-- The labels given, each with ×, in the row itself (13 Nov 2026: a number was not enough). -->
 			{#each chosen as l (l.id)}<LabelChip label={l} onRemove={() => (labelIds = labelIds.filter((x) => x !== l.id))} />{/each}
+			{#if !shopping && !library}<button class="pill" class:set={waitOn} aria-pressed={waitOn} aria-label="Waiting for" title="Waiting for someone or something" onclick={() => (waitOn = !waitOn)}><Icon name="hourglass" size={14} /></button>{/if}
 			{#if inboxFirst && shown('page:shopping')}<button class="pill cart" class:set={shopping} aria-pressed={shopping} aria-label="Shopping" title="A shopping item: straight onto the shopping list" onclick={() => ((shopping = !shopping), (library = false))}><Icon name="cart" size={14} /></button>{/if}
 			{#if inboxFirst && shown('page:library')}<button class="pill cart" class:set={library} aria-pressed={library} aria-label="Library" title="A book, film, series…: straight into the Library" onclick={() => ((library = !library), (shopping = false))}><Icon name="book" size={14} /></button>{/if}
 			<button class="add" disabled={!title.trim() || busy} onclick={() => add(false)} aria-label="Add the task">Add</button>
 		</div>
+		{#if waitOn && !shopping && !library}
+			<div class="waitrow" role="group" aria-label="Waiting for">
+				<input class="source" type="text" bind:value={waitWho} placeholder="Waiting for: who or what" aria-label="Waiting for: who or what" maxlength="200" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(e.metaKey || e.ctrlKey); } }} />
+				<span class="quick">
+					<button type="button" class="pill" class:set={waitDay === inDays(2)} onclick={() => (waitDay = inDays(2))}>In 2 days</button>
+					<button type="button" class="pill" class:set={waitDay === inDays(7)} onclick={() => (waitDay = inDays(7))}>In a week</button>
+					<input type="date" class="pill" bind:value={waitDay} aria-label="Follow up on" />
+				</span>
+			</div>
+		{/if}
 		{#if library}<input class="source" type="text" bind:value={source} placeholder="Suggested by…" aria-label="Suggested by" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(e.metaKey || e.ctrlKey); } }} />{/if}
 		<p class="tip">Enter: add · ⌘/Ctrl+Enter: add another · Esc: close</p>
 	</div>
 </div>
 
 <style>
+	.waitrow {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 8px;
+		align-items: center;
+	}
+	.waitrow .source {
+		flex: 1 1 220px;
+	}
+	.quick {
+		display: flex;
+		gap: 6px;
+		margin-top: 8px;
+		flex-wrap: wrap;
+	}
 	.source {
 		font: inherit;
 		font-size: var(--fs-sm);

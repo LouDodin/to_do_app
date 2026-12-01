@@ -1,27 +1,31 @@
 <script lang="ts">
 	// Waiting for (30 Nov 2026, Lou: "instead of moving tasks into a Waiting for project"): every
 	// task marked Waiting for, wherever it lives: to chase first (its follow-up day has come), then
-	// the later follow-ups by day, then those with no day. A click on the line changes it.
+	// the later follow-ups by day, then those with no day. A click on who / the day changes them.
+	// 1 Dec 2026 (Lou): the rows are the app's usual task rows, so the title, dates, project and
+	// labels change right here, as on every page; tasks still in the Inbox are listed too.
 	import { liveState } from '$lib/db/live.svelte';
 	import { db } from '$lib/db/schema';
 	import { inView } from '$lib/utils/context';
 	import { areaFilter } from '$lib/stores/areaFilter.svelte';
 	import { pageSearch } from '$lib/stores/pageSearch.svelte';
 	import { matchText } from '$lib/utils/selfFilter';
-	import { reviewable } from '$lib/utils/reviews';
+	import { isBinProject } from '$lib/utils/bin';
+	import TaskList from '$lib/components/TaskList.svelte';
 	import { isWaiting } from '$lib/actions/waiting';
-	import { completeTask } from '$lib/actions/tasks';
 	import { taskMeta } from '$lib/utils/taskMeta';
 	import { today } from '$lib/utils/projectMeta';
 	import WaitingDialog from '$lib/components/WaitingDialog.svelte';
+	import NewTaskDialog from '$lib/components/NewTaskDialog.svelte';
+	import Icon from '$lib/components/Icon.svelte';
 	import type { VikunjaTask, VikunjaProject } from '$lib/types';
 
 	const tasks = liveState(() => db.tasks.filter((t) => !t.done).toArray(), [] as VikunjaTask[]);
 	const projects = liveState(() => db.projects.toArray(), [] as VikunjaProject[]);
 	const byId = $derived(new Map(projects.value.map((p) => [p.id, p])));
 	const items = $derived(
-		reviewable(tasks.value, projects.value)
-			.filter((t) => isWaiting(t) && inView(t, byId, areaFilter.area) && matchText(t, pageSearch.q, byId.get(t.project_id)?.title ?? ''))
+		tasks.value
+			.filter((t) => isWaiting(t) && !(byId.get(t.project_id) && (isBinProject(byId.get(t.project_id)!) || byId.get(t.project_id)!.is_archived)) && (areaFilter.area === 'all' || inView(t, byId, areaFilter.area)) && matchText(t, pageSearch.q, byId.get(t.project_id)?.title ?? ''))
 			.map((t) => ({ t, w: taskMeta(t).waiting ?? { what: '', on: null } }))
 	);
 	const day = today();
@@ -32,6 +36,8 @@
 	].filter((g) => g.list.length));
 	const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 	let editing = $state<number | null>(null);
+	// A new task from here is waiting for something from the start (1 Dec 2026, Lou).
+	let adding = $state(false);
 </script>
 
 <svelte:head>
@@ -39,31 +45,46 @@
 </svelte:head>
 
 <div class="page">
-	<h1>Waiting for</h1>
+	<header class="top">
+		<h1>Waiting for</h1>
+		<button class="btn btn-primary add" onclick={() => (adding = true)}><Icon name="plus" size={14} /> New</button>
+	</header>
 	{#each groups as g (g.name)}
 		<section aria-label={g.name}>
 			<h2 class:late={g.name === 'To chase'}>{g.name} <span class="n">{g.list.length}</span></h2>
-			{#each g.list as { t, w } (t.id)}
-				<div class="row">
-					<button class="circle" aria-label="Complete {t.title}" onclick={() => completeTask(t.id, true)}></button>
-					<div class="text">
-						<a class="title" href="/task/{t.id}">{t.title}</a>
-						<button class="who" onclick={() => (editing = t.id)} title="Change">{w.what || 'Who or what?'}</button>
-					</div>
-					<span class="proj">{byId.get(t.project_id)?.title ?? ''}</span>
-					<button class="on" class:late={!!w.on && w.on <= day} onclick={() => (editing = t.id)}>{w.on ? fmt(w.on) : 'Add a day'}</button>
-				</div>
-			{/each}
+			<TaskList tasks={g.list.map((x) => x.t)} emptyLabel="">
+				{#snippet sub(t)}
+					{@const w = taskMeta(t).waiting ?? { what: '', on: null }}
+					<span class="wait">
+						<span class="faint">Waiting for</span>
+						<button class="who" onclick={() => (editing = t.id)} title="Who or what">{w.what || 'who or what?'}</button>
+						<button class="on" class:late={!!w.on && w.on <= day} onclick={() => (editing = t.id)} title="Follow-up day">{w.on ? `follow up ${fmt(w.on)}` : 'add a follow-up day'}</button>
+					</span>
+				{/snippet}
+			</TaskList>
 		</section>
 	{/each}
 	{#if !groups.length}<p class="empty">{pageSearch.q.trim() ? 'Nothing matches the search' : 'Nothing waiting'}</p>{/if}
 </div>
+{#if adding}<NewTaskDialog waiting onClose={() => (adding = false)} />{/if}
 {#if editing !== null}<WaitingDialog ids={[editing]} onClose={() => (editing = null)} />{/if}
 
 <style>
+	.top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 18px;
+	}
+	.add {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
 	h1 {
 		font-size: var(--fs-xl);
-		margin: 0 0 18px;
+		margin: 0;
 		letter-spacing: -0.01em;
 	}
 	section {
@@ -82,57 +103,31 @@
 		color: var(--text-faint);
 		font-weight: 400;
 	}
-	.row {
+	.wait {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 12px;
-		padding: 9px 4px;
-		border-bottom: 1px solid var(--border);
-	}
-	.circle {
-		flex: none;
-		width: 18px;
-		height: 18px;
-		border-radius: 50%;
-		border: 1.5px solid var(--border-strong);
-	}
-	.circle:hover {
-		border-color: var(--accent);
-	}
-	.text {
-		flex: 1;
+		gap: 4px 8px;
 		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		font-size: var(--fs-sm);
 	}
-	.title {
-		color: var(--text);
-		text-decoration: none;
-		overflow-wrap: anywhere;
-	}
-	.title:hover {
-		text-decoration: underline;
+	.faint {
+		color: var(--text-faint);
 	}
 	.who {
-		text-align: left;
-		font-size: var(--fs-sm);
-		color: var(--text-dim);
+		min-width: 0;
 		overflow-wrap: anywhere;
-	}
-	.proj {
-		flex: none;
-		max-width: 180px;
 		font-size: var(--fs-sm);
-		color: var(--text-faint);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		color: var(--text);
+		text-align: left;
+	}
+	.who:hover {
+		color: var(--text);
 	}
 	.on {
 		flex: none;
 		font-size: var(--fs-sm);
-		padding: 3px 10px;
+		padding: 1px 9px;
 		border-radius: 999px;
 		border: 1px solid var(--border);
 		color: var(--text-dim);
@@ -144,10 +139,5 @@
 	}
 	.empty {
 		color: var(--text-faint);
-	}
-	@media (max-width: 760px) {
-		.proj {
-			display: none;
-		}
 	}
 </style>

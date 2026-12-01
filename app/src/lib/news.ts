@@ -12,11 +12,13 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-12-01',
+		id: '2026-12-01b',
 		date: '1 Dec 2026',
-		title: 'Due today: labelled at once',
+		title: 'Waiting for from the start; edit everywhere',
 		items: [
-			'A task given a due date of today gets today and last-day straight away (overdue if the date has passed), no longer a minute later.'
+			'A task given a due date of today gets today and last-day straight away (overdue if the date has passed), no longer a minute later.',
+			'The hourglass in the New task window: a task waiting for someone or something from the start. New on the Waiting for page opens it with the hourglass on.',
+			'Change tasks right where they are: the Waiting for page and the Planner’s List now use the usual rows (title, dates, project, labels); in the Library every cell changes in place; on the Shopping page, the names.'
 		]
 	},
 	{
@@ -36,7 +38,7 @@ export const NEWS: NewsEntry[] = [
 			'Completed, in the menu (g d): every completed task, the latest first; untick one ticked by mistake.',
 			'Column names (Task, Project, Start, Due, Links) above the tasks, in project sections too, staying at the top as you scroll.',
 			'Labels: Shift+Enter in the label box adds the closest match and stays open for the next; the menu groups labels colour by colour; 🔥Energy and 🔥🔥🔥Energy are no longer seen as duplicates.',
-			'List, in the Planner (or g c), replaces Upcoming: a strip of the next 7 days, then Overdue and To schedule (the week’s list with no day yet), then every day for two months at least, up to your last planned task. Plan a task for a day with the calendar button on its row, or drag it onto a day; + next to a day adds a task for that day. Each device remembers Day, Week or List.',
+			'List, in the Planner (or g c), replaces Upcoming: a strip of the next 7 days, then Overdue and To schedule (the week’s list with no day yet), then every day for two months at least, up to your last planned task. Plan a task for a day with its Start date (the rows are the usual ones, editable in place), or drag it onto a day; + next to a day adds a task for that day. Each device remembers Day, Week or List.',
 			'One box at the top: type and the page you are on keeps only the matching tasks (title, notes, labels, project); below it, matches from everywhere, Enter opens one. × or Esc clears it, and so does going to another page. Ctrl/⌘+K or / puts the cursor in it. On the phone it turns colour while the page is filtered, with × beside it.',
 			'Home page: Filter, next to the blocks, for labels (Enter turns one into a chip, a tap makes it “not”), a due date or a project; Clear removes them. They combine with the words of the top box.',
 			'Narrow screens: on the phone the Planner’s Day / Week / List switch sits beside its title, no longer cut off. On a tablet or a narrow window, tasks are laid out as on the phone (title on its own line, labels and project beneath) instead of squeezing the title.',

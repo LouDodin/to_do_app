@@ -680,7 +680,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
-		padding: 0 4px;
+		padding: 0 8px;
 	}
 	.planner {
 		display: flex;

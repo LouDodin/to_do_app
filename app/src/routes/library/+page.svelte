@@ -8,8 +8,8 @@
 	import { pageSearch } from '$lib/stores/pageSearch.svelte';
 	import { matchText } from '$lib/utils/selfFilter';
 	import { isLibrary, addLibraryItem, setLibraryInfo } from '$lib/actions/library';
-	import { completeTask } from '$lib/actions/tasks';
-	import { taskMeta, LIBRARY_STATUSES, type LibraryInfo } from '$lib/utils/taskMeta';
+	import { completeTask, updateTask } from '$lib/actions/tasks';
+	import { taskMeta, LIBRARY_STATUSES, LIBRARY_TYPES, type LibraryInfo } from '$lib/utils/taskMeta';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import type { VikunjaTask } from '$lib/types';
 
@@ -39,6 +39,14 @@
 	function setStatus(id: number, s: string) {
 		void setLibraryInfo(id, { status: s });
 	}
+	// Every cell changes right here (1 Dec 2026, Lou): the title, type, author, topic, who
+	// suggested it; › opens the item.
+	function rename(t: VikunjaTask, v: string) {
+		const x = v.trim();
+		if (x && x !== t.title) void updateTask(t.id, { title: x });
+	}
+	const field = (id: number, k: keyof LibraryInfo) => (e: Event) => void setLibraryInfo(id, { [k]: (e.target as HTMLInputElement).value.trim() });
+	const blurOnEnter = (e: KeyboardEvent) => e.key === 'Enter' && (e.target as HTMLInputElement).blur();
 </script>
 
 <svelte:head>
@@ -66,14 +74,19 @@
 		</div>
 		{#each shownItems as { t, m } (t.id)}
 			<div class="tr" role="row" class:done={t.done || m.status === 'Done'}>
-				<span class="type" role="cell">{m.type ?? (m.checked ? '?' : '…')}</span>
+				<span class="type" role="cell">
+					<select class="cell" value={m.type ?? ''} aria-label="Type of {t.title}" onchange={field(t.id, 'type')}>
+						<option value="">{m.checked ? '?' : '…'}</option>
+						{#each LIBRARY_TYPES as x (x)}<option>{x}</option>{/each}
+					</select>
+				</span>
 				<span class="ttl" role="cell">
-					<a href="/task/{t.id}">{t.title}</a>{#if m.title && m.title.toLowerCase() !== t.title.toLowerCase()} <span class="faint">({m.title})</span>{/if}{#if m.year} <span class="faint">{m.year}</span>{/if}{#if m.link} <a class="ext" href={m.link} target="_blank" rel="noopener noreferrer" aria-label="Catalogue page">↗</a>{/if}
+					<input class="cell name" value={t.title} aria-label="Title" onchange={(e) => rename(t, (e.target as HTMLInputElement).value)} onkeydown={blurOnEnter} /><a class="ext" href="/task/{t.id}" aria-label="Open {t.title}" title="Open">›</a>{#if m.title && m.title.toLowerCase() !== t.title.toLowerCase()} <span class="faint">({m.title})</span>{/if}{#if m.year} <span class="faint">{m.year}</span>{/if}{#if m.link} <a class="ext" href={m.link} target="_blank" rel="noopener noreferrer" aria-label="Catalogue page">↗</a>{/if}
 					{#if m.works}<span class="works">Main works: {m.works}</span>{/if}
 				</span>
-				<span role="cell" data-l="Author">{m.author ?? ''}</span>
-				<span role="cell" data-l="Topic">{m.topic ?? ''}</span>
-				<span role="cell" data-l="From">{m.source ?? ''}</span>
+				<span role="cell" data-l="Author"><input class="cell" value={m.author ?? ''} aria-label="Author of {t.title}" onchange={field(t.id, 'author')} onkeydown={blurOnEnter} /></span>
+				<span role="cell" data-l="Topic"><input class="cell" value={m.topic ?? ''} aria-label="Topic of {t.title}" onchange={field(t.id, 'topic')} onkeydown={blurOnEnter} /></span>
+				<span role="cell" data-l="From"><input class="cell" value={m.source ?? ''} aria-label="Suggested by, for {t.title}" onchange={field(t.id, 'source')} onkeydown={blurOnEnter} /></span>
 				<span role="cell" class="st">
 					<select value={m.status ?? ''} aria-label="Status of {t.title}" onchange={(e) => setStatus(t.id, (e.target as HTMLSelectElement).value)}>
 						<option value="">—</option>
@@ -243,12 +256,39 @@
 			grid-column: 1 / -1;
 			color: var(--text-dim);
 		}
-		[data-l]:empty {
-			display: none;
-		}
 		[data-l]::before {
 			content: attr(data-l) ': ';
 			color: var(--text-faint);
 		}
+	}
+	/* Cells that look like text until pointed at or edited. */
+	.cell {
+		font: inherit;
+		color: inherit;
+		width: 100%;
+		min-width: 0;
+		background: transparent;
+		border: 1px solid transparent;
+		border-radius: 6px;
+		padding: 2px 5px;
+		margin-left: -6px;
+	}
+	select.cell {
+		flex: none;
+		-webkit-appearance: none;
+		appearance: none;
+		cursor: pointer;
+	}
+	.cell:hover {
+		border-color: var(--border);
+	}
+	.cell:focus {
+		border-color: var(--accent);
+		outline: none;
+		background: var(--bg);
+	}
+	.cell.name {
+		flex: 1 1 140px;
+		font-size: var(--fs-md, 15px);
 	}
 </style>

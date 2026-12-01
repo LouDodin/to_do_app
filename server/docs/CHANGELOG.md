@@ -353,6 +353,18 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 1 Dec 2026 (later): Waiting for from the start, editing on every page
+
+App only.
+
+| Asked | Done |
+|---|---|
+| "Create a task with Waiting for directly" | The **hourglass** in the New task window: who or what, a follow-up day (in 2 days, in a week, any date); the task is created waiting (`setWaiting`). |
+| "Add a task from the Waiting for page, waiting by default" | **New** on the Waiting for page: the New task window with the hourglass on. Tasks still in the Inbox now show on that page too. |
+| "Change the tasks' properties right from the page, on every page showing tasks" | The Waiting for page and the Planner's List now use the standard task rows (`TaskList`): title, start and due dates, project, labels, the row menu and the keyboard, as everywhere else. Library: every cell is editable in place (title, type, author, topic, who suggested it). Shopping: the names. The Planner's grid keeps its block menu (Open the task); the Bin stays read-only. |
+
+Tests: `e2e/dec01b.mjs`, `nov30e.mjs` (Library cells), `nov13.mjs` / `nov30b.mjs` (List rows).
+
 ## 1 Dec 2026: due today, labelled at once
 
 Lou: "Faire retour de mission", due today, showed no `today` / `last-day` label. The PC adds them on its pass, every minute (the log shows them added at 16:19:01, seconds after the screenshot), so a new task could show without them for up to a minute. The app now adds them itself as soon as a due date of today or earlier is given (creation or change): `today`, plus `last-day` (today) or `overdue` (before). The PC still keeps them right and removes them when the date moves later. Test: `e2e/dec01.mjs`.
