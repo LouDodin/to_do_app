@@ -37,6 +37,7 @@ await p.locator('.toplan details', { has: p.locator('.item', { hasText: `gym ses
 check('beside the grid: the List, To consider and every other task', (await p.locator('.toplan h2', { hasText: 'To consider' }).count()) === 1 && (await item.isVisible()));
 await item.dragTo(col(1), { targetPosition: { x: 30, y: (10 - FIRST) * HOUR + 2 } }); await p.waitForTimeout(2000);
 let t = await req('GET', `/api/v1/tasks/${X.id}`);
+if (process.env.DBG_X) console.log('DBG', await p.evaluate((st) => [...document.querySelectorAll('.toplan .item')].filter((e) => e.textContent.includes('gym session ' + st)).map((e) => [e.closest('details')?.open, e.closest('details')?.querySelector('summary')?.textContent, e.getBoundingClientRect().height]), st));
 check('dropped on Tuesday 10:00: planned there', new Date(t.start_date).getTime() === dayN(1, 10).getTime(), t.start_date);
 await item.first().dragTo(col(3), { targetPosition: { x: 30, y: (12 - FIRST) * HOUR + 2 } }); await p.waitForTimeout(2500);
 let d = await pl();
@@ -71,7 +72,7 @@ await p.getByRole('button', { name: 'This week only' }).click(); await p.waitFor
 d = await pl();
 const mv = d.rules?.[X.id]?.moved?.[ymd(dayN(2))];
 check('This week only: Wednesday 13:00 this week, 12:00 the others', mv && new Date(mv.s).getTime() === dayN(2, 13).getTime() && d.rules[X.id].start === '12:00', JSON.stringify(d.rules?.[X.id]));
-await p.getByRole('button', { name: 'Next' }).click(); await p.waitForTimeout(800);
+await p.getByRole('button', { name: 'Next', exact: true }).click(); await p.waitForTimeout(800);
 const wedNext = await col(2).locator('.block.task', { hasText: `gym session ${st}` }).innerText().catch(() => '');
 check('…next week Wednesday is at 12:00', wedNext.includes('12:00'), wedNext);
 // Thursday 30 min later, every week (from next week's block)
@@ -88,7 +89,7 @@ await p.getByRole('button', { name: 'This one only' }).click(); await p.waitForT
 d = await pl();
 const nextWed = new Date(dayN(2)); nextWed.setDate(nextWed.getDate() + 7);
 check('Take off one repeat: only that week', d.rules?.[X.id]?.skip?.[ymd(nextWed)] === true && (await col(2).locator('.block.task', { hasText: `gym session ${st}` }).count()) === 0 && (await col(3).locator('.block.task', { hasText: `gym session ${st}` }).count()) === 1, JSON.stringify(d.rules?.[X.id]));
-await p.getByRole('button', { name: 'Previous' }).click(); await p.waitForTimeout(600);
+await p.getByRole('button', { name: 'Previous', exact: true }).click(); await p.waitForTimeout(600);
 // Mon–Fri and full screen
 await p.getByRole('button', { name: 'Mon–Fri' }).click(); await p.waitForTimeout(400);
 check('Mon–Fri: five days', (await p.locator('.col').count()) === 5);

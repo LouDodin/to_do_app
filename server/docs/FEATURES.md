@@ -226,3 +226,4 @@ Every device switches to a new version by itself: the app checks the PC's versio
 - **Project picker**: sections too, keyboard (↑ ↓ Enter → ←).
 - **Windows fit every screen** (2 Dec): checked at 4 widths by `e2e/dialogs.mjs`.
 - **The same on every page** (2 Dec): one title line, empty line, group heading; click on empty space unselects; the app's own confirmation window (only for what cannot be undone); the Bin laid out like Completed; project lists as a tree without saved filters.
+- **Planner and Tomorrow by project** (3 Dec): By date / By project; Planner panel: tick, one label, quieter labels and projects; All/Pro/Perso keeps the page. **Weekly tasks** step in the Weekly review.

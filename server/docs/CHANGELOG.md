@@ -353,6 +353,22 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 3 Dec 2026: a calmer Planner, group by project, weekly tasks
+
+App only. Lou (in French): tick a task in the Planner; fewer colours (labels, projects with emoji) and a label filter, keeping the due-date groups; Pro/Perso took her out of the Planner; tasks by project as an alternative to by due date (Planner, Tomorrow); weekly recurring tasks in the Weekly review.
+
+| Asked | Done |
+|---|---|
+| Tick in the Planner | A circle on each task of the panel completes it, with Undo (the List's rows and the grid's block menu already could). The block's own tick still marks that slot done for its day, as before. |
+| Quieter, a label filter | Panel (wide) and List: project and labels small, grey (`grayscale`), emoji too. "Every label" list above the panel keeps one label's tasks; remembered (`planner_label`). |
+| Pro / Perso | `AREA_PAGES` (home, Planner, Tomorrow, Waiting for, Completed): switching stays on these pages; any other goes home as before. The Planner's grid and List and Tomorrow now follow the view too (`inArea`). |
+| By project | `utils/projectGroups.ts` (tested) and `GroupBySwitch`: the Planner panel and Tomorrow's To consider, By date or By project (menu order, the Inbox first, the soonest due first inside, no date headings); remembered per place. In the panel, a project opens by itself when it holds something late, for today or due within two days. |
+| Weekly tasks | Weekly review step 2 "Weekly tasks" (`WeeklyRoutines.svelte`): the open tasks repeating every 7 days, with "Every <day>", and a line to add one (name, day, project): start that day, due 18:00, repeat weekly, validated. Later steps renumbered. |
+
+Also: in the panel, a group opened or folded by hand stays so when the tasks change (it folded back after a drop in the grid); each panel task is named by its title for screen readers.
+
+Tests: `e2e/dec03.mjs` (16 checks); `nov30c` (exact button names).
+
 ## 2 Dec 2026 (evening): the same on every page; the project list as a tree
 
 App, and the app's sync (deleted filters). Lou: "I cannot unselect the greyed task by clicking on an empty space", "Bin should be presented the same way as the Completed page… if pages show similar things, they should be coded the same and appear the same. Check all the basic user clicks", then "show the arborescence of projects… Filters I have suppressed appear in this list".

@@ -3,6 +3,8 @@
 	// Weekly review. Redone 13 Nov 2026 (Lou: as few sections as possible, only what is ahead, no
 	// figures; on Sundays it replaces Tomorrow's priorities, so Tomorrow's choices are here too):
 	//   1. Clean up: the computer (Desktop, Downloads, Emails) and the Inbox.
+	//   (3 Dec 2026) Weekly tasks: the tasks repeating every week, and a line to add one
+	//   (components/WeeklyRoutines.svelte). The steps after it are numbered one more.
 	//   2. Review: projects without a next action, pending projects and tasks, waiting for,
 	//      untouched for 60 days.
 	//   3. Plan the coming week: the week's list (label "week"), then, in groups: planned this week
@@ -22,6 +24,7 @@
 	import { ensureLabel } from '../../lib/actions/labels';
 	import TaskList from '../../lib/components/TaskList.svelte';
 	import ReviewStep from '../../lib/components/ReviewStep.svelte';
+	import WeeklyRoutines from '../../lib/components/WeeklyRoutines.svelte';
 	import type { VikunjaProject, VikunjaTask } from '../../lib/types';
 	import { ROUTINE_ITEMS } from '../../lib/utils/weeklyRoutine';
 	import { routine, loadRoutine, toggleRoutine } from '../../lib/stores/weeklyRoutine.svelte';
@@ -182,7 +185,11 @@
 		</ul>
 	</ReviewStep>
 
-	<ReviewStep n={2} id="review" ticked={stepDone('review') || reviewEmpty} onTick={() => toggleRoutine('step-review')} title="Projects and tasks on hold">
+	<ReviewStep n={2} id="routines" ticked={stepDone('routines')} onTick={() => toggleRoutine('step-routines')} title="Weekly tasks">
+		<WeeklyRoutines />
+	</ReviewStep>
+
+	<ReviewStep n={3} id="review" ticked={stepDone('review') || reviewEmpty} onTick={() => toggleRoutine('step-review')} title="Projects and tasks on hold">
 		{#if stale.length}
 			{@render fold('Projects without a next action')}
 			{#if !folded.includes('Projects without a next action')}
@@ -241,7 +248,7 @@
 		{#if reviewEmpty}<p class="empty-note">Nothing on hold</p>{/if}
 	</ReviewStep>
 
-	<ReviewStep n={3} id="plan" title="Plan the coming week" open>
+	<ReviewStep n={4} id="plan" title="Plan the coming week" open>
 		<div class="group">Your list for the week</div>
 		<TaskList tasks={weekList} emptyLabel={missed.length ? 'Nothing else yet' : 'Nothing chosen yet'} simple projectWidth="150px" lead={weekStar} />
 		{#each groups as [name, list] (name)}
@@ -254,7 +261,7 @@
 
 	{#if shown('page:planner')}
 		<!-- 30 Nov 2026 (Lou): then place the week's big tasks around the meetings, in the Planner. -->
-		<ReviewStep n={4} id="place" ticked={stepDone('place')} onTick={() => toggleRoutine('step-place')} title="Place the big ones in the Planner">
+		<ReviewStep n={5} id="place" ticked={stepDone('place')} onTick={() => toggleRoutine('step-place')} title="Place the big ones in the Planner">
 			<div class="place-row">
 				<span class="rhint">{weekList.length ? `${weekList.length} on the week’s list` : 'The week’s list is empty'}</span>
 				<a class="open-planner" href="/planner">Open the Planner ›</a>

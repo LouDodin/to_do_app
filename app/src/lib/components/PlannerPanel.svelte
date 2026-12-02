@@ -14,8 +14,15 @@
 	import { shown } from '../stores/features.svelte';
 	import { matchText } from '../utils/selfFilter';
 	import { pageSearch } from '../stores/pageSearch.svelte';
-	import { areaFilter } from '../stores/areaFilter.svelte';
-	import type { VikunjaTask, VikunjaProject } from '../types';
+	import { inArea } from '../stores/areaFilter.svelte';
+	import type { VikunjaTask, VikunjaProject, VikunjaLabel } from '../types';
+	import { completeTask } from '../actions/tasks';
+	import { undo } from '../stores/history.svelte';
+	import { toastStore } from '../stores/toast.svelte';
+	import { sortLabels } from '../utils/labelSort';
+	import { groupByProject } from '../utils/projectGroups';
+	import { hasDate } from '../utils/dates';
+	import GroupBySwitch from './GroupBySwitch.svelte';
 
 	let { placing = $bindable(null), inGrid, wide = false }: { placing: number | null; inGrid: Set<number>; wide?: boolean } = $props();
 
@@ -24,9 +31,29 @@
 	const filters = liveState(() => db.filters.toArray(), []);
 	const byId = $derived(new Map(projects.value.map((p) => [p.id, p])));
 	const now = new Date();
-	const shownTasks = $derived(
-		tasks.value.filter((t) => !t.done && inView(t, byId, areaFilter.area) && matchText(t, pageSearch.q, byId.get(t.project_id)?.title ?? ''))
-	);
+	// 3 Dec 2026 (Lou): a label to show only its tasks, remembered on each device.
+	let labelOnly = $state<string>((() => {
+		try {
+			return localStorage.getItem('planner_label') ?? '';
+		} catch {
+			return '';
+		}
+	})());
+	$effect(() => {
+		try {
+			localStorage.setItem('planner_label', labelOnly);
+		} catch {
+			/* not remembered */
+		}
+	});
+	let group = $state<'due' | 'project'>('due');
+	const open = $derived(tasks.value.filter((t) => !t.done && inArea(t, byId) && matchText(t, pageSearch.q, byId.get(t.project_id)?.title ?? '')));
+	const labelChoices = $derived.by(() => {
+		const m = new Map<number, VikunjaLabel>();
+		for (const t of open) for (const l of visibleLabels(t.labels)) m.set(l.id, l);
+		return sortLabels([...m.values()]);
+	});
+	const shownTasks = $derived(labelOnly ? open.filter((t) => (t.labels ?? []).some((l) => String(l.id) === labelOnly)) : open);
 	const u = $derived(upcoming(shownTasks, projects.value, now, 14));
 	const dayName = (d: Date, i: number) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }));
 	const has = (t: VikunjaTask, l: string) => (t.labels ?? []).some((x) => x.title.trim().toLowerCase() === l);
@@ -73,26 +100,73 @@
 		return [...groups.entries()].sort(([a], [b]) => (a === 'Inbox' ? -1 : b === 'Inbox' ? 1 : a.localeCompare(b)));
 	});
 	const searching = $derived(!!pageSearch.q.trim());
+	// By project (3 Dec 2026): every task of the panel, one group per project; a group opens by
+	// itself when it holds something late, for today or due within two days.
+	const urgent = $derived.by(() => {
+		const soon = Date.now() + 2 * 86_400_000;
+		return new Set([...u.overdue, ...todayItems, ...shownTasks.filter((t) => hasDate(t.due_date) && Date.parse(t.due_date!) < soon)].map((t) => t.id));
+	});
+	const projectGroups = $derived(group === 'project' ? groupByProject([...u.overdue, ...todayItems, ...u.toPlan, ...later.flatMap((d) => d.items), ...ongoing, ...consider.flatMap((g) => g.tasks), ...others.flatMap(([, l]) => l)], projects.value) : []);
+	// A group opened or folded by hand stays so while the tasks change (3 Dec 2026: a task moved
+	// in the grid re-drew the panel and folded the group back).
+	let byHand = $state<Record<string, boolean>>({});
+	const keep = (k: string, auto: boolean) => byHand[k] ?? auto;
+	function byClick(k: string, e: MouseEvent) {
+		e.preventDefault(); // the page decides, so a re-draw cannot undo it
+		byHand[k] = !((e.currentTarget as HTMLElement).parentElement as HTMLDetailsElement).open;
+	}
+	function done(t: VikunjaTask) {
+		void completeTask(t.id, true);
+		toastStore.success(`"${t.title}" done`, { label: 'Undo', onClick: () => void undo() });
+	}
 </script>
 
 {#snippet item(t: VikunjaTask)}
-	<button
+	<!-- svelte-ignore a11y_no_static_element_interactions (keyboard: the tick and the planner's own keys) -->
+	<div
 		class="item"
 		class:placing={placing === t.id}
 		draggable="true"
+		role="button"
+		tabindex="0"
+		aria-label={t.title}
 		ondragstart={(e) => {
 			e.dataTransfer?.setData('application/x-task-id', String(t.id));
 			if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copyMove';
 		}}
-		onclick={() => (placing = placing === t.id ? null : t.id)}
+		onclick={(e) => !(e.target as HTMLElement).closest('.tick') && (placing = placing === t.id ? null : t.id)}
+		onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && !(e.target as HTMLElement).closest('.tick') && (e.preventDefault(), (placing = placing === t.id ? null : t.id))}
 		title={inGrid.has(t.id) ? `${t.title}: already in the planner, drop it again for one more slot` : t.title}
-		><span class="tl">{#if inGrid.has(t.id)}<span class="in" aria-label="in the planner"></span>{/if}{t.title}</span>{#if wide}{@const ls = visibleLabels(t.labels)}{#if path(t.project_id) || ls.length}<span class="meta"
-					>{#if path(t.project_id)}<span class="proj">{path(t.project_id)}</span>{/if}{#each ls as l (l.id)}<span class="lab" style:--c="#{l.hex_color}">{l.title}</span>{/each}</span
-				>{/if}{/if}</button
 	>
+		<!-- 3 Dec 2026 (Lou): tick a task as done from the Planner too. -->
+		<button class="tick" aria-label="Complete {t.title}" title="Done" onclick={() => done(t)}></button>
+		<span class="body"
+			><span class="tl">{#if inGrid.has(t.id)}<span class="in" aria-label="in the planner"></span>{/if}{t.title}</span>{#if wide}{@const ls = visibleLabels(t.labels)}{#if (group === 'due' && path(t.project_id)) || ls.length}<span class="meta"
+						>{#if group === 'due' && path(t.project_id)}<span class="proj">{path(t.project_id)}</span>{/if}{#each ls as l (l.id)}<span class="lab">{l.title}</span>{/each}</span
+					>{/if}{/if}</span
+		>
+	</div>
 {/snippet}
 
 <div class="panel" aria-label="Tasks to plan">
+	<div class="tools">
+		<GroupBySwitch key="planner" bind:value={group} />
+		{#if labelChoices.length || labelOnly}
+			<select class="lsel" aria-label="Only the tasks with a label" bind:value={labelOnly} class:set={!!labelOnly}>
+				<option value="">Every label</option>
+				{#each labelChoices as l (l.id)}<option value={String(l.id)}>{l.title}</option>{/each}
+			</select>
+		{/if}
+	</div>
+	{#if group === 'project'}
+		{#each projectGroups as g (g.key)}
+			<details open={keep('p:' + g.key, searching || !!labelOnly || g.tasks.some((t) => urgent.has(t.id)))}>
+				<summary onclick={(e) => byClick('p:' + g.key, e)}>{g.name} <span class="n">{g.tasks.length}</span></summary>
+				{#each g.tasks as t (t.id)}{@render item(t)}{/each}
+			</details>
+		{/each}
+		{#if !projectGroups.length}<p class="empty">{searching || labelOnly ? 'Nothing matches' : 'No open task'}</p>{/if}
+	{:else}
 	{#if u.overdue.length}<h2 class="late">Overdue</h2>{#each u.overdue as t (t.id)}{@render item(t)}{/each}{/if}
 	{#if todayItems.length}<h2>Today</h2>{#each todayItems as t (t.id)}{@render item(t)}{/each}{/if}
 	{#if u.toPlan.length}<h2>To schedule</h2>{#each u.toPlan as t (t.id)}{@render item(t)}{/each}{/if}
@@ -104,8 +178,8 @@
 	{#if consider.length}
 		<h2 class="others">To consider</h2>
 		{#each consider as g (g.name)}
-			<details open={searching || !['Due later', 'Recently added'].includes(g.name)}>
-				<summary>{g.name} <span class="n">{g.tasks.length}</span></summary>
+			<details open={keep('c:' + g.name, searching || !!labelOnly || !['Due later', 'Recently added'].includes(g.name))}>
+				<summary onclick={(e) => byClick('c:' + g.name, e)}>{g.name} <span class="n">{g.tasks.length}</span></summary>
 				{#each g.tasks as t (t.id)}{@render item(t)}{/each}
 			</details>
 		{/each}
@@ -113,13 +187,14 @@
 	{#if others.length}
 		<h2 class="others">Not planned</h2>
 		{#each others as [name, list] (name)}
-			<details open={searching || name === 'Inbox'}>
-				<summary>{name} <span class="n">{list.length}</span></summary>
+			<details open={keep('o:' + name, searching || !!labelOnly || name === 'Inbox')}>
+				<summary onclick={(e) => byClick('o:' + name, e)}>{name} <span class="n">{list.length}</span></summary>
 				{#each list as t (t.id)}{@render item(t)}{/each}
 			</details>
 		{/each}
 	{/if}
-	{#if !u.overdue.length && !u.toPlan.length && !days.length && !others.length}<p class="empty">{searching ? 'Nothing matches the search' : 'No open task'}</p>{/if}
+	{#if !u.overdue.length && !u.toPlan.length && !days.length && !others.length && !consider.length && !ongoing.length}<p class="empty">{searching || labelOnly ? 'Nothing matches' : 'No open task'}</p>{/if}
+	{/if}
 </div>
 
 <style>
@@ -161,11 +236,35 @@
 		color: var(--text-faint);
 		font-size: var(--fs-xs);
 	}
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+		margin: 0 0 10px;
+	}
+	.lsel {
+		height: 28px;
+		max-width: 100%;
+		min-width: 0;
+		flex: 1 1 110px;
+		font-size: var(--fs-xs);
+		color: var(--text-dim);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--bg);
+		padding: 0 6px;
+	}
+	.lsel.set {
+		color: var(--text);
+		border-color: var(--accent);
+	}
 	.item {
 		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		align-items: flex-start;
+		gap: 8px;
 		width: 100%;
+		box-sizing: border-box;
 		text-align: left;
 		padding: 5px 8px;
 		margin-bottom: 4px;
@@ -175,8 +274,27 @@
 		font-size: var(--fs-sm);
 		cursor: grab;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	}
+	.body {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		flex: 1;
+	}
+	.tick {
+		width: 15px;
+		height: 15px;
+		margin-top: 1px;
+		flex-shrink: 0;
+		border-radius: 50%;
+		border: 1.5px solid var(--border-strong);
+		background: var(--bg);
+		cursor: pointer;
+	}
+	.tick:hover {
+		border-color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 15%, transparent);
 	}
 	.tl,
 	.meta {
@@ -184,26 +302,22 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	/* Pulled wider: the project, then the labels, as small coloured words. */
+	/* Pulled wider: the project, then the labels, small and grey (3 Dec 2026, Lou: "less visible,
+	   smaller and greyed, so we have the information without it taking all our attention"); emoji
+	   lose their colours too. */
 	.meta {
 		display: flex;
-		gap: 4px 8px;
+		gap: 2px 8px;
 		flex-wrap: wrap;
 		white-space: normal;
-		font-size: var(--fs-xs);
-		color: var(--text-dim);
-	}
-	.lab {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
+		font-size: var(--fs-2xs, 11px);
+		color: var(--text-faint);
+		filter: grayscale(1);
+		opacity: 0.85;
 	}
 	.lab::before {
-		content: '';
-		width: 7px;
-		height: 7px;
-		border-radius: 50%;
-		background: var(--c);
+		content: '#';
+		margin-right: 1px;
 	}
 	.item:hover {
 		border-color: var(--border-strong);

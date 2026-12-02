@@ -18,6 +18,7 @@
 	import UpcomingList from '$lib/components/UpcomingList.svelte';
 	import PlannerPanel from '$lib/components/PlannerPanel.svelte';
 	import Modal from '$lib/components/Modal.svelte';
+	import { inArea } from '$lib/stores/areaFilter.svelte';
 	import { liveState } from '$lib/db/live.svelte';
 	import { db } from '$lib/db/schema';
 	import { updateTask, addTaskLabel, completeTask } from '$lib/actions/tasks';
@@ -183,7 +184,13 @@
 			: `${days[0].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${days[days.length - 1].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
 	);
 
-	const tasks = liveState(() => db.tasks.toArray(), [] as VikunjaTask[]);
+	const allTasks = liveState(() => db.tasks.toArray(), [] as VikunjaTask[]);
+	const allProjects = liveState(() => db.projects.toArray(), []);
+	// All / Pro / Perso, top left, applies to the grid too (3 Dec 2026); meetings always show.
+	const tasks = $derived.by(() => {
+		const byId = new Map(allProjects.value.map((p) => [p.id, p]));
+		return { value: allTasks.value.filter((t) => inArea(t, byId)) };
+	});
 	const has = (t: VikunjaTask, l: string) => (t.labels ?? []).some((x) => x.title.trim().toLowerCase() === l);
 	const occs = $derived(occurrences(tasks.value, planner.data, rangeStart, rangeEnd));
 	const inGrid = $derived(new Set(tasks.value.filter((t) => hasSlot(t, planner.data)).map((t) => t.id)));

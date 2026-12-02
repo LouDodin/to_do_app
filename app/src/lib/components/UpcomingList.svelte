@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { pageSearch } from '../stores/pageSearch.svelte';
 	import { matchText } from '../utils/selfFilter';
+	import { inArea } from '../stores/areaFilter.svelte';
 	// The Planner's List view (30 Nov 2026: Upcoming merged into the Planner, Lou), ex-Upcoming page
 	// (13 Nov 2026, idea from Things; redone the same day, "modern and plain").
 	// At the top, a strip of the next 7 days (a dot under a day with something; a click jumps to
@@ -34,7 +35,11 @@
 		return () => clearTimeout(t);
 	});
 	// The top search box's words filter the agenda too (30 Nov 2026).
-	const searched = $derived(pageSearch.q.trim() ? tasks.value.filter((t) => matchText(t, pageSearch.q, pageSearch.projects.get(t.project_id) ?? '')) : tasks.value);
+	// And All / Pro / Perso (3 Dec 2026).
+	const searched = $derived.by(() => {
+		const byId = new Map(projects.value.map((p) => [p.id, p]));
+		return tasks.value.filter((t) => inArea(t, byId) && (!pageSearch.q.trim() || matchText(t, pageSearch.q, pageSearch.projects.get(t.project_id) ?? '')));
+	});
 	const u = $derived(upcoming(searched, projects.value, now));
 
 	type Item = { t: VikunjaTask; due: boolean; day: Date };
@@ -140,6 +145,19 @@
 {/if}
 
 <style>
+	/* Labels and projects quieter in the Planner (3 Dec 2026, Lou: "a lot of colours because of the
+	   labels and the projects with emoji"): grey, a little lighter; still there, still clickable. */
+	.rows :global(.row .chip),
+	.rows :global(.row .col-project) {
+		filter: grayscale(1);
+		opacity: 0.7;
+	}
+	.rows :global(.row:hover .chip),
+	.rows :global(.row.selected .chip),
+	.rows :global(.row:hover .col-project),
+	.rows :global(.row.selected .col-project) {
+		opacity: 0.9;
+	}
 	.up {
 		max-width: 1040px;
 		margin: 0 auto;

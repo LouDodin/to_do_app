@@ -11,11 +11,14 @@
 	//      tomorrow, the week's list, next actions, due soon, due later, recently added
 	//      (utils/reviews.ts), each with ☆.
 	import { liveState } from '../../lib/db/live.svelte';
+	import { inArea } from '../../lib/stores/areaFilter.svelte';
 	import { getLabelIdByTitle, isSingleTasksProject } from '../../lib/db/queries';
 	import { addTaskLabel, removeTaskLabel } from '../../lib/actions/tasks';
 	import { db } from '../../lib/db/schema';
 	import { tomorrowReview, weeklyReview, candidates as findCandidates, excludedProjectIds, plannedNotDone, ongoingTasks } from '../../lib/utils/reviews';
 	import TaskList from '../../lib/components/TaskList.svelte';
+	import GroupBySwitch from '../../lib/components/GroupBySwitch.svelte';
+	import { groupByProject } from '../../lib/utils/projectGroups';
 	import ReviewStep from '../../lib/components/ReviewStep.svelte';
 	import type { VikunjaTask } from '../../lib/types';
 	import { dayPlans, refreshDayPlan, noteChosenForTomorrow } from '../../lib/stores/dayPlan.svelte';
@@ -32,15 +35,20 @@
 	const filters = liveState(() => db.filters.toArray(), []);
 	const todayLabelId = liveState(() => getLabelIdByTitle('today'), undefined);
 
-	const r = $derived(tomorrowReview(tasks.value, projects.value));
+	// All / Pro / Perso applies here too (3 Dec 2026); the Inbox line counts every task.
+	const areaTasks = $derived.by(() => {
+		const byId = new Map(projects.value.map((p) => [p.id, p]));
+		return tasks.value.filter((t) => inArea(t, byId));
+	});
+	const r = $derived(tomorrowReview(areaTasks, projects.value));
 	const inbox = $derived(weeklyReview(tasks.value, projects.value).inbox);
 	const inboxDone = $derived(inboxTicked('tomorrow', inbox.length === 0));
 	const hasToday = (t: VikunjaTask) => (t.labels ?? []).some((l) => l.title.toLowerCase() === 'today');
 
 	// On today's list at some point today (utils/dayPlan.ts), still to do.
 	// Ongoing first, and only there (20 Nov 2026, Lou #582).
-	const ongoingAll = $derived(featureShown('ongoing') ? ongoingTasks(tasks.value, projects.value) : []);
-	const leftover = $derived(plannedNotDone(tasks.value, projects.value, new Set(dayPlans.plans[dayKey(new Date())] ?? [])).filter((t) => !ongoingAll.includes(t)));
+	const ongoingAll = $derived(featureShown('ongoing') ? ongoingTasks(areaTasks, projects.value) : []);
+	const leftover = $derived(plannedNotDone(areaTasks, projects.value, new Set(dayPlans.plans[dayKey(new Date())] ?? [])).filter((t) => !ongoingAll.includes(t)));
 	const leftoverIds = $derived(new Set(leftover.map((t) => t.id)));
 	// 1. Chosen for tomorrow, apart from the tasks planned for today and not done.
 	const chosen = $derived(r.chosen.filter((t) => !leftoverIds.has(t.id)));
@@ -51,7 +59,7 @@
 		const ongoing = ongoingAll.filter((t) => !shown.has(t.id));
 		const dueSoon = r.dueSoon.filter((t) => !shown.has(t.id) && !ongoing.includes(t));
 		const skip = new Set([...shown, ...ongoing.map((t) => t.id), ...dueSoon.map((t) => t.id)]);
-		const rest = findCandidates(tasks.value, projects.value, {
+		const rest = findCandidates(areaTasks, projects.value, {
 			skip,
 			excluded: excludedProjectIds(filters.value.find((f) => f.title.toLowerCase() === 'tomorrow')?.filters?.filter),
 			singleProjects: new Set(projects.value.filter((p) => isSingleTasksProject(p)).map((p) => p.id))
@@ -64,7 +72,17 @@
 		];
 	});
 	let folded = $state<string[]>(['Due later', 'Recently added']);
-	const toggleGroup = (g: string) => (folded = folded.includes(g) ? folded.filter((x) => x !== g) : [...folded, g]);
+	// 3 Dec 2026 (Lou): the same tasks by project instead, the soonest due first in each, no date
+	// headings; all open (a click on a name folds it).
+	let groupBy = $state<'due' | 'project'>('due');
+	const shownGroups = $derived(
+		groupBy === 'project' ? groupByProject(groups.flatMap(([, l]) => l), projects.value).map((g) => [g.name, g.tasks] as [string, VikunjaTask[]]) : groups
+	);
+	let foldedProjects = $state<string[]>([]);
+	const toggleGroup = (g: string) => {
+		if (groupBy === 'project') foldedProjects = foldedProjects.includes(g) ? foldedProjects.filter((x) => x !== g) : [...foldedProjects, g];
+		else folded = folded.includes(g) ? folded.filter((x) => x !== g) : [...folded, g];
+	};
 
 	const tomorrowName = $derived.by(() => {
 		const d = new Date();
@@ -124,10 +142,13 @@
 	</ReviewStep>
 
 	<ReviewStep n={3} id="consider" title="To consider" open>
-		{#each groups as [name, list] (name)}
-			<button class="group" onclick={() => toggleGroup(name)} aria-expanded={!folded.includes(name)}><span class="gchev" class:open={!folded.includes(name)}>›</span> {name}</button>
-			{#if !folded.includes(name)}
-				<div data-group={name}><TaskList tasks={list} emptyLabel="" simple projectWidth="150px" lead={star} /></div>
+		<div class="gbar"><GroupBySwitch key="tomorrow" bind:value={groupBy} /></div>
+		{#each shownGroups as [name, list], gi (name)}
+			{@const isFolded = (groupBy === 'due' ? folded : foldedProjects).includes(name)}
+			<button class="group" onclick={() => toggleGroup(name)} aria-expanded={!isFolded}><span class="gchev" class:open={!isFolded}>›</span> {name}{#if groupBy === 'project'} <span class="gn">{list.length}</span>{/if}</button>
+			{#if !(groupBy === 'due' ? folded : foldedProjects).includes(name)}
+				<!-- By project: the project is the heading, so no Project column, and the column names once. -->
+				<div data-group={name}><TaskList tasks={list} emptyLabel="" simple projectWidth="150px" lead={star} columnHeads={groupBy === 'due' || gi === 0} /></div>
 			{/if}
 		{:else}
 			<p class="empty-note">Nothing else</p>
@@ -136,6 +157,16 @@
 </div>
 
 <style>
+	.gbar {
+		display: flex;
+		justify-content: flex-end;
+		margin: -4px 0 6px;
+	}
+	.gn {
+		color: var(--text-faint);
+		font-size: var(--fs-xs);
+		font-weight: 400;
+	}
 	.review {
 		max-width: 1040px;
 	}

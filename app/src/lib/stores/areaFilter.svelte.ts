@@ -1,7 +1,13 @@
 // The view chosen in the top bar: All, Pro or Perso. It filters the home page, the project tree
 // and the right panel. The Inbox is a page of its own since 13 Nov 2026 (/inbox), no longer a view;
 // a device that had it saved as its view opens on All.
+import type { VikunjaProject, VikunjaTask } from '../types';
+import { inView } from '../utils/context';
+
 export type Area = 'all' | 'Pro' | 'Perso';
+/** The pages that follow All / Pro / Perso: switching keeps you there (3 Dec 2026, Lou: "when I
+ *  click Perso or Pro in the Planner it takes me out of it"); any other page goes to the home page. */
+export const AREA_PAGES = ['/', '/planner', '/waiting', '/completed', '/today-review'];
 
 const KEY = 'view';
 const VALID: Area[] = ['all', 'Pro', 'Perso'];
@@ -35,3 +41,6 @@ class AreaFilterStore {
 	}
 }
 export const areaFilter = new AreaFilterStore();
+
+/** In the chosen view: All shows everything (the Inbox's tasks too), Pro and Perso their own. */
+export const inArea = (t: VikunjaTask, byId: Map<number, VikunjaProject>) => areaFilter.area === 'all' || inView(t, byId, areaFilter.area);

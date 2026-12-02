@@ -52,14 +52,14 @@ const tabName = async (p) => (await p.locator('[role=tab][aria-selected=true]').
 	await p.getByRole('tab', { name: 'Updates' }).click(); await p.waitForTimeout(500);
 	const all = await p.locator('.updates .entry').count();
 	check('Updates lists every update', all >= 10, all);
-	check('the ones not seen yet are marked New', (await p.locator('.updates .new').count()) === 12, await p.locator('.updates .new').count()); // entries after 6 Nov (one per day)
+	check('the ones not seen yet are marked New', (await p.locator('.updates .new').count()) === 13, await p.locator('.updates .new').count()); // entries after 6 Nov (one per day)
 	await p.getByLabel('Search the updates').fill('undo'); await p.waitForTimeout(300);
 	const hits = await p.locator('.updates .entry').count();
 	const marks = await p.locator('.updates mark').allInnerTexts();
 	check('searching keeps only the updates that mention it', hits >= 2 && hits < all, hits);
 	check('…with the word highlighted', marks.length >= 2 && marks.every((m) => m.toLowerCase() === 'undo'), JSON.stringify(marks));
 	check('…and a count', /changes? in \d+ updates?/.test(await p.locator('.updates .count').innerText()));
-	await p.getByLabel('Search the updates').fill('shopping phone filter heading'); await p.waitForTimeout(300);
+	await p.getByLabel('Search the updates').fill('clear layout shopping phone'); await p.waitForTimeout(300);
 	check('several words: every one must be mentioned', (await p.locator('.updates .entry').count()) === 1 && (await p.locator('.updates .entry h3').innerText()).includes('One clear layout'));
 	await p.getByLabel('Search the updates').fill('zzzz'); await p.waitForTimeout(300);
 	check('nothing found is said', (await p.locator('.updates .count').innerText()).includes('No update mentions that'));

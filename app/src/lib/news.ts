@@ -12,6 +12,17 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
+		id: '2026-12-03',
+		date: '3 Dec 2026',
+		title: 'A calmer Planner, weekly tasks',
+		items: [
+			'Planner: a circle on each task of the panel completes it. The panel groups by date or by project, and can keep only one label’s tasks; projects and labels show small and grey, in the List too.',
+			'All / Pro / Perso applies to the whole Planner and to Tomorrow, and switching no longer leaves the page.',
+			'Tomorrow: To consider by date or by project.',
+			'Weekly review: a new step, Weekly tasks, for what comes back every week (groceries, the plants, the cleaning), with a line to add one.'
+		]
+	},
+	{
 		id: '2026-12-02c',
 		date: '2 Dec 2026',
 		title: 'The same on every page',
