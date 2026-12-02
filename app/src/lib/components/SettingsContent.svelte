@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { appearance } from '../stores/appearance.svelte';
 	import type { HelpTab } from '../stores/help.svelte';
 	let { tab = 'help' }: { tab?: HelpTab } = $props();
@@ -159,7 +160,7 @@
 
 	async function cleanAll() {
 		if (!(await firstSyncDone())) return toastStore.error(NOT_SYNCED_YET);
-		if (!confirm('Merge every duplicate label, project and identical filter now? The oldest of each is kept.')) return;
+		if (!(await askConfirm({ title: 'Merge duplicates', text: 'Merge every duplicate label, project and identical filter now? The oldest of each is kept.', ok: 'Merge' }))) return;
 		working = true;
 		let done = 0, failed: string[] = [];
 		for (const g of [...dupLabels]) { const r = await mergeLabelGroup(g).catch((e) => ({ ok: false, message: String(e) })); r.ok ? done++ : failed.push(r.message); }
@@ -178,9 +179,9 @@
 		const doneCount = all.filter((t) => t.done).length;
 		const groups = dupLabels.length + dupProjects.length + dupFilters.identical.length;
 		if (
-			!confirm(
+			!await askConfirm({ title: 'Fresh start', ok: 'Continue', danger: true, text:
 				`Fresh start:\n• merge ${groups} duplicate group(s)\n• mark ${doneCount} completed task(s) as not completed\n• send all ${all.length} tasks back to the Inbox view\n\nA backup file of your tasks is downloaded first. Continue?`
-			)
+			})
 		)
 			return;
 		fresh = true;
@@ -534,7 +535,7 @@
 		{#if hasContextFolders}
 			<h3>Pro and Perso folders</h3>
 			<p class="hint">Turns the old Pro and Perso folders into the project setting.</p>
-			<button class="btn" disabled={working} onclick={() => confirm('Convert the Pro and Perso folders into settings now?') && run(convertContextFolders)}>Convert</button>
+			<button class="btn" disabled={working} onclick={async () => (await askConfirm({ text: 'Convert the Pro and Perso folders into settings now?', ok: 'Convert' })) && run(convertContextFolders)}>Convert</button>
 		{/if}
 
 		<h3>Fresh start</h3>
@@ -777,9 +778,6 @@
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 		font-size: var(--fs-xs);
 		margin-bottom: 8px;
-	}
-	.small {
-		font-size: var(--fs-xs);
 	}
 	.errors {
 		max-height: 260px;

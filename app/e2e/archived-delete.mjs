@@ -31,7 +31,9 @@ await p.goto(base + '/'); await p.waitForTimeout(6000);
 // 1. Delete the archived project from "Show archived"
 await p.getByRole('button', { name: 'archived', exact: true }).click(); await p.waitForTimeout(500);
 await p.locator('aside .link', { hasText: `ArchDel ${stamp}` }).first().click({ button: 'right' }); await p.waitForTimeout(500);
-await p.locator('.modal').getByRole('button', { name: 'Delete' }).click();
+await p.locator('.modal').getByRole('button', { name: 'Delete' }).click(); await p.waitForTimeout(400);
+// 2 Dec 2026: the app's own question, no longer the browser's.
+await p.getByRole('dialog', { name: 'Delete the project' }).getByRole('button', { name: 'Delete' }).click();
 await p.waitForTimeout(30000); // a large account takes longer (10 Nov 2026 data)
 const t1 = (await req('GET', `/api/v1/tasks/${open1.id}`)).body;
 const t2 = (await req('GET', `/api/v1/tasks/${open2.id}`)).body;

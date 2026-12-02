@@ -22,6 +22,7 @@
 	import { settings } from '../stores/settings.svelte';
 	import { toastStore } from '../stores/toast.svelte';
 	import { isBinProject } from '../utils/bin';
+	import { projectOptions } from '../utils/projectOptions';
 	import { repeatFields, type RepeatKind } from '../utils/recurrence';
 	import { addShoppingItem } from '../actions/shopping';
 
@@ -116,19 +117,10 @@
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	};
 
-	// Projects in tree order, sub-projects indented.
+	// Projects as a tree, sub-projects indented, the Inbox first (projectOptions: no saved filter).
 	const tree = $derived.by(() => {
-		const kids = new Map<number, typeof projects.value>();
-		for (const p of projects.value) kids.set(p.parent_project_id ?? 0, [...(kids.get(p.parent_project_id ?? 0) ?? []), p]);
-		const out: { id: number; label: string }[] = [];
-		const walk = (id: number, depth: number) => {
-			for (const p of (kids.get(id) ?? []).sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || a.title.localeCompare(b.title))) {
-				out.push({ id: p.id, label: `${'  '.repeat(depth)}${p.title}` });
-				walk(p.id, depth + 1);
-			}
-		};
-		walk(0, 0);
-		return out;
+		const opts = projectOptions(projects.value).map((o) => ({ id: o.project.id, label: o.label, inbox: isInboxProject(o.project.id, new Map(projects.value.map((x) => [x.id, x]))) }));
+		return [...opts.filter((o) => o.inbox), ...opts.filter((o) => !o.inbox)];
 	});
 	const inbox = $derived(projects.value.find((p) => isInboxProject(p.id, new Map(projects.value.map((x) => [x.id, x])))));
 	$effect(() => {

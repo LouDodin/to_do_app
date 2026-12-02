@@ -181,7 +181,7 @@
 	function outside(e: PointerEvent) {
 		if (!n) return;
 		const t = e.target as HTMLElement;
-		if (t.closest('.row, .bulk, .bulk-pop, button, a, input, select, textarea, label, [role=dialog], .modal, .scrim, aside, header')) return;
+		if (t.closest('.row, .bulk, .bulk-pop, button, a, input, select, textarea, label, [role=dialog], .modal, .scrim, .topbar, .side')) return;
 		clearMulti();
 	}
 	function placeDate() {

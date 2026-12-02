@@ -1,4 +1,5 @@
 import { db, type QueuedWrite } from './schema';
+import { isFilterPseudoProject } from '../utils/projectOptions';
 import { rememberRemap, remappedId } from './idRemap';
 import { remapMovedOut } from '../stores/inboxGuard';
 import { runStatusMigration } from './statusMigration';
@@ -139,7 +140,9 @@ export async function pull(): Promise<void> {
 			}
 			if (projectsR.status === 'fulfilled' && projects.length > 0) {
 				const live = new Set(projects.map((p) => p.id));
-				const gone = (await db.projects.toCollection().primaryKeys()).filter((id) => id > 0 && !live.has(id) && !dirtyProjects.has(id));
+				// Saved filters are listed as projects too (small negative ids): a deleted one goes
+				// as well (2 Dec 2026: deleted filters stayed in the project lists for ever).
+				const gone = (await db.projects.toCollection().primaryKeys()).filter((id) => (id > 0 || isFilterPseudoProject(id)) && !live.has(id) && !dirtyProjects.has(id));
 				if (gone.length) await db.projects.bulkDelete(gone);
 			}
 			if (labelsR.status === 'fulfilled') {

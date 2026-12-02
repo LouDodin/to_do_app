@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	// Filters and labels in the menu (10 Nov 2026; they had a panel of their own on the right).
 	import { menuFold } from '../stores/menuFold.svelte';
 	import { labelHref, parseLabelIds } from '../utils/labelFilter';
@@ -43,7 +44,7 @@
 	const extraCount = $derived(dups.identical.reduce((n, g) => n + g.remove.length, 0));
 	async function cleanDuplicates() {
 		const names = dups.identical.flatMap((g) => g.remove.map((f) => `"${cleanFilterTitle(f.title)}"`));
-		if (!confirm(`Delete ${extraCount} duplicate filter(s) (${names.join(', ')})? The working or numbered one of each name is kept.`)) return;
+		if (!(await askConfirm({ title: 'Delete duplicate filters', text: `Delete ${extraCount} duplicate filter(s) (${names.join(', ')})? The working or numbered one of each name is kept.`, ok: 'Delete', danger: true }))) return;
 		for (const g of dups.identical) await removeDuplicateFilters(g);
 		toastStore.success('Duplicate filters removed');
 	}

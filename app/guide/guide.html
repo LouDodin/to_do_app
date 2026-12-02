@@ -194,6 +194,14 @@ td:first-child { white-space: nowrap; }
 			</ul>
 		</div>
 	</div>
+	<h3>The same on every page</h3>
+	<ul>
+		<li>A click on a task selects it (grey); a click on an empty part of the page, or <kbd>Esc</kbd>, unselects it.</li>
+		<li>A pop-up (labels, project, a date) or a window closes with a click outside it or <kbd>Esc</kbd>; <kbd>Esc</kbd> first closes, then unselects.</li>
+		<li>A name changed in place (a task, a project, a shopping item, a Library cell): <kbd>Enter</kbd> or a click elsewhere keeps it, <kbd>Esc</kbd> puts the old one back.</li>
+		<li>The search box at the top filters the page you are on, whatever the page.</li>
+		<li>What can be undone is done at once, with <b>Undo</b> in the message that follows; the app asks first only for what cannot be undone (deleting for good, a project, a label, a filter), in its own window: <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels.</li>
+	</ul>
 </section>
 
 <!-- ============================================================ 4 -->
@@ -202,7 +210,7 @@ td:first-child { white-space: nowrap; }
 	<p class="lead">Capture first, think later. A task needs only a title to start with; it goes to the Inbox.</p>
 	<table>
 		<tr><th>Where</th><th>How</th></tr>
-		<tr><td>Computer</td><td>Press <kbd>n</kbd>, or the <b>+</b> at the top right. Type, <kbd>Enter</kbd>: it goes to the Inbox. If you want, fill in the rest first in the same window: project (then it skips the Inbox), section, start, due, <b>Remind</b>, <b>Repeat</b>, labels, notes; or the cart for a shopping item. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> adds it and keeps the window open for the next one.</td></tr>
+		<tr><td>Computer</td><td>Press <kbd>n</kbd>, or the <b>+</b> at the top right. Type, <kbd>Enter</kbd>: it goes to the Inbox. If you want, fill in the rest first in the same window: project (the list shows sub-projects indented under their project; then it skips the Inbox), section, start, due, <b>Remind</b>, <b>Repeat</b>, labels, notes; or the cart for a shopping item. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> adds it and keeps the window open for the next one.</td></tr>
 		<tr><td>Computer, from anywhere</td><td>A key combination that opens a small New task box even when the app is closed (set it up once, see below).</td></tr>
 		<tr><td>Phone</td><td>The round <b>+</b> button at the bottom right: the same window (not shown on a task's page and in Settings, where it would cover the page).</td></tr>
 		<tr><td>Phone, from the home screen</td><td>Only if the app was installed with <b>Chrome or Brave on Android</b>: long-press the Tasks icon → <b>New task</b>, or drag that "New task" item onto your home screen for a one-tap button. Not available with Firefox or on an iPhone: use the round <b>+</b> instead.</td></tr>
@@ -291,7 +299,7 @@ td:first-child { white-space: nowrap; }
 	<ul>
 		<li><b>Several tasks at once</b>: tick the small box on the left of a task (it appears when you point at the task). While tasks are ticked, a click anywhere on a task only ticks or unticks it, so nothing gets changed by mistake. <kbd>Shift</kbd>+click ticks a range; <b>Select all</b> (or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd>) the whole list. On the phone: long-press a task → <b>Select several tasks</b>, then tap the others.</li>
 		<li>A white bar at the bottom acts on all of them: <b>Complete</b>; <b>Move</b> (to a project, or a section of this project); <b>Labels</b> (✓ means all of them have it, – some do; a click adds it to all, or takes it off all); <b>Due</b> (today, tomorrow, in a week, a date, none); then in one click <b>Pending</b> (or <b>Resume</b> when they are all on hold), <b>Shopping</b> (on or off the list), <b>Inbox</b> (back to the Inbox); <b>Abandon</b> (to the Bin, as abandoned); <b>Bin</b>. Each action ends the selection. You can also drag the ticked tasks together.</li>
-		<li>To stop selecting: <b>×</b> on the bar, <kbd>Esc</kbd>, or a click on an empty part of the page. <b>Bin</b> asks for no confirmation: <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> (or ↶) brings the tasks back.</li>
+		<li>To stop selecting (one task or several): <kbd>Esc</kbd>, a click on an empty part of the page, or <b>×</b> on the bar. <b>Bin</b> asks for no confirmation: <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> (or ↶) brings the tasks back.</li>
 		<li style="list-style:none"><figure style="width:82%;margin:6px 0"><img src="desk-select.png" alt=""><figcaption>Two tasks ticked; the bar at the bottom, its Labels menu open.</figcaption></figure></li>
 		<li><b>Undo</b> any change to your tasks with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> or the ↶ button in the top bar; <b>Redo</b> with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>. A change made to several tasks at once is undone in one go. The last 50 changes are kept until you close the app.</li>
 	</ul>
@@ -416,7 +424,7 @@ td:first-child { white-space: nowrap; }
 <!-- ============================================================ 11 + 12 -->
 <section>
 	<h2><span class="n">11</span>The Bin</h2>
-	<p>Deleted and abandoned tasks wait <b>30 days</b> in the Bin (in the menu, under Weekly review, or <kbd>g</kbd> <kbd>b</kbd>), each with the days left, then disappear for good. <b>Restore</b> puts a task back in the Inbox. Right after deleting, an <b>Undo</b> button also appears for a few seconds.</p>
+	<p>Deleted and abandoned tasks wait <b>30 days</b> in the Bin (in the menu, under Completed, or <kbd>g</kbd> <kbd>b</kbd>), then disappear for good. It looks like the Completed page: the latest first, under the day they were deleted, with the days left; the search box at the top finds one. <b>Restore</b> puts a task back in the Inbox; <b>Delete</b> removes it for good (the app asks first). Right after deleting, an <b>Undo</b> button also appears for a few seconds.</p>
 
 	<section class="flow">
 	<h2><span class="n">12</span>On the phone</h2>
@@ -528,7 +536,7 @@ td:first-child { white-space: nowrap; }
 			<tr><th>Key</th><th>Does</th></tr>
 			<tr><td><kbd>1</kbd> · <kbd>2</kbd></td><td>Set Pro · Perso (Inbox)</td></tr>
 			<tr><td><kbd>i</kbd></td><td>Back to the Inbox</td></tr>
-			<tr><td><kbd>Backspace</kbd></td><td>Move to the Bin</td></tr>
+			<tr><td><kbd>Backspace</kbd></td><td>Move to the Bin (Undo in the message that follows)</td></tr>
 			<tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> · +<kbd>Shift</kbd></td><td>Undo · Redo</td></tr>
 			<tr><td><kbd>Esc</kbd></td><td>Close, or go back</td></tr>
 			<tr><td><kbd>g</kbd> <kbd>h</kbd></td><td>Home</td></tr>

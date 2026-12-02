@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isFilterPseudoProject } from '../utils/projectOptions';
 	import Icon from './Icon.svelte';
 	// The global search described in the spec ("Navigation commune à toutes
 	// les pages"): reaches a project, filter, label or task from anywhere.
@@ -42,7 +43,7 @@
 		}
 		const lower = q.toLowerCase();
 		const [projects, filters, labels, tasks] = await Promise.all([
-			db.projects.filter((p) => p.title.toLowerCase().includes(lower) && !(p.title.toLowerCase() === 'inbox' && !p.parent_project_id)).limit(6).toArray(),
+			db.projects.filter((p) => !isFilterPseudoProject(p.id) && p.title.toLowerCase().includes(lower) && !(p.title.toLowerCase() === 'inbox' && !p.parent_project_id)).limit(6).toArray(),
 			db.filters.filter((f) => f.title.toLowerCase().includes(lower)).limit(6).toArray(),
 			db.labels.filter((l) => !l.title.toLowerCase().startsWith('ctx:') && l.title.toLowerCase().includes(lower)).limit(6).toArray(),
 			db.tasks.filter((t) => t.title.toLowerCase().includes(lower)).limit(8).toArray()

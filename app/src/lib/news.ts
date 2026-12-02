@@ -12,10 +12,15 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-12-02b',
+		id: '2026-12-02c',
 		date: '2 Dec 2026',
-		title: 'Windows that fit every screen',
+		title: 'The same on every page',
 		items: [
+			'A click on an empty part of the page unselects the task. A pop-up or a window closes with a click outside it; Esc first closes, then unselects.',
+			'The Bin looks like Completed: by the day the tasks were deleted, the same column names, and the search box at the top finds one.',
+			'The project list of the New task window and of Filter shows sub-projects indented under their project, and no longer lists saved filters (deleted ones lingered there).',
+			'Every page has the same title line and the same "nothing here" line; group headings look the same; small buttons are one size. Shopping follows the search box too.',
+			'Enter keeps a name changed in place, Esc puts the old one back (project name, shopping items, Library cells). The app asks first, in its own window, only for what cannot be undone; moving a task to the Bin (Delete key, task page) is done at once with Undo.',
 			'Windows and menus stay inside the screen on a phone, a tablet and a computer: the Waiting for window no longer spills out, the Planner’s block menu no longer runs past the bottom, and the project picker (m) opens on narrow lists too.',
 			'Waiting for page: the line under each task (who or what, the follow-up day) turns grey with its task when you point at it or select it.'
 		]

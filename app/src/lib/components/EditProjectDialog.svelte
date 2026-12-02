@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	// Opened via right-click on a project in the left-panel tree — lets you
 	// rename it and move it under a different parent (or to top level).
 	import Modal from './Modal.svelte';
@@ -62,7 +63,7 @@
 
 	let busy = $state(false);
 	async function remove() {
-		if (!confirm(`Delete "${project.title}" and its sub-projects? Open tasks go back to the Inbox, completed tasks go to the Bin for 30 days.`)) return;
+		if (!(await askConfirm({ title: 'Delete the project', text: `Delete "${project.title}" and its sub-projects? Open tasks go back to the Inbox, completed tasks go to the Bin for 30 days.`, ok: 'Delete', danger: true }))) return;
 		busy = true;
 		const r = await deleteProjectTree(project.id);
 		busy = false;

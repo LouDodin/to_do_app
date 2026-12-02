@@ -353,6 +353,21 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 2 Dec 2026 (evening): the same on every page; the project list as a tree
+
+App, and the app's sync (deleted filters). Lou: "I cannot unselect the greyed task by clicking on an empty space", "Bin should be presented the same way as the Completed page… if pages show similar things, they should be coded the same and appear the same. Check all the basic user clicks", then "show the arborescence of projects… Filters I have suppressed appear in this list".
+
+| Found | Done |
+|---|---|
+| A selected task stayed selected after a click on an empty part of the page (only the several-tasks bar did this) | Every task list unselects on such a click (`TaskList`), as `Esc` does. |
+| The Bin was a plain list, unlike Completed | The Bin is laid out as Completed: by the day deleted (`utils/dayGroups.ts`, shared), the same headings, column names and row height, the search box at the top, Show more; Restore, Delete for good. |
+| The project list of the New task window (and of Filter) listed saved filters, even deleted ones, and its indentation did not show (plain spaces are squeezed out of a list) | `utils/projectOptions.ts`, shared by those lists and the project picker: real projects only, Perso then Pro, sub-projects under their parent with a visible indent (└). Cause of the deleted ones: Vikunja lists saved filters as projects with negative ids, and the sync only removed deleted projects with positive ids; it now removes deleted filters too. The search's "everywhere" list no longer shows filters twice. |
+| Eleven pages, eleven title lines (sizes, margins, Shopping 28 px) | One title line for every page (`.page-head` in `app.css`: title, optional line under it, the page's buttons on the right); one "nothing here" line (`.empty-note`); one group heading (`.section-title`); one small button size (`.btn.small`). |
+| The browser's grey confirmation boxes (12 places), and a question before moving one task to the Bin with the Delete key or on its page, while the bar and the phone's menu moved it at once with Undo | The app's own window (`askConfirm`, `ConfirmHost`): Enter confirms, Esc cancels; asked only for what cannot be undone. Moving to the Bin: at once, with Undo, everywhere. |
+| Small key gaps | Project name: Enter keeps it, Esc puts it back. Shopping names and Library cells: Esc puts the old value back (`actions/inlineField.ts`). Planner: Esc lets go of a task picked in the panel. Shopping follows the search box. |
+
+Tests: `e2e/dec02.mjs` (unselect on every page), `e2e/dec02b.mjs` (21 checks: pop-ups and windows close on a click outside, Esc order, rename kept on a click away, several selected, Delete with Undo, the Bin, the app's confirmation window, project name keys, Shopping, the Planner, the project list without filters and as a tree); unit tests `dayGroups`, `projectOptions`.
+
 ## 2 Dec 2026 (afternoon): the Waiting for line greys with its task
 
 App only. Lou (screenshot): on the Waiting for page, a hovered or selected task turned grey but not the "Waiting for · who · follow-up day" line under it. The line (`TaskList`'s `sub`) now takes the same grey as its row (hover, selection; the light blue of a ticked row), over the same width, and pointing at the line greys the row too.

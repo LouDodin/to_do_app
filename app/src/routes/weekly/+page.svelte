@@ -154,9 +154,8 @@
 {/snippet}
 
 <div class="review page">
-	<header class="top">
-		<h1>Weekly review</h1>
-		<p class="intro">For {nextWeekRange}</p>
+	<header class="page-head">
+		<div><h1>Weekly review</h1><p class="page-sub">For {nextWeekRange}</p></div>
 	</header>
 
 	<ReviewStep n={1} id="clean" ticked={stepDone('clean') || routineClear} onTick={() => toggleRoutine('step-clean')} title="Clean up">
@@ -239,7 +238,7 @@
 				</TaskList>
 			{/if}
 		{/if}
-		{#if reviewEmpty}<p class="empty">Nothing on hold.</p>{/if}
+		{#if reviewEmpty}<p class="empty-note">Nothing on hold</p>{/if}
 	</ReviewStep>
 
 	<ReviewStep n={3} id="plan" title="Plan the coming week" open>
@@ -344,14 +343,6 @@
 	.review {
 		max-width: 1040px;
 	}
-	.top {
-		margin: 4px 0 18px;
-	}
-	h1 {
-		font-size: var(--fs-xl);
-		letter-spacing: -0.01em;
-		margin: 0 0 4px;
-	}
 	.group {
 		font-size: var(--fs-xs);
 		font-weight: 600;
@@ -366,11 +357,6 @@
 		font-weight: 600;
 		color: var(--text-faint);
 		margin: 6px 0 0;
-	}
-	.empty {
-		color: var(--text-faint);
-		font-size: var(--fs-sm);
-		margin: 4px 0;
 	}
 	.rtick.inbox .rhint {
 		margin-left: 4px;

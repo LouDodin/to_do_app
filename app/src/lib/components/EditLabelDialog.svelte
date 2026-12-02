@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	// Opened via right-click on any label chip anywhere in the app — lets
 	// you rename the label and change its colour in place.
 	import Modal from './Modal.svelte';
@@ -29,7 +30,7 @@
 	}
 
 	async function remove() {
-		if (confirm(`Delete the label "${label.title}"?`)) {
+		if (await askConfirm({ title: 'Delete the label', text: `Delete the label "${label.title}"? Tasks keep everything else.`, ok: 'Delete', danger: true })) {
 			deleted = true;
 			await deleteLabel(label.id);
 			onClose();

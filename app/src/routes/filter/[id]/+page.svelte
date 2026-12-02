@@ -37,7 +37,7 @@
 
 {#if filter.value}
 	<div class="filter-page page">
-		<h1>{filter.value.title}</h1>
+		<header class="page-head"><h1>{filter.value.title}</h1></header>
 		{#if filter.value.filters?.filter}<p class="query" title="Filter definition">{filter.value.filters.filter}</p>{/if}
 		{#if result.error}
 			<p class="error">This filter uses something the app cannot evaluate ({result.error}). Edit it, or open it in Vikunja.</p>
@@ -50,10 +50,6 @@
 {/if}
 
 <style>
-	h1 {
-		font-size: var(--fs-xl);
-		margin: 0 0 4px;
-	}
 	.query {
 		margin: 0 0 16px;
 		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

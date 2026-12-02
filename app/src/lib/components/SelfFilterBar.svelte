@@ -6,8 +6,7 @@
 	import { db } from '../db/schema';
 	import { liveState } from '../db/live.svelte';
 	import { isContextLabel } from '../utils/context';
-	import { isBinProject } from '../utils/bin';
-	import { treeOrder } from '../utils/projectOrder';
+	import { projectOptions } from '../utils/projectOptions';
 	import { sortLabels } from '../utils/labelSort';
 	import { settings } from '../stores/settings.svelte';
 	import { clickOutside } from '../actions/clickOutside';
@@ -21,9 +20,7 @@
 	const labels = liveState(() => db.labels.filter((l) => !isContextLabel(l)).toArray(), []);
 	const projects = liveState(() => db.projects.toArray(), []);
 	const labelById = $derived(new Map(labels.value.map((l) => [l.id, l])));
-	const projectOptions = $derived(
-		treeOrder(projects.value.filter((p) => p.id > 0 && !p.is_archived && !isBinProject(p)))
-	);
+	const projectList = $derived(projectOptions(projects.value));
 	const chosen = $derived([
 		...f.withLabels.map((id) => ({ id, without: false })),
 		...f.withoutLabels.map((id) => ({ id, without: true }))
@@ -177,8 +174,8 @@
 			aria-label="Project"
 		>
 			<option value="">Any project</option>
-			{#each projectOptions as o (o.project.id)}
-				<option value={String(o.project.id)}>{'  '.repeat(o.depth)}{o.project.title}</option>
+			{#each projectList as o (o.project.id)}
+				<option value={String(o.project.id)}>{o.label}</option>
 			{/each}
 		</select>
 		<span class="count dim">{count} task{count === 1 ? '' : 's'}</span>

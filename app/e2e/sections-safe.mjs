@@ -53,7 +53,8 @@ writeFileSync(`${stateDir}/sections-restore/${user}.json`, JSON.stringify({ id: 
 	await p.goto(`${base}/project/${Q.id}`); await p.waitForTimeout(2500);
 	check('restore: shown on the project page', (await p.locator('.section-header h2').allInnerTexts()).map((x) => x.trim()).join() === 'Restored A,Restored B');
 	await p.locator('.sec', { has: p.locator('h2', { hasText: 'Restored B' }) }).getByRole('button', { name: 'Section actions' }).click();
-	await p.getByRole('button', { name: 'Delete the section' }).click(); await p.waitForTimeout(5000);
+	await p.getByRole('button', { name: 'Delete the section' }).click(); await p.waitForTimeout(400);
+	await p.getByRole('dialog', { name: 'Delete the section' }).getByRole('button', { name: 'Delete' }).click(); await p.waitForTimeout(5000);
 	await p.reload(); await p.waitForTimeout(5000);
 	m = await account();
 	check('restore: applied once (a section deleted afterwards stays deleted)', m[String(Q.id)]?.s?.length === 1, JSON.stringify(m[String(Q.id)]));

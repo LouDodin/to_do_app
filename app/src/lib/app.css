@@ -189,6 +189,12 @@ h3 {
 .btn-primary:hover:not(:disabled) {
 	background: #2b2b30;
 }
+/* A small button, the same everywhere (2 Dec 2026: three pages had three sizes). */
+.btn.small {
+	height: 28px;
+	padding: 0 10px;
+	font-size: var(--fs-xs);
+}
 .btn-icon {
 	width: var(--control-h);
 	height: var(--control-h);
@@ -284,6 +290,33 @@ select:focus-visible {
 	}
 }
 
+/* The title line of every page (2 Dec 2026, Lou: "pages showing similar things should look the
+   same"): the title, an optional line under it, the page's own buttons on the right. */
+.page-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	margin: 0 0 18px;
+}
+.page-head h1 {
+	font-size: var(--fs-xl);
+	letter-spacing: -0.01em;
+	line-height: 36px;
+	margin: 0;
+}
+.page-sub {
+	color: var(--text-dim);
+	font-size: var(--fs-sm);
+	margin: -4px 0 0;
+}
+/* Nothing to show, on every page: the same quiet line. */
+.empty-note {
+	color: var(--text-faint);
+	font-size: var(--fs-sm);
+	margin: 4px 0;
+}
 /* Section heading used on every list page (Today, Red, sections...). */
 .section-title {
 	font-size: var(--fs-sm);

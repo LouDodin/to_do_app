@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { heldBack } from '../../../lib/stores/features.svelte';
 	import Icon from '../../../lib/components/Icon.svelte';
 	// Project page: the tasks with no section at the top, then the sections. Redone 13 Nov 2026
@@ -359,6 +360,11 @@
 				size={Math.max(4, titleDraft.length + 1)}
 				bind:value={titleDraft}
 				onblur={() => titleDraft.trim() && titleDraft !== project.value!.title && renameProject(projectId, titleDraft.trim())}
+				onkeydown={(e) => {
+					// Enter keeps the new name, Esc puts the old one back (2 Dec 2026).
+					if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur();
+					else if (e.key === 'Escape') { titleDraft = project.value!.title; (e.currentTarget as HTMLInputElement).blur(); }
+				}}
 			/>
 			<button class="btn-icon add" onclick={() => startAdding(null)} aria-label="New task in this project" title="New task"><Icon name="plus" size={18} /></button>
 			<!-- Computer (13 Nov 2026): every option in view, no ⋯. -->
@@ -451,7 +457,7 @@
 							<div class="menu">
 								<button onclick={() => { menuFor = null; moveSection(s.id, -1); }} disabled={i === 0} aria-label="Move the section up">↑ Move up</button>
 								<button onclick={() => { menuFor = null; moveSection(s.id, 1); }} disabled={i === sections.value.length - 1} aria-label="Move the section down">↓ Move down</button>
-								<button class="danger" onclick={() => { menuFor = null; if (confirm('Delete this section? Its tasks stay in the project.')) deleteSection(s.id); }} aria-label="Delete the section"><Icon name="trash" size={14} /> Delete</button>
+								<button class="danger" onclick={() => { menuFor = null; askConfirm({ title: 'Delete the section', text: 'Delete this section? Its tasks stay in the project.', ok: 'Delete', danger: true }).then((yes) => { if (yes) deleteSection(s.id); }); }} aria-label="Delete the section"><Icon name="trash" size={14} /> Delete</button>
 							</div>
 						{/if}
 					</span>
@@ -854,10 +860,6 @@
 		color: var(--text);
 		padding: 6px 0;
 		outline: none;
-	}
-	.btn.small {
-		padding: 3px 10px;
-		font-size: var(--fs-xs);
 	}
 	.not-found {
 		padding: 40px;

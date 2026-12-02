@@ -171,10 +171,8 @@
 	}
 
 	async function remove() {
-		if (confirm('Move this task to the Bin? You can restore it for 30 days.')) {
-			await deleteTask(taskId);
-			leave();
-		}
+		await deleteTask(taskId); // "Moved to the Bin" with Undo
+		leave();
 	}
 
 	async function duplicate() {

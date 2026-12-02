@@ -132,7 +132,14 @@
 		requestAnimationFrame(() => gridEl?.scrollTo({ top: hourNow * HOUR }));
 	}
 	// Esc leaves full screen (an open window closes first, by its own Esc).
+	// Esc first lets go of a task picked in the panel (2 Dec 2026).
 	function keydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && placing !== null && !document.querySelector('[role=dialog]')) {
+			placing = null;
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			return;
+		}
 		if (e.key !== 'Escape' || !big || document.querySelector('[role=dialog]') || menu) return;
 		e.preventDefault();
 		e.stopImmediatePropagation();
@@ -475,7 +482,7 @@
 {/snippet}
 
 <div class="planner page" class:phone={viewport.phone} class:big>
-	<header class="top">
+	<header class="top page-head">
 		<h1>Planner</h1>
 		{#if mode !== 'list'}
 			<div class="nav">
@@ -698,11 +705,9 @@
 		align-items: center;
 		gap: 16px;
 		flex-wrap: wrap;
-		margin: 4px 0 10px;
-	}
-	h1 {
-		font-size: var(--fs-xl);
-		margin: 0;
+		justify-content: flex-start;
+		min-height: 36px;
+		margin: 0 0 12px;
 	}
 	.nav {
 		display: flex;

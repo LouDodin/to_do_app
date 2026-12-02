@@ -55,29 +55,17 @@
 </svelte:head>
 
 <div class="page">
-	<div class="head">
+	<header class="page-head">
 		<h1>Inbox</h1>
 		<button class="order" onclick={switchOrder} title="Change the order" aria-label="Order: {order === 'newest' ? 'newest first' : 'oldest first'}. Click to switch.">
 			{order === 'newest' ? 'Newest first' : 'Oldest first'}
 			<span aria-hidden="true">{order === 'newest' ? '↓' : '↑'}</span>
 		</button>
-	</div>
+	</header>
 	<TaskList {tasks} emptyLabel="Nothing to process" sortContext />
 </div>
 
 <style>
-	.head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 12px;
-		margin-bottom: 12px;
-	}
-	h1 {
-		font-size: var(--fs-xl);
-		letter-spacing: -0.01em;
-		margin: 0;
-	}
 	.order {
 		font-size: var(--fs-xs);
 		color: var(--text-dim);

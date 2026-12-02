@@ -11,6 +11,7 @@
 	import { isBinProject } from '$lib/utils/bin';
 	import { hasDate } from '$lib/utils/dates';
 	import TaskList from '$lib/components/TaskList.svelte';
+	import { byDay } from '$lib/utils/dayGroups';
 	import type { VikunjaTask, VikunjaProject } from '$lib/types';
 
 	const tasks = liveState(() => db.tasks.filter((t) => !!t.done).toArray(), [] as VikunjaTask[]);
@@ -23,27 +24,9 @@
 			.sort((a, b) => when(b).localeCompare(when(a)))
 	);
 	let limit = $state(200);
-	const dayName = (iso: string) => {
-		if (!iso) return 'Earlier';
-		const d = new Date(iso);
-		const today = new Date();
-		today.setHours(0, 0, 0, 0);
-		const diff = Math.round((today.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
-		if (diff <= 0) return 'Today';
-		if (diff === 1) return 'Yesterday';
-		return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
-	};
 	// Searching looks through all of them; otherwise the latest first, more on demand.
 	const searching = $derived(!!pageSearch.q.trim());
-	const days = $derived.by(() => {
-		const out: { name: string; tasks: VikunjaTask[] }[] = [];
-		for (const t of searching ? done : done.slice(0, limit)) {
-			const n = dayName(when(t));
-			if (out.at(-1)?.name === n) out.at(-1)!.tasks.push(t);
-			else out.push({ name: n, tasks: [t] });
-		}
-		return out;
-	});
+	const days = $derived(byDay(searching ? done : done.slice(0, limit), when));
 </script>
 
 <svelte:head>
@@ -51,36 +34,22 @@
 </svelte:head>
 
 <div class="page">
-	<h1>Completed</h1>
+	<header class="page-head"><h1>Completed</h1></header>
 	{#each days as d, i (d.name)}
 		<section class="day" aria-label={d.name}>
-			<h2>{d.name}</h2>
-			<TaskList tasks={d.tasks} completed="show" emptyLabel="" columnHeads={i === 0} />
+			<h2 class="section-title">{d.name}</h2>
+			<TaskList tasks={d.items} completed="show" emptyLabel="" columnHeads={i === 0} />
 		</section>
 	{/each}
-	{#if !days.length}<p class="empty">{searching ? 'No completed task matches the search' : 'No completed task'}</p>{/if}
+	{#if !days.length}<p class="empty-note">{searching ? 'No completed task matches the search' : 'No completed task'}</p>{/if}
 	{#if !searching && done.length > limit}
 		<button class="btn more" onclick={() => (limit += 200)}>Show more ({done.length - limit} older)</button>
 	{/if}
 </div>
 
 <style>
-	h1 {
-		font-size: var(--fs-xl);
-		margin: 0 0 18px;
-		letter-spacing: -0.01em;
-	}
 	.day {
 		margin-bottom: 22px;
-	}
-	h2 {
-		font-size: var(--fs-sm);
-		font-weight: 600;
-		color: var(--text-dim);
-		margin: 0 0 6px;
-	}
-	.empty {
-		color: var(--text-faint);
 	}
 	.more {
 		margin-top: 8px;

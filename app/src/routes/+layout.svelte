@@ -28,6 +28,7 @@
 	import SyncIndicator from '../lib/components/SyncIndicator.svelte';
 	import HelpCentre from '../lib/components/HelpCentre.svelte';
 	import ToastHost from '../lib/components/ToastHost.svelte';
+	import ConfirmHost from '../lib/components/ConfirmHost.svelte';
 	import WhatsNew from '../lib/components/WhatsNew.svelte';
 	import { news } from '../lib/news.svelte';
 	import BulkBar from '../lib/components/BulkBar.svelte';
@@ -413,6 +414,7 @@
 {/if}
 
 <ToastHost />
+<ConfirmHost />
 {#if ready && isConfigured() && !page.url.pathname.startsWith('/quick-add') && !page.url.pathname.startsWith('/login')}<WhatsNew />{/if}
 <BulkBar />
 

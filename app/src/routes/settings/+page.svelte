@@ -16,16 +16,11 @@
 </svelte:head>
 
 <div class="settings page">
-	<h1>Help centre</h1>
+	<header class="page-head"><h1>Help centre</h1></header>
 	<div class="wrap"><HelpTabs /></div>
 </div>
 
 <style>
-	h1 {
-		font-size: var(--fs-xl);
-		letter-spacing: -0.01em;
-		margin: 0 0 24px;
-	}
 	.wrap {
 		padding-top: 16px;
 		max-width: 640px;

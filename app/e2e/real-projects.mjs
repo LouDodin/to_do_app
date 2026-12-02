@@ -38,7 +38,8 @@ check('quick add "#project": the task lands in that project', t?.project_id === 
 
 // 3. Delete the project: its open task goes back to the Inbox, nothing open is deleted
 await page.locator('[role=treeitem]', { hasText: name }).first().click({ button: 'right' }); await page.waitForTimeout(500);
-await page.getByRole('button', { name: 'Delete' }).last().click(); await page.waitForTimeout(4000);
+await page.getByRole('button', { name: 'Delete' }).last().click(); await page.waitForTimeout(400);
+await page.getByRole('dialog', { name: 'Delete the project' }).getByRole('button', { name: 'Delete' }).click(); await page.waitForTimeout(4000);
 const gone = !(await projectsNow()).some((x) => x.id === p.id);
 check('delete project: removed from the server', gone);
 const t2 = await get(`/api/v1/tasks/${t.id}`);

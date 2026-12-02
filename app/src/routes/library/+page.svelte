@@ -6,6 +6,7 @@
 	import { liveState } from '$lib/db/live.svelte';
 	import { db } from '$lib/db/schema';
 	import { pageSearch } from '$lib/stores/pageSearch.svelte';
+	import { inlineField } from '$lib/actions/inlineField';
 	import { matchText } from '$lib/utils/selfFilter';
 	import { isLibrary, addLibraryItem, setLibraryInfo } from '$lib/actions/library';
 	import { completeTask, updateTask } from '$lib/actions/tasks';
@@ -46,7 +47,6 @@
 		if (x && x !== t.title) void updateTask(t.id, { title: x });
 	}
 	const field = (id: number, k: keyof LibraryInfo) => (e: Event) => void setLibraryInfo(id, { [k]: (e.target as HTMLInputElement).value.trim() });
-	const blurOnEnter = (e: KeyboardEvent) => e.key === 'Enter' && (e.target as HTMLInputElement).blur();
 </script>
 
 <svelte:head>
@@ -54,7 +54,7 @@
 </svelte:head>
 
 <div class="lib page">
-	<h1>Library</h1>
+	<header class="page-head"><h1>Library</h1></header>
 	<form class="add" onsubmit={add}>
 		<input type="text" bind:value={draft} placeholder="A book, film, series, author…" aria-label="Add to the Library" enterkeyhint="done" />
 		<input type="text" class="from" bind:value={from} placeholder="Suggested by" aria-label="Suggested by" />
@@ -81,12 +81,12 @@
 					</select>
 				</span>
 				<span class="ttl" role="cell">
-					<input class="cell name" value={t.title} aria-label="Title" onchange={(e) => rename(t, (e.target as HTMLInputElement).value)} onkeydown={blurOnEnter} /><a class="ext" href="/task/{t.id}" aria-label="Open {t.title}" title="Open">›</a>{#if m.title && m.title.toLowerCase() !== t.title.toLowerCase()} <span class="faint">({m.title})</span>{/if}{#if m.year} <span class="faint">{m.year}</span>{/if}{#if m.link} <a class="ext" href={m.link} target="_blank" rel="noopener noreferrer" aria-label="Catalogue page">↗</a>{/if}
+					<input class="cell name" value={t.title} aria-label="Title" onchange={(e) => rename(t, (e.target as HTMLInputElement).value)} use:inlineField /><a class="ext" href="/task/{t.id}" aria-label="Open {t.title}" title="Open">›</a>{#if m.title && m.title.toLowerCase() !== t.title.toLowerCase()} <span class="faint">({m.title})</span>{/if}{#if m.year} <span class="faint">{m.year}</span>{/if}{#if m.link} <a class="ext" href={m.link} target="_blank" rel="noopener noreferrer" aria-label="Catalogue page">↗</a>{/if}
 					{#if m.works}<span class="works">Main works: {m.works}</span>{/if}
 				</span>
-				<span role="cell" data-l="Author"><input class="cell" value={m.author ?? ''} aria-label="Author of {t.title}" onchange={field(t.id, 'author')} onkeydown={blurOnEnter} /></span>
-				<span role="cell" data-l="Topic"><input class="cell" value={m.topic ?? ''} aria-label="Topic of {t.title}" onchange={field(t.id, 'topic')} onkeydown={blurOnEnter} /></span>
-				<span role="cell" data-l="From"><input class="cell" value={m.source ?? ''} aria-label="Suggested by, for {t.title}" onchange={field(t.id, 'source')} onkeydown={blurOnEnter} /></span>
+				<span role="cell" data-l="Author"><input class="cell" value={m.author ?? ''} aria-label="Author of {t.title}" onchange={field(t.id, 'author')} use:inlineField /></span>
+				<span role="cell" data-l="Topic"><input class="cell" value={m.topic ?? ''} aria-label="Topic of {t.title}" onchange={field(t.id, 'topic')} use:inlineField /></span>
+				<span role="cell" data-l="From"><input class="cell" value={m.source ?? ''} aria-label="Suggested by, for {t.title}" onchange={field(t.id, 'source')} use:inlineField /></span>
 				<span role="cell" class="st">
 					<select value={m.status ?? ''} aria-label="Status of {t.title}" onchange={(e) => setStatus(t.id, (e.target as HTMLSelectElement).value)}>
 						<option value="">—</option>
@@ -97,18 +97,13 @@
 			</div>
 		{/each}
 	</div>
-	{#if !shownItems.length}<p class="empty">{items.length ? 'Nothing matches' : 'Empty'}</p>{/if}
+	{#if !shownItems.length}<p class="empty-note">{items.length ? 'Nothing matches the search' : 'The Library is empty'}</p>{/if}
 </div>
 
 <style>
 	.lib {
 		max-width: 1180px;
 		container: lib / inline-size;
-	}
-	h1 {
-		font-size: var(--fs-xl);
-		margin: 0 0 16px;
-		letter-spacing: -0.01em;
 	}
 	.add {
 		display: flex;
@@ -228,9 +223,6 @@
 	}
 	.x:hover {
 		color: var(--accent);
-	}
-	.empty {
-		color: var(--text-faint);
 	}
 	/* Phone, or a narrow window: one card per item. */
 	@container lib (max-width: 720px) {

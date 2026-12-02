@@ -52,7 +52,7 @@
 
 {#if shown.length}
 	<div class="label-page page">
-		<h1 class="ltitle">{shown.map((l) => l.title).join(' + ')}</h1>
+		<header class="page-head ltitle-line"><h1 class="ltitle">{shown.map((l) => l.title).join(' + ')}</h1></header>
 		<div class="head">
 			{#each shown as l (l.id)}
 				<span class="sel">
@@ -90,10 +90,8 @@
 {/if}
 
 <style>
-	.ltitle {
-		font-size: var(--fs-xl);
-		letter-spacing: -0.01em;
-		margin: 4px 0 10px;
+	.ltitle-line {
+		margin-bottom: 8px;
 	}
 	.head {
 		display: flex;

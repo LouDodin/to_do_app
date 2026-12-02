@@ -9,6 +9,9 @@
 	import { visibleLabels } from '../../lib/utils/context';
 	import { toastStore } from '../../lib/stores/toast.svelte';
 	import type { VikunjaTask } from '../../lib/types';
+	import { inlineField } from '../../lib/actions/inlineField';
+	import { pageSearch } from '../../lib/stores/pageSearch.svelte';
+	import { matchText } from '../../lib/utils/selfFilter';
 
 	const SYSTEM = new Set([SHOPPING_LABEL, 'today', 'next-action', 'p1', 'overdue', 'last-day', 'waiting-for', 'urgent', 'week']);
 	// With the shopping mark, or in the Shopping project (29 Nov 2026: tasks put there before the mark
@@ -18,7 +21,8 @@
 		return db.tasks.filter((t) => isShopping(t) || (!!shop && t.project_id === shop.id)).toArray();
 	}, []);
 	const DAY = 86_400_000;
-	const open = $derived(items.value.filter((t) => !t.done));
+	// The search box at the top filters the list, as on every page (2 Dec 2026).
+	const open = $derived(items.value.filter((t) => !t.done && matchText(t, pageSearch.q)));
 	const ticked = $derived(
 		items.value
 			.filter((t) => t.done && Date.now() - Date.parse(t.done_at ?? '') < DAY)
@@ -56,9 +60,8 @@
 </svelte:head>
 
 <div class="shopping page">
-	<header>
-		<h1>Shopping</h1>
-		<p class="intro">{open.length} to buy</p>
+	<header class="page-head">
+		<div><h1>Shopping</h1><p class="page-sub">{open.length} to buy</p></div>
 	</header>
 
 	<form class="add" onsubmit={(e) => { e.preventDefault(); add(); }}>
@@ -67,17 +70,17 @@
 	</form>
 
 	{#if !open.length}
-		<p class="empty">Nothing to buy</p>
+		<p class="empty-note">{pageSearch.q.trim() ? 'Nothing matches the search' : 'Nothing to buy'}</p>
 	{/if}
 	{#each groups as [shop, list] (shop)}
 		<section>
-			<h2>{shop || 'Anywhere'}</h2>
+			<h2 class="section-title">{shop || 'Anywhere'}</h2>
 			<ul>
 				{#each list as t (t.id)}
 					<li>
 						<button class="tick" onclick={() => tick(t, true)} aria-label="Tick off {t.title}"></button>
 						<!-- The name changes right here (1 Dec 2026, Lou); › opens the item. -->
-						<input class="name" value={t.title} aria-label="Name of {t.title}" onchange={(e) => rename(t, (e.target as HTMLInputElement).value)} onkeydown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+						<input class="name" value={t.title} aria-label="Name of {t.title}" onchange={(e) => rename(t, (e.target as HTMLInputElement).value)} use:inlineField />
 						<a class="open" href="/task/{t.id}" aria-label="Open {t.title}" title="Open">›</a>
 					</li>
 				{/each}
@@ -87,7 +90,7 @@
 
 	{#if ticked.length}
 		<section class="done">
-			<h2>Ticked off (last 24 h)</h2>
+			<h2 class="section-title">Ticked off (last 24 h)</h2>
 			<ul>
 				{#each ticked as t (t.id)}
 					<li>
@@ -104,14 +107,6 @@
 	.shopping form.add {
 		max-width: 640px;
 	}
-	h1 {
-		margin: 4px 0 2px;
-	}
-	.intro {
-		margin: 0 0 16px;
-		color: var(--text-dim);
-		font-size: var(--fs-sm);
-	}
 	.add {
 		display: flex;
 		gap: 8px;
@@ -120,13 +115,8 @@
 	.add input {
 		flex: 1;
 	}
-	h2 {
-		font-size: var(--fs-xs);
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		color: var(--text-faint);
-		margin: 18px 0 6px;
+	section + section {
+		margin-top: 18px;
 	}
 	ul {
 		list-style: none;
@@ -164,9 +154,6 @@
 	.done li a {
 		color: var(--text-faint);
 		text-decoration: line-through;
-	}
-	.empty {
-		color: var(--text-faint);
 	}
 	.name {
 		flex: 1;

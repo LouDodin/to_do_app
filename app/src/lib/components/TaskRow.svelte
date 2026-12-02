@@ -1131,11 +1131,6 @@
 		gap: 4px;
 		flex-wrap: wrap;
 	}
-	.small {
-		height: 28px;
-		font-size: var(--fs-xs);
-		padding: 0 10px;
-	}
 	.clear {
 		color: var(--danger);
 	}

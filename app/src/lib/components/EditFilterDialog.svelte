@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	// Opened via right-click on a saved filter in the right-hand panel —
 	// lets you rename it, tweak its query, or delete it. Filters had no
 	// edit/delete UI at all before this.
@@ -21,7 +22,7 @@
 	}
 
 	async function remove() {
-		if (confirm(`Delete the filter "${filter.title}"?`)) {
+		if (await askConfirm({ title: 'Delete the filter', text: `Delete the filter "${filter.title}"? No task is deleted.`, ok: 'Delete', danger: true })) {
 			deleted = true;
 			await deleteFilter(filter.id);
 			onClose();

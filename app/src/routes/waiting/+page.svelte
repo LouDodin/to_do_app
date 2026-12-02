@@ -45,13 +45,13 @@
 </svelte:head>
 
 <div class="page">
-	<header class="top">
+	<header class="page-head">
 		<h1>Waiting for</h1>
 		<button class="btn btn-primary add" onclick={() => (adding = true)}><Icon name="plus" size={14} /> New</button>
 	</header>
 	{#each groups as g (g.name)}
 		<section aria-label={g.name}>
-			<h2 class:late={g.name === 'To chase'}>{g.name} <span class="n">{g.list.length}</span></h2>
+			<h2 class="section-title" class:late={g.name === 'To chase'}>{g.name} <span class="n">{g.list.length}</span></h2>
 			<TaskList tasks={g.list.map((x) => x.t)} emptyLabel="">
 				{#snippet sub(t)}
 					{@const w = taskMeta(t).waiting ?? { what: '', on: null }}
@@ -64,37 +64,19 @@
 			</TaskList>
 		</section>
 	{/each}
-	{#if !groups.length}<p class="empty">{pageSearch.q.trim() ? 'Nothing matches the search' : 'Nothing waiting'}</p>{/if}
+	{#if !groups.length}<p class="empty-note">{pageSearch.q.trim() ? 'Nothing matches the search' : 'Nothing waiting'}</p>{/if}
 </div>
 {#if adding}<NewTaskDialog waiting onClose={() => (adding = false)} />{/if}
 {#if editing !== null}<WaitingDialog ids={[editing]} onClose={() => (editing = null)} />{/if}
 
 <style>
-	.top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		margin-bottom: 18px;
-	}
 	.add {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
 	}
-	h1 {
-		font-size: var(--fs-xl);
-		margin: 0;
-		letter-spacing: -0.01em;
-	}
 	section {
 		margin-bottom: 24px;
-	}
-	h2 {
-		font-size: var(--fs-sm);
-		font-weight: 600;
-		color: var(--text-dim);
-		margin: 0 0 6px;
 	}
 	h2.late {
 		color: #e07000;
@@ -136,8 +118,5 @@
 	.on.late {
 		border-color: #e07000;
 		color: #e07000;
-	}
-	.empty {
-		color: var(--text-faint);
 	}
 </style>

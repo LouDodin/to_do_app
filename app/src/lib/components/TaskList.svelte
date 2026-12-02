@@ -151,6 +151,17 @@
 		}
 	});
 
+	// A click on an empty part of the page ends the selection, as the bar of several selected
+	// tasks does (2 Dec 2026, Lou: "I cannot unselect the greyed task by clicking on an empty space").
+	function deselectOutside(e: PointerEvent) {
+		if (selection.selectedId === null || editingId !== null) return;
+		const t = e.target as HTMLElement | null;
+		if (!t || !t.isConnected) return;
+		if (t.closest('.row, .sub, .bulk, .bulk-pop, button, a, input, select, textarea, label, [contenteditable], [role=dialog], [role=menu], [role=listbox], .modal, .scrim, .popover, .pop, .topbar, .side')) return;
+		closeAllPopovers();
+		selection.clear();
+	}
+
 	function closeAllPopovers() {
 		labelPopoverId = null;
 		movePopoverId = null;
@@ -196,7 +207,7 @@
 				} else if (t) completeTask(id, !t.done);
 			} else if (e.key === 'Backspace' || e.key === 'Delete') {
 				e.preventDefault();
-				if (confirm('Move this task to the Bin? You can restore it for 30 days.')) deleteTask(id);
+				deleteTask(id); // "Moved to the Bin" with Undo, as from the bar or the phone's menu
 			} else if (e.key === 'r') {
 				e.preventDefault();
 				editingId = id;
@@ -221,7 +232,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window onkeydown={handleKeydown} onpointerdown={deselectOutside} />
 {#if waitingFor !== null}<WaitingDialog ids={[waitingFor]} onClose={() => (waitingFor = null)} />{/if}
 
 {#if completedTasks.length > 0 && completed === 'toggle'}

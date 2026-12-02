@@ -2,8 +2,7 @@
 	import { db } from '../db/schema';
 	import { liveState } from '../db/live.svelte';
 	import { isBinProject } from '../utils/bin';
-	import { treeOrder } from '../utils/projectOrder';
-	import { inferredContext } from '../utils/context';
+	import { projectOptions } from '../utils/projectOptions';
 	import NewProjectDialog from './NewProjectDialog.svelte';
 	import type { VikunjaProject } from '../types';
 
@@ -32,14 +31,8 @@
 	let inputEl: HTMLInputElement;
 	const allProjects = liveState(() => db.projects.toArray(), []);
 
-	const byId = $derived(new Map(allProjects.value.map((p) => [p.id, p])));
 	// Same order as the left panel: Perso, then Pro, then the rest; sub-projects under their parent.
-	const ordered = $derived(
-		treeOrder(
-			allProjects.value.filter((p) => p.id > 0 && !p.is_archived && !isBinProject(p)),
-			(p) => ({ Perso: 0, Pro: 1 })[inferredContext(p.id, byId) as 'Perso' | 'Pro'] ?? 2
-		)
-	);
+	const ordered = $derived(projectOptions(allProjects.value));
 
 	const depthOf = $derived(new Map(ordered.map((o) => [o.project.id, o.depth])));
 	const allSections = liveState(() => db.sections.toArray(), [] as Section[]);

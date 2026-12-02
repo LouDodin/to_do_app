@@ -97,9 +97,8 @@
 {/snippet}
 
 <div class="review page">
-	<header class="top">
-		<h1>Tomorrow</h1>
-		<p class="intro">{tomorrowName}</p>
+	<header class="page-head">
+		<div><h1>Tomorrow</h1><p class="page-sub">{tomorrowName}</p></div>
 	</header>
 
 	{#if !todayLabelId.value}
@@ -131,7 +130,7 @@
 				<div data-group={name}><TaskList tasks={list} emptyLabel="" simple projectWidth="150px" lead={star} /></div>
 			{/if}
 		{:else}
-			<p class="empty">Nothing else.</p>
+			<p class="empty-note">Nothing else</p>
 		{/each}
 	</ReviewStep>
 </div>
@@ -139,19 +138,6 @@
 <style>
 	.review {
 		max-width: 1040px;
-	}
-	.top {
-		margin: 4px 0 18px;
-	}
-	h1 {
-		font-size: var(--fs-xl);
-		letter-spacing: -0.01em;
-		margin: 0 0 4px;
-	}
-	.intro {
-		color: var(--text-dim);
-		font-size: var(--fs-sm);
-		margin: 0;
 	}
 	.note {
 		font-size: var(--fs-sm);
@@ -221,11 +207,6 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	.empty {
-		color: var(--text-faint);
-		font-size: var(--fs-sm);
-		margin: 4px 0;
 	}
 	.group {
 		display: flex;
