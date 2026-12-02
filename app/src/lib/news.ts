@@ -12,11 +12,12 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-12-02',
+		id: '2026-12-02b',
 		date: '2 Dec 2026',
 		title: 'Windows that fit every screen',
 		items: [
-			'Windows and menus stay inside the screen on a phone, a tablet and a computer: the Waiting for window no longer spills out, the Planner’s block menu no longer runs past the bottom, and the project picker (m) opens on narrow lists too.'
+			'Windows and menus stay inside the screen on a phone, a tablet and a computer: the Waiting for window no longer spills out, the Planner’s block menu no longer runs past the bottom, and the project picker (m) opens on narrow lists too.',
+			'Waiting for page: the line under each task (who or what, the follow-up day) turns grey with its task when you point at it or select it.'
 		]
 	},
 	{

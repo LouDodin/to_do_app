@@ -353,6 +353,10 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 2 Dec 2026 (afternoon): the Waiting for line greys with its task
+
+App only. Lou (screenshot): on the Waiting for page, a hovered or selected task turned grey but not the "Waiting for · who · follow-up day" line under it. The line (`TaskList`'s `sub`) now takes the same grey as its row (hover, selection; the light blue of a ticked row), over the same width, and pointing at the line greys the row too.
+
 ## 2 Dec 2026 (later): the guides no longer go to the Mac
 
 Lou: "no need to send the guides to the Mac any more, since they are on GitHub". The PC no longer queues a new User guide or Admin guide for the Mac (`auto-update.ps1`, `weekly-safeguard.ps1`; `Add-GuidesToOutbox` removed from `_common.ps1`). A guide copy still waiting in the outbox is taken out of it at the next hourly run. The guides are on GitHub (`LouDodin/to_do_app`, `server/docs/`) and on the PC in `docs\`; `docs\guides-archive\` keeps the older copies. Admin guide and OPERATIONS updated.

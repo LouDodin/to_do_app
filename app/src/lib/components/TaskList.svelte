@@ -370,9 +370,19 @@
 		bottom: -1px;
 	}
 	.sub {
-		padding: 0 0 8px 34px;
-		margin-top: -4px;
+		padding: 0 8px 8px 42px;
+		margin: -4px -8px 0;
 		border-bottom: 1px solid var(--border);
+	}
+	/* The line under a row is part of it: grey with it when hovered or selected (2 Dec 2026). */
+	.slot:has(:global(.row:hover)) + .sub,
+	.slot:has(:global(.row.selected)) + .sub,
+	.sub:hover,
+	.slot:has(+ .sub:hover) :global(.row) {
+		background: var(--bg-elevated);
+	}
+	.slot:has(:global(.row.picked)) + .sub {
+		background: color-mix(in srgb, var(--accent) 9%, transparent);
 	}
 	.slot:has(+ .sub) :global(.row) {
 		border-bottom-color: transparent;
