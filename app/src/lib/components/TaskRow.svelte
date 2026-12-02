@@ -1213,7 +1213,8 @@
 			padding-left: 0;
 			order: 100;
 		}
-		.cell:has(.chip.empty),
+		/* An empty property is hidden, unless its picker is open (2 Dec 2026: "m" showed nothing). */
+		.cell:has(.chip.empty):not(:has(.anchor)),
 		.col-icon {
 			display: none;
 		}
@@ -1236,7 +1237,7 @@
 		.chip.multi .p-local {
 			display: inline;
 		}
-		.cols:not(:has(.cell:not(.col-icon) .chip:not(.empty))) {
+		.cols:not(:has(.cell:not(.col-icon) .chip:not(.empty))):not(:has(.anchor)) {
 			display: none;
 		}
 	}
@@ -1280,7 +1281,8 @@
 			padding-left: 0;
 			order: 100;
 		}
-		.cell:has(.chip.empty),
+		/* An empty property is hidden, unless its picker is open (2 Dec 2026: "m" showed nothing). */
+		.cell:has(.chip.empty):not(:has(.anchor)),
 		.col-icon {
 			display: none;
 		}
@@ -1299,7 +1301,7 @@
 		.chip.multi .p-local {
 			display: inline;
 		}
-		.cols:not(:has(.cell:not(.col-icon) .chip:not(.empty))) {
+		.cols:not(:has(.cell:not(.col-icon) .chip:not(.empty))):not(:has(.anchor)) {
 			display: none;
 		}
 	}

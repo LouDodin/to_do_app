@@ -224,3 +224,4 @@ Every device switches to a new version by itself: the app checks the PC's versio
 - **Waiting for** (30 Nov): a property (who/what, follow-up day); `to-chase` from that day (Today); a Waiting for page.
 - **Library** (30 Nov): the book button; a table page; night pass with Wikidata / Open Library (type, author, topic; a person's main works).
 - **Project picker**: sections too, keyboard (↑ ↓ Enter → ←).
+- **Windows fit every screen** (2 Dec): checked at 4 widths by `e2e/dialogs.mjs`.

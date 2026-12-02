@@ -407,6 +407,11 @@
 		const x = Math.min(Math.max(8, r.right + 6 + w > innerWidth ? r.left - w - 6 : r.right + 6), innerWidth - w - 8);
 		menu = { occ: o, x: Math.max(8, x), y: Math.min(r.top, innerHeight - 290) };
 	}
+	// Kept inside the screen at its real height (2 Dec 2026: it ran past the bottom on phones).
+	function fitMenu(el: HTMLElement) {
+		const h = el.getBoundingClientRect().height;
+		if (menu && menu.y + h > innerHeight - 8) menu.y = Math.max(8, innerHeight - h - 8);
+	}
 	// Questions: a repeat changed (this week or every week), a repeat taken off, the repeat's days.
 	let ask = $state<{ kind: 'move' | 'remove'; occ: Occurrence; start?: Date; end?: Date } | null>(null);
 	let repeatOf = $state<Occurrence | null>(null);
@@ -599,7 +604,7 @@
 	{@const o = menu.occ}
 	<!-- Closes on a press, not a click: the tap that opened the menu ends with a click right here. -->
 	<button class="menu-veil" aria-label="Close" onpointerdown={() => (menu = null)} onclick={(e) => e.preventDefault()}></button>
-	<div class="bmenu" role="menu" aria-label={o.task.title} style:left="{menu.x}px" style:top="{menu.y}px">
+	<div class="bmenu" role="menu" aria-label={o.task.title} style:left="{menu.x}px" style:top="{menu.y}px" {@attach fitMenu}>
 		<p class="mt">{o.task.title}<span>{hhmm(o.start)}–{hhmm(o.end)}{o.kind === 'rule' ? ' · every week' : ''}</span></p>
 		<button role="menuitem" onclick={() => (toggleDone(o), (menu = null))}>{o.done ? 'Not done' : 'Done'} <small>{o.kind === 'main' && !planner.data.slots[String(o.task.id)]?.length ? '' : 'this slot'}</small></button>
 		<button role="menuitem" onclick={() => goto(`/task/${o.task.id}`)}>Open the task</button>
@@ -635,7 +640,7 @@
 
 {#if meetingOpen}
 	{@const m = meetingOpen}
-	<Modal title={m.title} onClose={() => (meetingOpen = null)}>
+	<Modal title={m.title} wide onClose={() => (meetingOpen = null)}>
 		<div class="meet">
 			<p class="mwhen">{meetingWhen(m)}{#if m.location}<br /><span class="faint">{m.location}</span>{/if}</p>
 			{#if safe(m.link)}<a class="btn btn-primary join" href={safe(m.link)} target="_blank" rel="noopener noreferrer">Join the meeting</a>{/if}
@@ -1099,6 +1104,10 @@
 		position: fixed;
 		z-index: 91;
 		width: 220px;
+		max-width: calc(100vw - 16px);
+		max-height: calc(100dvh - 16px);
+		overflow-y: auto;
+		box-sizing: border-box;
 		background: var(--bg);
 		border: 1px solid var(--border);
 		border-radius: 10px;
@@ -1179,7 +1188,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		max-width: 560px;
 	}
 	.mwhen {
 		margin: 0;

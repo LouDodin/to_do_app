@@ -82,6 +82,7 @@
 		box-shadow: var(--shadow-pop);
 		width: 400px;
 		max-width: calc(100vw - 32px);
+		box-sizing: border-box;
 		max-height: calc(90vh - 48px);
 		display: flex;
 		flex-direction: column;
@@ -122,10 +123,27 @@
 		font-size: var(--fs-lg);
 		font-weight: 600;
 		margin: 0;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
+	.body > :global(*) {
+		min-width: 0;
+		max-width: 100%;
+	}
+	.body :global(input),
+	.body :global(select),
+	.body :global(textarea) {
+		box-sizing: border-box;
+		max-width: 100%;
+		min-width: 0;
+	}
+	/* Nothing inside a window may be wider than it, on any screen (2 Dec 2026, Lou): its content
+	   shrinks and wraps; fields take the width there is. */
 	.body {
 		padding: 16px 20px 20px;
 		overflow-y: auto;
+		overflow-x: hidden;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;

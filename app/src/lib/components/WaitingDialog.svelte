@@ -80,7 +80,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		min-width: min(420px, 80vw);
 	}
 	label,
 	.on {
@@ -106,6 +105,9 @@
 		gap: 6px;
 		align-items: center;
 	}
+	.quick input[type='date'] {
+		flex: 1 1 150px;
+	}
 	.opt {
 		font-size: var(--fs-sm);
 		padding: 4px 10px;
@@ -127,6 +129,7 @@
 		display: flex;
 		gap: 8px;
 		align-items: center;
+		flex-wrap: wrap;
 	}
 	.grow {
 		flex: 1;

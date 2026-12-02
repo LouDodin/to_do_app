@@ -353,6 +353,19 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 2 Dec 2026: windows that fit every screen
+
+App only. Lou: the Waiting for window spilled out of its frame; "check all panels of the app, on every kind of screen".
+
+| Found | Fixed |
+|---|---|
+| Waiting for window: its date row was wider than the window (a fixed minimum width) | The row and the buttons wrap; every window (`Modal`) now keeps its content inside: fields never wider than the window, long words wrap, no sideways scrolling. |
+| Planner block menu ran past the bottom of a phone screen | Placed from its real height, never taller than the screen (scrolls if needed). |
+| `m` (project picker) showed nothing on a narrow list when the task had no project shown | A property opens even when its cell is hidden while empty. |
+| Meeting details | The wider window, so long links and guest lists fit. |
+
+Test: `e2e/dialogs.mjs` opens every window and menu (New task with Waiting for, Waiting for, labels, project picker, start date, Help centre and its tabs, New project / label / filter, search results, Planner block menu, repeat, meeting details, the phone's long-press menu) at 320, 390, 768 and 1280 px and checks nothing leaves it or the screen: 55/55. `e2e/widths.mjs`: 160/160.
+
 ## 1 Dec 2026 (later): Waiting for from the start, editing on every page
 
 App only.

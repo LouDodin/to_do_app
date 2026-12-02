@@ -12,6 +12,14 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
+		id: '2026-12-02',
+		date: '2 Dec 2026',
+		title: 'Windows that fit every screen',
+		items: [
+			'Windows and menus stay inside the screen on a phone, a tablet and a computer: the Waiting for window no longer spills out, the Planner’s block menu no longer runs past the bottom, and the project picker (m) opens on narrow lists too.'
+		]
+	},
+	{
 		id: '2026-12-01b',
 		date: '1 Dec 2026',
 		title: 'Waiting for from the start; edit everywhere',
