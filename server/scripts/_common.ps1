@@ -198,41 +198,4 @@ function New-ExportZip([string]$OutDir) {
   return $zip
 }
 
-# The two guides (docs\Tasks-user-guide.pdf, docs\Tasks-admin-guide.pdf) reach the Mac by
-# themselves whenever they change (26 Oct 2026): a dated copy, YYMMDD_<name>.pdf, goes to the
-# safeguard outbox (sent to the Mac's Downloads by "Tasks weekly safeguard") and to
-# docs\guides-archive\. Dated names, so an older copy is never replaced; nothing is ever deleted.
-# Returns how many were queued. Cheap when nothing changed (only the file time is read).
-function Add-GuidesToOutbox {
-  $docs = Join-Path $Root 'docs'
-  $outbox = Join-Path $State 'offsite-outbox'
-  $archive = Join-Path $docs 'guides-archive'
-  $record = Join-Path $State 'guides-sent.txt'   # name|last write (ticks)|sha256
-  $known = @{}
-  if (Test-Path $record) {
-    foreach ($l in Get-Content $record -ErrorAction SilentlyContinue) {
-      $p = $l.Split('|'); if ($p.Count -eq 3) { $known[$p[0]] = $p }
-    }
-  }
-  $queued = 0; $changed = $false
-  foreach ($name in @('Tasks-user-guide.pdf', 'Tasks-admin-guide.pdf')) {
-    $f = Get-Item (Join-Path $docs $name) -ErrorAction SilentlyContinue
-    if (-not $f -or $f.Length -lt 1KB) { continue }
-    # Still being copied in: wait for the next run.
-    if ($f.LastWriteTime -gt (Get-Date).AddSeconds(-30)) { continue }
-    $ticks = [string]$f.LastWriteTimeUtc.Ticks
-    if ($known[$name] -and $known[$name][1] -eq $ticks) { continue }
-    $sha = (Get-FileHash $f.FullName -Algorithm SHA256).Hash
-    if ($known[$name] -and $known[$name][2] -eq $sha) { $known[$name] = @($name, $ticks, $sha); $changed = $true; continue }
-    $dated = '{0}_{1}' -f (Get-Date -Format 'yyMMdd'), $name
-    New-Item -ItemType Directory -Force $outbox, $archive | Out-Null
-    $target = Join-Path $archive $dated
-    $n = 2
-    while (Test-Path $target) { $target = Join-Path $archive ('{0}_{1}-{2}' -f (Get-Date -Format 'yyMMdd'), [IO.Path]::GetFileNameWithoutExtension($name), "$n.pdf"); $n++ }
-    Copy-Item $f.FullName $target -Force
-    Copy-Item $f.FullName (Join-Path $outbox (Split-Path $target -Leaf)) -Force
-    $known[$name] = @($name, $ticks, $sha); $changed = $true; $queued++
-  }
-  if ($changed) { ($known.Values | ForEach-Object { $_ -join '|' }) | Set-Content -Encoding utf8 $record }
-  return $queued
-}
+# (2 Dec 2026) Add-GuidesToOutbox removed: the guides are on GitHub, no longer sent to the Mac.

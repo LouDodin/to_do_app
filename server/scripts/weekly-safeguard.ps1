@@ -9,8 +9,8 @@
 #      checked (readable, complete) before it goes to the outbox
 #   3. sends whatever is in the outbox (state\offsite-outbox) to the Mac. The Mac is often asleep:
 #      what cannot be sent waits there and is retried every hour. Sent files leave the outbox.
-#   4. a new version of the User guide or the Admin guide goes too, as YYMMDD_<name>.pdf
-#      (Add-GuidesToOutbox in _common.ps1; also kept in docs\guides-archive\)
+#   4. (2 Dec 2026) the guides no longer go to the Mac: they are on GitHub. A guide copy still
+#      waiting in the outbox from before is taken out of it (docs\guides-archive\ keeps it).
 #   5. writes state\offsite-last.txt (this run) and state\offsite-sent.txt (last file that reached
 #      the Mac), read by the hourly health check
 param([switch]$NoPause, [switch]$Hourly)
@@ -81,8 +81,7 @@ if ($dailyDue -or $fullDue) { ('{0}|{1}' -f $(if ($dailyDue) { $today } else { $
 # At most 14 daily copies wait if the Mac stays away (the older ones are still in backups\ on the PC).
 Get-ChildItem $outbox -Filter 'tasks-data-*.db' | Sort-Object Name -Descending | Select-Object -Skip 14 | Remove-Item -Force
 
-$g = Add-GuidesToOutbox
-if ($g -gt 0) { $script:quiet = $false; Ok "$g new guide(s) ready to send" }
+Get-ChildItem $outbox -Filter '*_Tasks-*-guide*.pdf' -ErrorAction SilentlyContinue | Remove-Item -Force
 
 Step 'Sending to the Mac'
 $pending = @(Get-ChildItem $outbox -File | Sort-Object Name)

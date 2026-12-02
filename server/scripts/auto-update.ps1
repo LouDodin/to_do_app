@@ -14,8 +14,8 @@
 #     Anything else is refused. A request runs once: it is renamed <name>.done-<time> (or
 #     .refused-<time>), and the result goes to requests\<name>.result.txt.
 #
-#  3. a new User guide or Admin guide PDF in docs\: a dated copy (YYMMDD_<name>.pdf) is queued for
-#     the Mac and "Tasks weekly safeguard" is started at once to send it (otherwise within the hour).
+#  3. (removed 2 Dec 2026) new guide PDFs are no longer sent to the Mac: they are on GitHub
+#     (LouDodin/to_do_app, server/docs/).
 #
 #  4. power watch (10 Nov 2026), every minute: on battery for 1 h 30 (11 Nov; and the charge has
 #     really gone down), or at 20 % or less, an
@@ -127,14 +127,6 @@ if (Test-Path $Lock) {
   if ((Get-Item $Lock).LastWriteTime -gt (Get-Date).AddMinutes(-45)) { exit 0 }
   Remove-Item $Lock -Force -ErrorAction SilentlyContinue   # left by a run that was killed
 }
-# 3. New guides: cheap check (file times), so it runs every minute.
-try {
-  if ((Add-GuidesToOutbox) -gt 0) {
-    Add-Content -Path $History -Value ('{0}|ok|guides|new guide PDF queued for the Mac|' -f (Get-Date -Format 's')) -Encoding UTF8
-    Start-ScheduledTask -TaskName 'Tasks weekly safeguard' -ErrorAction SilentlyContinue
-  }
-} catch { }
-
 $zip = Join-Path $Root 'app-next.zip'
 $pending = @(Get-ChildItem $Requests -Filter '*.request' -ErrorAction SilentlyContinue)
 $zipReady = (Test-Path $zip) -and ((Get-Item $zip).LastWriteTime -lt (Get-Date).AddSeconds(-30))  # fully copied

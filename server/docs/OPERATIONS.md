@@ -26,7 +26,6 @@ Run `install-auto-update` once (as administrator). The scheduled task "Tasks aut
 | Waiting | What happens |
 |---|---|
 | `app-next.zip` in `todo-server\` | `deploy-app` runs (previous version kept; put back by itself if the new one does not answer). A file that is not an app build is set aside as `app-next-refused-<time>.zip`. |
-| A new `docs\Tasks-user-guide.pdf` or `docs\Tasks-admin-guide.pdf` | A dated copy `YYMMDD_<name>.pdf` goes to `docs\guides-archive\` and to the Mac's outbox, and "Tasks weekly safeguard" is started at once to send it (the Mac gets it in Downloads when awake; otherwise retried every hour). Dated names: an older copy is never replaced, nothing deletes them. |
 | `requests\<name>.request` | `scripts\<name>.ps1` runs, for these only: `update-vikunja` (the file may hold a version like `v2.8.0`), `restart-server`, `health-check-now`, `repair-services`, `backup-now`, `rollback-app`, `create-user` (the file holds `username|e-mail`; the PC makes a random temporary password and sends it only to the Mac's Downloads as `YYMMDD_Tasks-account-<username>.txt`, never into a log or a result). Anything else is refused. `rollback-vikunja` is not on the list: it asks you to confirm at the PC. |
 
 Results: `requests\<name>.result.txt`, `state\auto-update-last.txt`, `state\auto-update-history.log`, the usual log of each script in `logs\`, and a line **Auto-update** in Help > Status (a warning if the last one failed).

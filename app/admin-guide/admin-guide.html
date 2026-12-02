@@ -194,7 +194,6 @@ table.scripts td:nth-child(2) { text-align: center; color: var(--green); font-we
 		<tr><td>Database backup (all accounts), checked</td><td>Every night, 03:00, 30 kept</td><td><code>backups\backup.log</code>; Status "Backups"</td></tr>
 		<tr><td>Copy to the Mac (Tailscale): database</td><td>Daily, retried hourly while the Mac sleeps</td><td>Mac Downloads <code>tasks-data-&lt;date&gt;.db</code>; Status "Off-PC copy"</td></tr>
 		<tr><td>Copy to the Mac: whole server</td><td>Every Sunday</td><td>Mac Downloads <code>tasks-server-&lt;date&gt;.zip</code></td></tr>
-		<tr><td>New User guide / Admin guide to the Mac</td><td>Within minutes of each update (when the Mac is awake)</td><td>Mac Downloads <code>YYMMDD_Tasks-user-guide.pdf</code>, <code>YYMMDD_Tasks-admin-guide.pdf</code>; every version also in <code>docs\guides-archive\</code></td></tr>
 		<tr><td>Health check (about 30 checks)</td><td>Every hour</td><td>? → Status; <code>state\health-report.html</code>; <code>logs\health.log</code></td></tr>
 		<tr><td>GTD automations, per account</td><td>Every minute</td><td>Status "Automations"; <code>logs\automations.log</code></td></tr>
 		<tr><td>today / week labels from due dates (since 20 Nov 2026), per account</td><td>Every minute (part of the automations, step "today/week labels")</td><td>Due today or earlier → <b>today</b>; due later this week (to Sunday) → <b>week</b>, unless on today. Never both: today wins. It only adds; a label given by hand is never removed because of the date. <code>logs\automations.log</code></td></tr>
@@ -449,7 +448,7 @@ table.scripts td:nth-child(2) { text-align: center; color: var(--green); font-we
 		<tr><td><b>This device only</b></td><td><code>localStorage</code>: appearance (<code>appearance_v1</code>: Light, Black or Like the device, shades of grey; with Black the page links <code>manifest-black.webmanifest</code> and the black icons), folded sections, completed and pending tasks shown on a project page</td><td>Anything that must reach the other devices</td></tr>
 		<tr><td><b>? Help centre</b></td><td>About the app itself: Help, Updates, Status, Settings (tabs). <code>/settings?tab=…</code> opens it as a page.</td><td>Tasks, places</td></tr>
 	</table>
-	<p><b>You get them by yourself</b>: each new version arrives in the Mac's <b>Downloads</b> folder as <code>YYMMDD_Tasks-user-guide.pdf</code> / <code>YYMMDD_Tasks-admin-guide.pdf</code> (dated, so no older copy is ever replaced), and every version is kept on the PC in <code>docs\guides-archive\</code>. Nothing deletes them.</p>
+	<p><b>Where to find them</b> (since 2 Dec 2026): on GitHub, <code>LouDodin/to_do_app</code>, in <code>server/docs/</code> (each version in the history), and on the PC in <code>docs\</code>. They are no longer sent to the Mac; older copies stay in <code>docs\guides-archive\</code>.</p>
 	<p>The sources are in the app's source (<code>app-source\guide\</code> and <code>app-source\admin-guide\</code>), and the version date is on each cover. If a guide looks out of date, tell Claude: it is a bug.</p>
 	<h3>Where to read more</h3>
 	<table>
