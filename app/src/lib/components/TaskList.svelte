@@ -13,10 +13,10 @@
 	import { goto } from '$app/navigation';
 	import { SelectionStore } from '../stores/selection.svelte';
 	import { activeList } from '../stores/activeList.svelte';
-	import { completeTask, deleteTask, validateTask, moveTaskToProject } from '../actions/tasks';
+	import { completeTask, deleteTask, validateTask, moveTaskToProject, setTaskOngoing } from '../actions/tasks';
 	import { getInboxProject } from '../db/queries';
 	import { toastStore } from '../stores/toast.svelte';
-	import { isInboxProject, isTaskPending } from '../utils/context';
+	import { isInboxProject, isTaskPending, isOngoing } from '../utils/context';
 	import { liveState } from '../db/live.svelte';
 	import { db } from '../db/schema';
 	import TaskRow from './TaskRow.svelte';
@@ -130,8 +130,18 @@
 		registerList(listId, ids);
 	});
 	$effect(() => () => unregisterList(listId));
-	function pick(id: number, mode: 'toggle' | 'range') {
+	function pick(id: number, mode: 'toggle' | 'range' | 'menu') {
 		activeList.setActive(listId);
+		// Right-click (3 Dec 2026, Lou: "the same menu as for several tasks"): the bar for this task,
+		// or for the selection it is part of.
+		if (mode === 'menu') {
+			if (!multiSelect.ids.includes(id)) {
+				clearMulti();
+				toggleMulti(id, listId);
+			}
+			selection.select(id);
+			return;
+		}
 		if (mode === 'range' && multiSelect.anchorList === listId && multiSelect.anchorId !== null) rangeMulti(id, listId, ids);
 		else toggleMulti(id, listId);
 	}
@@ -224,6 +234,11 @@
 				e.preventDefault();
 				closeAllPopovers();
 				waitingFor = id;
+			} else if (e.key === 'p' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+				// Ongoing (3 Dec 2026): on or off.
+				e.preventDefault();
+				const t = tasks.find((x) => x.id === id);
+				if (t) void setTaskOngoing(id, !isOngoing(t)).then(() => toastStore.success(isOngoing(t) ? 'No longer ongoing' : 'Ongoing'));
 			} else if (e.key === 'Enter' || e.key === 'o') {
 				e.preventDefault();
 				goto(`/task/${id}`);

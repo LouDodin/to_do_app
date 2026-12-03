@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { tomorrowReview, weeklyReview, reviewable } from './reviews';
+import type { VikunjaProject, VikunjaTask } from '../types';
 
 const at = (y: number, mo: number, d: number, h = 12) => new Date(y, mo - 1, d, h).toISOString();
 const now = new Date(2026, 9, 19, 20, 0); // Mon 19 Oct 2026, 20:00 local
@@ -94,5 +95,17 @@ describe('candidates (13 Nov 2026)', () => {
 	it('reads the projects the saved filters leave out', () => {
 		expect([...excludedProjectIds('done = false && (project_id not in 8,19, 23)')]).toEqual([8, 19, 23]);
 		expect(excludedProjectIds(undefined).size).toBe(0);
+	});
+});
+
+import { plannable } from './reviews';
+describe('plannable (3 Dec 2026)', () => {
+	const P = (id: number, title: string, o: Record<string, unknown> = {}) => ({ id, title, ...o }) as unknown as VikunjaProject;
+	const T = (id: number, project_id: number, labels: string[] = ['ctx:validated']) =>
+		({ id, title: `t${id}`, project_id, done: false, labels: labels.map((title, i) => ({ id: i + 1, title })) }) as unknown as VikunjaTask;
+	const projects = [P(1, 'Inbox'), P(2, 'Work'), P(3, 'Later', { is_pending: true }), P(4, 'Inside later', { parent_project_id: 3 }), P(5, 'Shopping')];
+	it('leaves out the Inbox, shopping, pending projects and tasks', () => {
+		const tasks = [T(1, 1), T(2, 2), T(3, 3), T(4, 4), T(5, 5), T(6, 2, ['ctx:validated', 'shopping']), T(7, 2, ['ctx:validated', 'ctx:pending'])];
+		expect(plannable(tasks, projects).map((t) => t.id)).toEqual([2]);
 	});
 });

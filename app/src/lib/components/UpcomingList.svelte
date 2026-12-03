@@ -2,6 +2,7 @@
 	import { pageSearch } from '../stores/pageSearch.svelte';
 	import { matchText } from '../utils/selfFilter';
 	import { inArea } from '../stores/areaFilter.svelte';
+	import { plannable } from '../utils/reviews';
 	// The Planner's List view (30 Nov 2026: Upcoming merged into the Planner, Lou), ex-Upcoming page
 	// (13 Nov 2026, idea from Things; redone the same day, "modern and plain").
 	// At the top, a strip of the next 7 days (a dot under a day with something; a click jumps to
@@ -38,7 +39,8 @@
 	// And All / Pro / Perso (3 Dec 2026).
 	const searched = $derived.by(() => {
 		const byId = new Map(projects.value.map((p) => [p.id, p]));
-		return tasks.value.filter((t) => inArea(t, byId) && (!pageSearch.q.trim() || matchText(t, pageSearch.q, pageSearch.projects.get(t.project_id) ?? '')));
+		// Only what can be planned: no Inbox, shopping, pending project or task (3 Dec 2026).
+		return plannable(tasks.value, projects.value).filter((t) => inArea(t, byId) && (!pageSearch.q.trim() || matchText(t, pageSearch.q, pageSearch.projects.get(t.project_id) ?? '')));
 	});
 	const u = $derived(upcoming(searched, projects.value, now));
 

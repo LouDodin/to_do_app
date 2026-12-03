@@ -267,6 +267,8 @@
 		['g d', 'Completed'],
 		['g r · g f', 'Library · Waiting for'],
 		['w', 'Waiting for (a task selected)'],
+		['p', 'Ongoing, on or off (a task selected)'],
+		['Right-click', 'The actions of several tasks, for that task'],
 		['g t · g w · g b', 'Tomorrow · Weekly · Bin'],
 		['? · g u · g s', 'Help · Updates · Settings'],
 		['↑ ↓ or k j', 'Move in a list'],

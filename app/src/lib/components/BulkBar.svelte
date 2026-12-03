@@ -2,19 +2,19 @@
 	import { shown } from '../stores/features.svelte';
 	// The bar for several selected tasks (5 Nov 2026; redesigned 11 Nov 2026). On the left, how
 	// many are selected, × to clear and "Select all"; then one button per kind of change: Complete,
-	// Move (project, section), Labels, Due, then Pending, Shopping, Inbox directly (11 Nov 2026: no
+	// Move (project, section), Labels, Due, then Ongoing (3 Dec 2026), Pending, Shopping, Inbox directly (11 Nov 2026: no
 	// "More" menu; a white bar), Abandon (19 Nov 2026) and Bin. Every action ends the selection (11 Nov 2026, Lou: "unselect
 	// them as soon as one thing has been done").
 	// One Undo (Ctrl/⌘+Z) takes back each change.
 	import { multiSelect, clearMulti, pageSections, selectAll, selectableIds } from '../stores/multiSelect.svelte';
-	import { moveTaskToProject, completeTask, deleteTask, abandonTask, moveTaskToSection, validateTask, addTaskLabel, removeTaskLabel, updateTask, setTaskPending } from '../actions/tasks';
+	import { moveTaskToProject, completeTask, deleteTask, abandonTask, moveTaskToSection, validateTask, addTaskLabel, removeTaskLabel, updateTask, setTaskPending, setTaskOngoing } from '../actions/tasks';
 	import { setShopping, isShopping } from '../actions/shopping';
 	import { setLibrary, isLibrary } from '../actions/library';
 	import WaitingDialog from './WaitingDialog.svelte';
 	import { recorded } from '../stores/history.svelte';
 	import { db } from '../db/schema';
 	import { liveState } from '../db/live.svelte';
-	import { isInboxProject, isContextLabel, isTaskPending } from '../utils/context';
+	import { isInboxProject, isContextLabel, isTaskPending, isOngoing } from '../utils/context';
 	import { endOfDayIso } from '../utils/dates';
 	import { sortLabels } from '../utils/labelSort';
 	import { settings } from '../stores/settings.svelte';
@@ -51,6 +51,7 @@
 		return k === 0 ? 'none' : k === chosen.value.length ? 'all' : 'some';
 	}
 	const allPending = $derived(chosen.value.length > 0 && chosen.value.every((t) => isTaskPending(t)));
+	const allOngoing = $derived(chosen.value.length > 0 && chosen.value.every((t) => isOngoing(t)));
 	const allShopping = $derived(chosen.value.length > 0 && chosen.value.every((t) => isShopping(t)));
 	const allLibrary = $derived(chosen.value.length > 0 && chosen.value.every((t) => isLibrary(t)));
 	let waitingIds = $state<number[] | null>(null);
@@ -139,6 +140,13 @@
 		toastStore.success(on ? `${plural(n)} on hold` : `${plural(n)} resumed`);
 		clearMulti();
 	}
+	// Ongoing (3 Dec 2026, Lou): started, in progress; the home page's Ongoing block.
+	async function ongoing(on: boolean) {
+		menu = null;
+		await each(on ? `Mark ${plural(n)} ongoing` : `${plural(n)} no longer ongoing`, (id) => setTaskOngoing(id, on));
+		toastStore.success(on ? `${plural(n)} ongoing` : `${plural(n)} no longer ongoing`);
+		clearMulti();
+	}
 	async function library(on: boolean) {
 		menu = null;
 		await each(on ? `Put ${plural(n)} in the Library` : `Take ${plural(n)} out of the Library`, (id) => setLibrary(id, on));
@@ -209,6 +217,7 @@
 			<button class="act" class:open={menu === 'labels'} onclick={() => open('labels')} aria-expanded={menu === 'labels'}><Icon name="tag" /><span>Labels</span></button>
 			<button class="act" class:open={menu === 'date'} onclick={() => open('date')} aria-expanded={menu === 'date'}><Icon name="calendar" /><span>Due</span></button>
 			<span class="sep" aria-hidden="true"></span>
+			<button class="act" class:on={allOngoing} onclick={() => ongoing(!allOngoing)} aria-pressed={allOngoing} title={allOngoing ? 'No longer ongoing' : 'Started, in progress (key p)'}><Icon name="play" /><span>Ongoing</span></button>
 			<button class="act" class:on={allPending} onclick={() => pending(!allPending)} aria-pressed={allPending} title={allPending ? 'Resume them (no longer on hold)' : 'Put them on hold'}><Icon name="pause" /><span>{allPending ? 'Resume' : 'Pending'}</span></button>
 			{#if shown('page:shopping')}<button class="act" class:on={allShopping} onclick={() => shopping(!allShopping)} aria-pressed={allShopping} title={allShopping ? 'Take them off the Shopping list' : 'Put them on the Shopping list'}><Icon name="cart" /><span>Shopping</span></button>{/if}
 			{#if shown('page:library')}<button class="act" class:on={allLibrary} onclick={() => library(!allLibrary)} aria-pressed={allLibrary} title={allLibrary ? 'Take them out of the Library' : 'Books, films, series…: into the Library'}><Icon name="book" /><span>Library</span></button>{/if}

@@ -152,7 +152,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
 	check('phone: a long press opens the task menu', (await sheet.count()) === 1, title);
 	check('phone: the long press did not open the task page', new URL(p.url()).pathname === '/', p.url());
 	const items = (await sheet.locator('.item > span:first-child').allTextContents()).join(',');
-	check('phone: menu has Select several, Project, Labels, Due date, Start date, Waiting for, Library, Open, Bin', items === 'Select several tasks,Project,Labels,Due date,Start date,Waiting for…,To the Library,Open the task,Abandon,Move to the Bin', items);
+	check('phone: menu has Select several, Project, Labels, Due date, Start date, Ongoing, Waiting for, Library, Open, Bin', items === 'Select several tasks,Project,Labels,Due date,Start date,Ongoing,Waiting for…,To the Library,Open the task,Abandon,Move to the Bin', items);
 	if (shots) await p.screenshot({ path: `${shots}/oct19-phone-sheet.png` });
 	await p.goBack(); await p.waitForTimeout(600);
 	check('phone: back closes the menu', (await sheet.count()) === 0 && new URL(p.url()).pathname === '/');

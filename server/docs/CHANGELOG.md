@@ -353,6 +353,16 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 3 Dec 2026 (later): the Planner offers only what can be planned; right-click; Ongoing everywhere
+
+App only. Lou: "in the planner, don't show pending projects, neither Inbox, neither Shopping"; "right click on a task should open the same menu as when you select several tasks. Also add the possibility to mark tasks as ongoing".
+
+- `plannable()` (`utils/reviews.ts`, tested): the reviewable tasks less the Inbox (not validated, or in the Inbox project), shopping items (the mark or the Shopping project), pending tasks and the tasks of a pending project (or one inside it). The Planner's panel and List use it; the grid still shows what was placed there.
+- Right-click on a task (computer): the bar of several tasks for that task, shown selected; for the whole selection if the task is part of it (`TaskList` pick mode `menu`). Right-click on the circle keeps its own meaning (validate and complete). The phone keeps its long-press menu.
+- Ongoing: a button in the bar (`setTaskOngoing`, with Undo), an entry in the phone's long-press menu, the key `p` on a selected task; a `play` icon. Listed in Help › Shortcuts.
+
+Tests: `e2e/dec03b.mjs` (12), `e2e/dec03c.mjs` (9).
+
 ## 3 Dec 2026: a calmer Planner, group by project, weekly tasks
 
 App only. Lou (in French): tick a task in the Planner; fewer colours (labels, projects with emoji) and a label filter, keeping the due-date groups; Pro/Perso took her out of the Planner; tasks by project as an alternative to by due date (Planner, Tomorrow); weekly recurring tasks in the Weekly review.

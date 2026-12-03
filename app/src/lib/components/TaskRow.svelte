@@ -76,7 +76,7 @@
 		onCloseLabelPopover: () => void;
 		onCloseMovePopover: () => void;
 		// Add or remove this task from the selection of several tasks ('range': Shift).
-		onPick?: (mode: 'toggle' | 'range') => void;
+		onPick?: (mode: 'toggle' | 'range' | 'menu') => void;
 	} = $props();
 	const picked = $derived(isMultiSelected(task.id));
 	const selecting = $derived(multiSelect.ids.length > 0);
@@ -441,7 +441,14 @@
 		else onSelect(e);
 	}}
 	oncontextmenu={(e) => {
-		if (!viewport.phone || isEditing) return;
+		if (isEditing) return;
+		// Computer: right-click opens the bar of several tasks, for this one (3 Dec 2026).
+		if (!viewport.phone) {
+			if (!onPick || (e.target as HTMLElement).closest('input, textarea, a, .chip')) return;
+			e.preventDefault();
+			onPick('menu');
+			return;
+		}
 		e.preventDefault();
 		if (!sheetOpen) openSheet(pressTimer !== undefined);
 	}}

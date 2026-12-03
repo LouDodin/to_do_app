@@ -12,10 +12,12 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
-		id: '2026-12-03',
+		id: '2026-12-03b',
 		date: '3 Dec 2026',
 		title: 'A calmer Planner, weekly tasks',
 		items: [
+			'The Planner no longer offers the Inbox, shopping items, tasks on hold or the tasks of pending projects.',
+			'Right-click a task: the bar of several tasks opens for it. Ongoing is in that bar, in the phone’s long-press menu, and on the key p.',
 			'Planner: a circle on each task of the panel completes it. The panel groups by date or by project, and can keep only one label’s tasks; projects and labels show small and grey, in the List too.',
 			'All / Pro / Perso applies to the whole Planner and to Tomorrow, and switching no longer leaves the page.',
 			'Tomorrow: To consider by date or by project.',

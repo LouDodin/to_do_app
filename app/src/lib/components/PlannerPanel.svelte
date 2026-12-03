@@ -8,7 +8,7 @@
 	import { liveState } from '../db/live.svelte';
 	import { db } from '../db/schema';
 	import { upcoming } from '../utils/upcoming';
-	import { reviewable, inInboxView, candidates, excludedProjectIds } from '../utils/reviews';
+	import { reviewable, inInboxView, candidates, excludedProjectIds, plannable } from '../utils/reviews';
 	import { isSingleTasksProject } from '../db/queries';
 	import { isTaskPending, inView, isOngoing, visibleLabels } from '../utils/context';
 	import { shown } from '../stores/features.svelte';
@@ -47,7 +47,8 @@
 		}
 	});
 	let group = $state<'due' | 'project'>('due');
-	const open = $derived(tasks.value.filter((t) => !t.done && inArea(t, byId) && matchText(t, pageSearch.q, byId.get(t.project_id)?.title ?? '')));
+	// Only what can be planned: no Inbox, shopping, pending project or task (3 Dec 2026).
+	const open = $derived(plannable(tasks.value, projects.value).filter((t) => !t.done && inArea(t, byId) && matchText(t, pageSearch.q, byId.get(t.project_id)?.title ?? '')));
 	const labelChoices = $derived.by(() => {
 		const m = new Map<number, VikunjaLabel>();
 		for (const t of open) for (const l of visibleLabels(t.labels)) m.set(l.id, l);

@@ -34,6 +34,25 @@ export function reviewable(tasks: VikunjaTask[], projects: VikunjaProject[]): Vi
 	return tasks.filter((t) => !hidden.has(t.project_id) && !(t.labels ?? []).some((l) => l.title.trim().toLowerCase() === 'library'));
 }
 
+/** What the Planner offers to plan (3 Dec 2026, Lou: "in the planner, don't show pending
+ *  projects, neither the Inbox, neither Shopping"): the reviewable tasks, less those in the Inbox,
+ *  shopping items (the mark, or the Shopping project), pending tasks, and the tasks of a pending
+ *  project or of a project inside one. */
+export function plannable(tasks: VikunjaTask[], projects: VikunjaProject[]): VikunjaTask[] {
+	const byId = new Map(projects.map((p) => [p.id, p]));
+	const out = new Set<number>();
+	const off = (p: VikunjaProject | undefined): boolean => {
+		for (let x = p, i = 0; x && i < 20; x = x.parent_project_id ? byId.get(x.parent_project_id) : undefined, i++) {
+			if (x.is_pending) return true;
+			if (!x.parent_project_id && x.title.trim().toLowerCase() === 'shopping') return true;
+		}
+		return false;
+	};
+	for (const p of projects) if (off(p)) out.add(p.id);
+	const has = (t: VikunjaTask, l: string) => (t.labels ?? []).some((x) => x.title.trim().toLowerCase() === l);
+	return reviewable(tasks, projects).filter((t) => !out.has(t.project_id) && !inInboxView(t, byId) && !has(t, 'shopping') && !isTaskPending(t));
+}
+
 /** Waiting in the Inbox view: not validated yet, or still in the Inbox project. */
 export function inInboxView(t: VikunjaTask, byId: Map<number, VikunjaProject>): boolean {
 	return inReview(t) || isInboxProject(t.project_id, byId);

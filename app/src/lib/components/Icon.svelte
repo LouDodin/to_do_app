@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Plain one-colour line icons (they take the surrounding text colour),
 	// instead of the OS's coloured emoji, so they look the same everywhere.
-	let { name, size = 16 }: { name: 'home' | 'trash' | 'calendar' | 'moon' | 'search' | 'plus' | 'undo' | 'redo' | 'check' | 'folder' | 'tag' | 'more' | 'close' | 'inbox' | 'pause' | 'cart' | 'upcoming' | 'link' | 'abandon' | 'planner' | 'filter' | 'book' | 'hourglass'; size?: number } = $props();
+	let { name, size = 16 }: { name: 'home' | 'trash' | 'calendar' | 'moon' | 'search' | 'plus' | 'undo' | 'redo' | 'check' | 'folder' | 'tag' | 'more' | 'close' | 'inbox' | 'pause' | 'cart' | 'upcoming' | 'link' | 'abandon' | 'planner' | 'filter' | 'book' | 'hourglass' | 'play'; size?: number } = $props();
 </script>
 
 <svg
@@ -70,6 +70,9 @@
 	{:else if name === 'inbox'}
 		<path d="M3.5 13.5 6 5.5h12l2.5 8V19h-17Z" />
 		<path d="M3.5 13.5H9a3 3 0 0 0 6 0h5.5" />
+	{:else if name === 'play'}
+		<circle cx="12" cy="12" r="8.5" />
+		<path d="M10.5 8.8v6.4l5-3.2z" />
 	{:else if name === 'pause'}
 		<circle cx="12" cy="12" r="8.5" />
 		<path d="M10 9v6M14 9v6" />

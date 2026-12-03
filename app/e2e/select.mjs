@@ -61,7 +61,7 @@ const open = async (opts) => {
 	await bar.getByRole('button', { name: 'Clear the selection' }).click(); await p.waitForTimeout(200);
 	check('× clears it', (await bar.count()) === 0);
 	await row('one').locator('.pick').click(); await p.waitForTimeout(200);
-	const spot = await p.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return { x: m.right - 30, y: m.bottom - 30 }; });
+	const spot = await p.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return { x: m.right - 30, y: m.top + (m.bottom - m.top) / 2 }; }); // the middle: the bar (3 Dec 2026: wider) sits at the bottom
 	const what = await p.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, spot);
 	await p.mouse.click(spot.x, spot.y); await p.waitForTimeout(200);
 	check('a click on an empty part of the page clears it', (await bar.count()) === 0, what);
@@ -72,7 +72,7 @@ const open = async (opts) => {
 	// The actions
 	await row('one').hover(); await row('one').locator('.pick').click(); await row('two').click(); await p.waitForTimeout(300);
 	const acts = await bar.locator('.act').allInnerTexts();
-	check('the bar: Complete, Move, Labels, Due, Pending, Shopping, Library, Waiting, Inbox, Abandon, Bin (no More menu)', acts.map((a) => a.trim()).join('|') === 'Complete|Move|Labels|Due|Pending|Shopping|Library|Waiting|Inbox|Abandon|Bin', JSON.stringify(acts));
+	check('the bar: Complete, Move, Labels, Due, Ongoing (3 Dec 2026), Pending, Shopping, Library, Waiting, Inbox, Abandon, Bin (no More menu)', acts.map((a) => a.trim()).join('|') === 'Complete|Move|Labels|Due|Ongoing|Pending|Shopping|Library|Waiting|Inbox|Abandon|Bin', JSON.stringify(acts));
 	check('the bar is white', (await bar.evaluate((e) => getComputedStyle(e).backgroundColor)) === 'rgb(255, 255, 255)');
 	// 11 Nov 2026: every action ends the selection
 	const reselect = async () => { if ((await bar.count()) === 0) { await row('one').hover(); await row('one').locator('.pick').click(); await row('two').click(); await p.waitForTimeout(300); } };
