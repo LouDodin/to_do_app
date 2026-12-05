@@ -353,6 +353,15 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 5 Dec 2026 (later): Library: Origin, a default filter
+
+App only. Lou: "Add a column Origin that I'll fill manually. Add the possibility to define the by default filter."
+
+- **Origin**: a column after Comments, filled by hand, in the first line too, on the task page's Library box, and searched. It is the item's `source` field (the old "From"), so what was noted there before shows again.
+- **Default filter**: **Make default** saves the current Type/Theme/Status filters in the account (`frontend_settings.tasks_library_filter`); the page opens with them on every device. "Default" shows when in use; **Back to default** returns to it; a value removed from a list leaves the default filter too.
+
+Tests: `e2e/dec05b.mjs` (11).
+
 ## 5 Dec 2026: the Library, reworked
 
 App and PC (`automations/library.py`, `webhook_listener.py`: restart). Lou: Type, Themes (several), Title, Author, Date, Comments, Status; types, themes and statuses from lists she can add to and remove from (removing empties the items); filters by type, theme and status, alone or combined; a new entry with any field; the author found automatically, in another colour, nothing else (no links); one line per item.

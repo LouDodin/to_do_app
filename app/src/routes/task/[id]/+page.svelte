@@ -332,6 +332,7 @@
 				<label>Status <select value={lib.status ?? ''} onchange={(e) => setLibraryInfo(taskId, { status: (e.target as HTMLSelectElement).value })}><option value="">—</option>{#each [...libraryLists.lists.statuses, ...(lib.status && !libraryLists.lists.statuses.includes(lib.status) ? [lib.status] : [])] as x (x)}<option>{x}</option>{/each}</select></label>
 				<label>Author <input type="text" class:auto-filled={(lib.auto ?? '').includes('author')} value={lib.author ?? ''} onchange={(e) => setLibraryInfo(taskId, { author: (e.target as HTMLInputElement).value })} /></label>
 				<label>Date <input type="text" class:auto-filled={(lib.auto ?? '').includes('year')} value={lib.year ?? ''} onchange={(e) => setLibraryInfo(taskId, { year: (e.target as HTMLInputElement).value })} /></label>
+				<label>Origin <input type="text" value={lib.source ?? ''} onchange={(e) => setLibraryInfo(taskId, { source: (e.target as HTMLInputElement).value })} /></label>
 				{#if lib.themes?.length}<span class="lib-themes">{lib.themes.join(', ')}</span>{/if}
 			</div>
 		{/if}

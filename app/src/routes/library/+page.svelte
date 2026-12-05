@@ -13,7 +13,7 @@
 	import { isLibrary, addLibraryItem, setLibraryInfo, setLibraryComments } from '$lib/actions/library';
 	import { completeTask, updateTask } from '$lib/actions/tasks';
 	import { parseTaskDescription, type LibraryInfo } from '$lib/utils/taskMeta';
-	import { libraryLists, addListValue, type ListKind } from '$lib/stores/libraryLists.svelte';
+	import { libraryLists, addListValue, setDefaultFilter, type ListKind } from '$lib/stores/libraryLists.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import ChoicePop from '$lib/components/ChoicePop.svelte';
 	import LibraryListsDialog from '$lib/components/LibraryListsDialog.svelte';
@@ -35,9 +35,30 @@
 
 	// Filters: within one, any of the values; together, all of them.
 	const NONE = '\u0000none';
-	let fType = $state<string[]>([]);
-	let fTheme = $state<string[]>([]);
-	let fStatus = $state<string[]>([]);
+	// The page opens with the default filter (5 Dec 2026), saved with "Make default".
+	const D = () => libraryLists.defaultFilter;
+	let fType = $state<string[]>([...D().types]);
+	let fTheme = $state<string[]>([...D().themes]);
+	let fStatus = $state<string[]>([...D().statuses]);
+	let touched = false;
+	$effect(() => {
+		// The account's default arrives after the page opened: applied unless the filters were changed.
+		const d = libraryLists.defaultFilter;
+		if (!touched) ((fType = [...d.types]), (fTheme = [...d.themes]), (fStatus = [...d.statuses]));
+	});
+	const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+	const isDefault = $derived(same(fType, libraryLists.defaultFilter.types) && same(fTheme, libraryLists.defaultFilter.themes) && same(fStatus, libraryLists.defaultFilter.statuses));
+	const hasDefault = $derived(Object.values(libraryLists.defaultFilter).some((x) => x.length));
+	function setF(k: 'type' | 'theme' | 'status', v: string[]) {
+		touched = true;
+		if (k === 'type') fType = v;
+		else if (k === 'theme') fTheme = v;
+		else fStatus = v;
+	}
+	async function makeDefault() {
+		await setDefaultFilter({ types: fType, themes: fTheme, statuses: fStatus });
+		toastStore.success(fType.length + fTheme.length + fStatus.length ? 'The Library opens with this filter' : 'The Library opens with no filter');
+	}
 	const keep = (f: string[], v: string | undefined) => !f.length || f.includes(v || NONE);
 	const items = $derived(
 		all.filter(
@@ -45,7 +66,7 @@
 				keep(fType, m.type) &&
 				keep(fStatus, m.status) &&
 				(!fTheme.length || (m.themes?.length ? m.themes.some((x) => fTheme.includes(x)) : fTheme.includes(NONE))) &&
-				matchText({ ...t, description: `${m.author ?? ''} ${m.year ?? ''} ${(m.themes ?? []).join(' ')} ${m.type ?? ''} ${m.status ?? ''} ${notes}` }, pageSearch.q)
+				matchText({ ...t, description: `${m.author ?? ''} ${m.year ?? ''} ${(m.themes ?? []).join(' ')} ${m.type ?? ''} ${m.status ?? ''} ${m.source ?? ''} ${notes}` }, pageSearch.q)
 		)
 	);
 	const filtering = $derived(fType.length + fTheme.length + fStatus.length > 0);
@@ -57,7 +78,7 @@
 	let listsOpen = $state(false);
 
 	// The first line: a new item with any field.
-	let n = $state({ type: '', themes: [] as string[], title: '', author: '', year: '', notes: '', status: '' });
+	let n = $state({ type: '', themes: [] as string[], title: '', author: '', year: '', notes: '', origin: '', status: '' });
 	async function add(e?: Event) {
 		e?.preventDefault();
 		const title = n.title.trim();
@@ -68,8 +89,9 @@
 		if (n.author.trim()) info.author = n.author.trim();
 		if (n.year.trim()) info.year = n.year.trim();
 		if (n.status) info.status = n.status;
+		if (n.origin.trim()) info.source = n.origin.trim();
 		await addLibraryItem(title, info, n.notes.trim());
-		n = { type: n.type, themes: [], title: '', author: '', year: '', notes: '', status: n.status };
+		n = { type: n.type, themes: [], title: '', author: '', year: '', notes: '', origin: '', status: n.status };
 		toastStore.success('Added to the Library');
 		(document.querySelector('.newrow input[aria-label="Title"]') as HTMLInputElement | null)?.focus();
 	}
@@ -100,14 +122,18 @@
 		<button class="fbtn" class:on={fType.length} onclick={open('f:type')}>Type{#if fType.length}: <b>{filterText(fType, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fTheme.length} onclick={open('f:theme')}>Theme{#if fTheme.length}: <b>{filterText(fTheme, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fStatus.length} onclick={open('f:status')}>Status{#if fStatus.length}: <b>{filterText(fStatus, 'none')}</b>{/if} ▾</button>
-		{#if filtering}<button class="clear" onclick={() => ((fType = []), (fTheme = []), (fStatus = []))}>Clear</button>{/if}
+		{#if filtering}<button class="clear" onclick={() => ((touched = true), (fType = []), (fTheme = []), (fStatus = []))}>Clear</button>{/if}
+		{#if !isDefault}
+			{#if hasDefault}<button class="clear" onclick={() => ((touched = true), (fType = [...libraryLists.defaultFilter.types]), (fTheme = [...libraryLists.defaultFilter.themes]), (fStatus = [...libraryLists.defaultFilter.statuses]))}>Back to default</button>{/if}
+			<button class="clear" onclick={makeDefault} title="The Library will open with this filter, on all your devices">Make default</button>
+		{:else if hasDefault}<span class="dflt" title="The Library opens with this filter">Default</span>{/if}
 		<span class="count">{items.length}{items.length !== all.length ? ` of ${all.length}` : ''}</span>
 	</div>
 
 	<div class="scroll" data-scroll-x>
 		<div class="table" role="table" aria-label="Library">
 			<div class="tr head" role="row">
-				<span role="columnheader">Type</span><span role="columnheader">Themes</span><span role="columnheader">Title</span><span role="columnheader">Author</span><span role="columnheader">Date</span><span role="columnheader">Comments</span><span role="columnheader">Status</span><span></span>
+				<span role="columnheader">Type</span><span role="columnheader">Themes</span><span role="columnheader">Title</span><span role="columnheader">Author</span><span role="columnheader">Date</span><span role="columnheader">Comments</span><span role="columnheader">Origin</span><span role="columnheader">Status</span><span></span>
 			</div>
 			<form class="tr newrow" role="row" aria-label="New item" onsubmit={add}>
 				<select class="cell" bind:value={n.type} aria-label="Type"><option value="">Type</option>{#each L.types as x (x)}<option>{x}</option>{/each}</select>
@@ -116,6 +142,7 @@
 				<input class="cell" type="text" bind:value={n.author} placeholder="Author (found if empty)" aria-label="Author" onkeydown={enter} />
 				<input class="cell" type="text" bind:value={n.year} placeholder="Date" aria-label="Date" inputmode="numeric" onkeydown={enter} />
 				<input class="cell" type="text" bind:value={n.notes} placeholder="Comments" aria-label="Comments" onkeydown={enter} />
+				<input class="cell" type="text" bind:value={n.origin} placeholder="Origin" aria-label="Origin" onkeydown={enter} />
 				<select class="cell" bind:value={n.status} aria-label="Status"><option value="">Status</option>{#each L.statuses as x (x)}<option>{x}</option>{/each}</select>
 				<button class="addbtn" disabled={!n.title.trim()} aria-label="Add" title="Add (Enter)">+</button>
 			</form>
@@ -134,6 +161,8 @@
 					{:else}
 						<input class="cell" role="cell" value={notes} aria-label="Comments on {t.title}" title={notes} onchange={(e) => setLibraryComments(t.id, (e.target as HTMLInputElement).value.trim())} use:inlineField />
 					{/if}
+					<!-- Origin (5 Dec 2026): filled by hand (who suggested it, where it comes from); the old "From". -->
+					<input class="cell" role="cell" value={m.source ?? ''} aria-label="Origin of {t.title}" title={m.source ?? ''} onchange={(e) => setLibraryInfo(t.id, { source: (e.target as HTMLInputElement).value.trim() })} use:inlineField />
 					<select class="cell" role="cell" value={m.status ?? ''} aria-label="Status of {t.title}" onchange={pick(t.id, 'status')}>
 						<option value="">—</option>
 						{#each withCurrent(L.statuses, m.status) as x (x)}<option>{x}</option>{/each}
@@ -152,11 +181,11 @@
 
 {#if pop}
 	{#if pop.what === 'f:type'}
-		<ChoicePop anchor={pop.anchor} label="Type" multi options={L.types} extra={[[NONE, 'No type']]} selected={fType} onChange={(v) => (fType = v)} onClose={() => (pop = null)} />
+		<ChoicePop anchor={pop.anchor} label="Type" multi options={L.types} extra={[[NONE, 'No type']]} selected={fType} onChange={(v) => setF('type', v)} onClose={() => (pop = null)} />
 	{:else if pop.what === 'f:theme'}
-		<ChoicePop anchor={pop.anchor} label="Theme" multi options={L.themes} extra={[[NONE, 'No theme']]} selected={fTheme} onChange={(v) => (fTheme = v)} onClose={() => (pop = null)} />
+		<ChoicePop anchor={pop.anchor} label="Theme" multi options={L.themes} extra={[[NONE, 'No theme']]} selected={fTheme} onChange={(v) => setF('theme', v)} onClose={() => (pop = null)} />
 	{:else if pop.what === 'f:status'}
-		<ChoicePop anchor={pop.anchor} label="Status" multi options={L.statuses} extra={[[NONE, 'No status']]} selected={fStatus} onChange={(v) => (fStatus = v)} onClose={() => (pop = null)} />
+		<ChoicePop anchor={pop.anchor} label="Status" multi options={L.statuses} extra={[[NONE, 'No status']]} selected={fStatus} onChange={(v) => setF('status', v)} onClose={() => (pop = null)} />
 	{:else if pop.what === 'new:themes'}
 		<ChoicePop anchor={pop.anchor} label="Themes" multi options={L.themes} selected={n.themes} onChange={(v) => (n.themes = v)} onAdd={adder('themes')} onClose={() => (pop = null)} />
 	{:else if pop.what.startsWith('th:')}
@@ -201,6 +230,10 @@
 		color: var(--text-dim);
 		text-decoration: underline;
 	}
+	.dflt {
+		font-size: var(--fs-xs);
+		color: var(--text-faint);
+	}
 	.count {
 		margin-left: auto;
 		font-size: var(--fs-xs);
@@ -216,7 +249,7 @@
 	/* Narrow: the title first, and it stays in view while the rest scrolls sideways. */
 	@container libtable (max-width: 700px) {
 		.tr {
-			grid-template-columns: 150px 104px 140px minmax(110px, 1fr) 60px minmax(120px, 1fr) 104px 48px;
+			grid-template-columns: 150px 104px 140px minmax(110px, 1fr) 60px minmax(120px, 1fr) 110px 104px 48px;
 		}
 		.tr > :nth-child(3) {
 			order: -1;
@@ -234,11 +267,11 @@
 		}
 	}
 	.table {
-		min-width: 960px;
+		min-width: 1080px;
 	}
 	.tr {
 		display: grid;
-		grid-template-columns: 112px 150px minmax(170px, 2fr) minmax(120px, 1.1fr) 64px minmax(130px, 1.4fr) 112px 48px;
+		grid-template-columns: 112px 150px minmax(170px, 2fr) minmax(120px, 1.1fr) 64px minmax(130px, 1.4fr) minmax(100px, 0.9fr) 112px 48px;
 		align-items: center;
 		column-gap: 6px;
 		min-height: 36px;

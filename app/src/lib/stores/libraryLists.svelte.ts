@@ -53,7 +53,39 @@ function writeLocal(l: LibraryLists) {
 	}
 }
 
-export const libraryLists = $state({ lists: readLocal() });
+// The filter the page opens with (5 Dec 2026, Lou: "define the default filter"), in the account too.
+export type LibraryFilter = Record<ListKind, string[]>;
+const FKEY = 'tasks_library_filter';
+const noFilter = (): LibraryFilter => ({ types: [], themes: [], statuses: [] });
+export function cleanFilter(v: unknown): LibraryFilter {
+	const out = noFilter();
+	if (!v || typeof v !== 'object') return out;
+	for (const k of ['types', 'themes', 'statuses'] as ListKind[]) {
+		const x = (v as Record<string, unknown>)[k];
+		if (Array.isArray(x)) out[k] = [...new Set(x.filter((y): y is string => typeof y === 'string').slice(0, 80))];
+	}
+	return out;
+}
+function readLocalFilter(): LibraryFilter {
+	try {
+		return cleanFilter(JSON.parse(localStorage.getItem(FKEY) ?? 'null'));
+	} catch {
+		return noFilter();
+	}
+}
+
+export const libraryLists = $state({ lists: readLocal(), defaultFilter: readLocalFilter(), loaded: false });
+
+/** Saves the filter the Library opens with (all empty: no filter). */
+export async function setDefaultFilter(f: LibraryFilter): Promise<void> {
+	libraryLists.defaultFilter = cleanFilter(f);
+	try {
+		localStorage.setItem(FKEY, JSON.stringify(libraryLists.defaultFilter));
+	} catch {
+		/* kept for this visit */
+	}
+	await setFrontendSetting(FKEY, libraryLists.defaultFilter).catch(() => undefined);
+}
 
 export async function loadLibraryLists(): Promise<void> {
 	if (!isConfigured()) return;
@@ -64,9 +96,19 @@ export async function loadLibraryLists(): Promise<void> {
 			libraryLists.lists = cleanLists(remote);
 			writeLocal(libraryLists.lists);
 		}
+		const f = user.settings?.frontend_settings?.[FKEY];
+		if (f !== undefined) {
+			libraryLists.defaultFilter = cleanFilter(f);
+			try {
+				localStorage.setItem(FKEY, JSON.stringify(libraryLists.defaultFilter));
+			} catch {
+				/* kept for this visit */
+			}
+		}
 	} catch {
 		/* offline: the device's copy */
 	}
+	libraryLists.loaded = true;
 }
 
 async function save(next: LibraryLists) {
@@ -88,6 +130,7 @@ export async function addListValue(kind: ListKind, value: string): Promise<strin
 /** Takes a value off a list (the items that had it are emptied by the caller: actions/library.ts). */
 export async function removeListValue(kind: ListKind, value: string): Promise<void> {
 	await save({ ...libraryLists.lists, [kind]: libraryLists.lists[kind].filter((x) => x !== value) });
+	if (libraryLists.defaultFilter[kind].includes(value)) await setDefaultFilter({ ...libraryLists.defaultFilter, [kind]: libraryLists.defaultFilter[kind].filter((x) => x !== value) });
 }
 
 /** Moves a value up or down its list. */
