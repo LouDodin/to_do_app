@@ -11,6 +11,7 @@ import { VALIDATED_LABEL, isInboxProject } from '../utils/context';
 import { recorded } from '../stores/history.svelte';
 import { parseTaskDescription, buildTaskDescription, type LibraryInfo } from '../utils/taskMeta';
 import { lookUp } from '../utils/catalogue';
+import { libraryLists } from '../stores/libraryLists.svelte';
 
 export const LIBRARY_LABEL = 'library';
 export const LIBRARY_PROJECT = 'Library';
@@ -28,6 +29,8 @@ export async function libraryProjectId(): Promise<number> {
 /** A new item, straight in the Library (not in the Inbox). Its author and year are then looked up. */
 export async function addLibraryItem(title: string, info: LibraryInfo = {}, notes = ''): Promise<number> {
 	const [label, validated, project] = await Promise.all([libraryLabelId(), ensureHiddenLabel(VALIDATED_LABEL, '4caf50'), libraryProjectId()]);
+	// No status given (the New task window's book): the first of the user's statuses (5 Dec 2026).
+	if (info.status === undefined && libraryLists.lists.statuses[0]) info = { ...info, status: libraryLists.lists.statuses[0] };
 	const description = buildTaskDescription({ waiting: null, library: info }, notes);
 	const id = await createTask({ title, description, project_id: project, label_ids: [label, validated], due_date: null });
 	void autoFill(id);

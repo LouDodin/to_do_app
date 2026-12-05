@@ -78,7 +78,14 @@
 	let listsOpen = $state(false);
 
 	// The first line: a new item with any field.
-	let n = $state({ type: '', themes: [] as string[], title: '', author: '', year: '', notes: '', origin: '', status: '' });
+	// A new item's status: the first of the user's statuses (5 Dec 2026), whatever the list is.
+	const firstStatus = () => libraryLists.lists.statuses[0] ?? '';
+	let n = $state({ type: '', themes: [] as string[], title: '', author: '', year: '', notes: '', origin: '', status: firstStatus() });
+	let statusTouched = false;
+	$effect(() => {
+		const s = libraryLists.lists.statuses[0] ?? '';
+		if (!statusTouched) n.status = s;
+	});
 	async function add(e?: Event) {
 		e?.preventDefault();
 		const title = n.title.trim();
@@ -88,10 +95,11 @@
 		if (n.themes.length) info.themes = n.themes;
 		if (n.author.trim()) info.author = n.author.trim();
 		if (n.year.trim()) info.year = n.year.trim();
-		if (n.status) info.status = n.status;
+		info.status = n.status; // '' when "Status" was chosen on purpose: none
 		if (n.origin.trim()) info.source = n.origin.trim();
 		await addLibraryItem(title, info, n.notes.trim());
-		n = { type: n.type, themes: [], title: '', author: '', year: '', notes: '', origin: '', status: n.status };
+		n = { type: n.type, themes: [], title: '', author: '', year: '', notes: '', origin: '', status: firstStatus() };
+		statusTouched = false;
 		toastStore.success('Added to the Library');
 		(document.querySelector('.newrow input[aria-label="Title"]') as HTMLInputElement | null)?.focus();
 	}
@@ -143,7 +151,7 @@
 				<input class="cell" type="text" bind:value={n.year} placeholder="Date" aria-label="Date" inputmode="numeric" onkeydown={enter} />
 				<input class="cell" type="text" bind:value={n.notes} placeholder="Comments" aria-label="Comments" onkeydown={enter} />
 				<input class="cell" type="text" bind:value={n.origin} placeholder="Origin" aria-label="Origin" onkeydown={enter} />
-				<select class="cell" bind:value={n.status} aria-label="Status"><option value="">Status</option>{#each L.statuses as x (x)}<option>{x}</option>{/each}</select>
+				<select class="cell" bind:value={n.status} onchange={() => (statusTouched = true)} aria-label="Status"><option value="">Status</option>{#each L.statuses as x (x)}<option>{x}</option>{/each}</select>
 				<button class="addbtn" disabled={!n.title.trim()} aria-label="Add" title="Add (Enter)">+</button>
 			</form>
 			{#each items as { t, m, notes, auto } (t.id)}

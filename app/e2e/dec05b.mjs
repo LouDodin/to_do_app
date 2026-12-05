@@ -20,8 +20,12 @@ await ctx.route(/wikidata\.org|openlibrary\.org/, (r) => r.fulfill({ status: 200
 const p = await ctx.newPage();
 await p.goto(base + '/library'); await p.waitForTimeout(3500);
 const nr = p.locator('form.newrow');
+// 5 Dec 2026: a new item starts with the first of the user's statuses.
+const firstS = (await req('GET', '/api/v1/user')).settings.frontend_settings.tasks_library_lists?.statuses?.[0] ?? 'Want';
+check('the first line starts with the first status', (await nr.getByLabel('Status').inputValue()) === firstS, await nr.getByLabel('Status').inputValue());
 await nr.getByLabel('Title').fill(`Wanted ${st}`); await nr.getByLabel('Origin').fill('Paul'); await nr.getByLabel('Status').selectOption('Want');
 await nr.getByLabel('Title').press('Enter'); await p.waitForTimeout(2500);
+check('…and again after adding one', (await nr.getByLabel('Status').inputValue()) === firstS);
 await nr.getByLabel('Title').fill(`Read ${st}`); await nr.getByLabel('Status').selectOption('Done');
 await nr.getByLabel('Title').press('Enter'); await p.waitForTimeout(3000);
 check('Origin: given when adding', (await meta(`Wanted ${st}`))?.source === 'Paul');

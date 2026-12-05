@@ -360,7 +360,9 @@ App only. Lou: "Add a column Origin that I'll fill manually. Add the possibility
 - **Origin**: a column after Comments, filled by hand, in the first line too, on the task page's Library box, and searched. It is the item's `source` field (the old "From"), so what was noted there before shows again.
 - **Default filter**: **Make default** saves the current Type/Theme/Status filters in the account (`frontend_settings.tasks_library_filter`); the page opens with them on every device. "Default" shows when in use; **Back to default** returns to it; a value removed from a list leaves the default filter too.
 
-Tests: `e2e/dec05b.mjs` (11).
+- **A new item's status** (Lou, the same day): the first of the user's statuses, in the first line (again after each add, unless changed) and for a book from the New task window (`addLibraryItem`, when no status is given). Choosing "Status" on purpose leaves it empty.
+
+Tests: `e2e/dec05b.mjs` (13).
 
 ## 5 Dec 2026: the Library, reworked
 
