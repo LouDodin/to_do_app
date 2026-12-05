@@ -24,7 +24,8 @@ for (const w of (process.env.WS ?? '320,360,390,412,600,768,1024,1280').split(',
 			const W = document.documentElement.clientWidth;
 			const wide = [], scrollers = [];
 			for (const el of document.querySelectorAll('body *')) {
-				if (el.closest('.swipe-hint, [aria-hidden="true"]')) continue;
+				// A table made to slide sideways (data-scroll-x, the Library since 5 Dec 2026) is allowed to.
+				if (el.closest('.swipe-hint, [aria-hidden="true"], [data-scroll-x]')) continue;
 				const st = getComputedStyle(el);
 				if (st.visibility === 'hidden' || st.opacity === '0') continue;
 				const b = el.getBoundingClientRect();

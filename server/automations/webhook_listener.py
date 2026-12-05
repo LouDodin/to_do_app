@@ -599,8 +599,9 @@ def sync_waiting_labels(pending_ids):
 
 
 # ---- the Library's night pass (30 Nov 2026, Lou) ----
-# Items with the "library" label not looked up yet: type, author, topic… from Wikidata and
-# Open Library (automations/library.py). At most LIBRARY_PER_NIGHT a night; offline: next night.
+# Items with the "library" label not looked up yet: the author and the year (only those since
+# 5 Dec 2026), from Wikidata and Open Library (automations/library.py), marked "auto" so the app
+# shows them in another colour. At most LIBRARY_PER_NIGHT a night; offline: next night.
 LIBRARY_PER_NIGHT = 40
 
 
@@ -625,13 +626,21 @@ def enrich_library():
             return
         current = get_task(task["id"]) or {}
         w2, i2, rest2 = library.parse(current.get("description"))
-        # The user may have changed status or source meanwhile: theirs wins.
-        for k in ("source", "status"):
-            if (i2 or {}).get(k):
-                new[k] = i2[k]
-        update_task(task["id"], {"description": library.build(w2, new, rest2)})
+        # The user may have changed the item meanwhile: everything stays theirs; only an author or
+        # year still empty is filled.
+        merged = dict(i2 or {})
+        auto = [k for k in (merged.get("auto") or "").split(",") if k]
+        for k in library.FILLED:
+            if new.get(k) and not merged.get(k) and k in (new.get("auto") or ""):
+                merged[k] = new[k]
+                if k not in auto:
+                    auto.append(k)
+        if auto:
+            merged["auto"] = ",".join(auto)
+        merged["checked"] = today_str
+        update_task(task["id"], {"description": library.build(w2, merged, rest2)})
         done += 1
-        log(f"Library: task {task['id']} looked up ({new.get('type') or 'not found'})")
+        log(f"Library: task {task['id']} looked up ({'found' if auto else 'not found'})")
         time.sleep(1)
 
 

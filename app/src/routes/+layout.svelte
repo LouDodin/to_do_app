@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { loadLibraryLists } from '../lib/stores/libraryLists.svelte';
 	import { areaFilter } from '../lib/stores/areaFilter.svelte';
 	import { shown, loadFeatures, PAGE_PATHS, type Feature } from '../lib/stores/features.svelte';
 	import Icon from '../lib/components/Icon.svelte';
@@ -182,6 +183,7 @@
 	onMount(() => noAutofill());
 	// Pages and features of this account (Settings): the device's choice at once, then the account's.
 	onMount(() => void loadFeatures());
+	onMount(() => void loadLibraryLists());
 	// Without the All / Pro / Perso switch, everything is shown.
 	$effect(() => {
 		if (!shown('area-switch') && areaFilter.area !== 'all') areaFilter.set('all');

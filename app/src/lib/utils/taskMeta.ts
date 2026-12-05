@@ -18,19 +18,30 @@ export type LibraryInfo = {
 	checked?: string; // YYYY-MM-DD: the PC looked it up (found or not)
 	link?: string; // the catalogue page (https)
 	works?: string; // a person noted (an author, a director): their main works, "A; B; C" (30 Nov 2026)
+	// 5 Dec 2026 (Lou): themes from the account's own list (several), and which fields the
+	// catalogues filled in ("author,year"): shown in another colour until the user changes them.
+	themes?: string[];
+	auto?: string;
 };
 export type TaskMeta = { waiting: Waiting | null; library: LibraryInfo | null };
 
 const WAIT = /^[ \t]*\[waiting-for(?::(\d{4}-\d{2}-\d{2}))?\][ \t]*([^\r\n]*)(?:\r?\n|$)/i;
 const LIB = /^[ \t]*\[library\][ \t]*(\{[^\r\n]*\})?[ \t]*(?:\r?\n|$)/i;
-const KEYS: (keyof LibraryInfo)[] = ['type', 'title', 'year', 'author', 'topic', 'source', 'status', 'checked', 'link', 'works'];
+const KEYS: (keyof LibraryInfo)[] = ['type', 'title', 'year', 'author', 'topic', 'source', 'status', 'checked', 'link', 'works', 'themes', 'auto'];
 
 function cleanLibrary(v: unknown): LibraryInfo {
 	const out: LibraryInfo = {};
 	if (!v || typeof v !== 'object') return out;
 	for (const k of KEYS) {
 		const x = (v as Record<string, unknown>)[k];
-		if (typeof x === 'string' && x.trim()) out[k] = x.trim().slice(0, k === 'link' || k === 'works' ? 400 : 200);
+		if (k === 'themes') {
+			if (Array.isArray(x)) {
+				const th = [...new Set(x.filter((y): y is string => typeof y === 'string').map((y) => y.trim().slice(0, 60)).filter(Boolean))].slice(0, 12);
+				if (th.length) out.themes = th;
+			}
+			continue;
+		}
+		if (typeof x === 'string' && x.trim()) (out as Record<string, string>)[k] = x.trim().slice(0, k === 'link' || k === 'works' ? 400 : 200);
 	}
 	if (out.link && !/^https:\/\//.test(out.link)) delete out.link;
 	return out;
@@ -79,5 +90,6 @@ export const taskMeta = (t: { description?: string | null } | undefined) => pars
 /** The description without its hidden lines (what the user wrote). */
 export const userDescription = (d: string | undefined | null) => parseTaskDescription(d).rest;
 
-export const LIBRARY_TYPES = ['Book', 'Film', 'Series', 'Documentary', 'Podcast', 'Game', 'Person', 'Other'];
+/** The lists the account starts with (it then keeps its own: stores/libraryLists.svelte.ts). */
+export const LIBRARY_TYPES = ['Book', 'Film', 'Series', 'Documentary', 'Podcast', 'Game', 'Other'];
 export const LIBRARY_STATUSES = ['Want', 'In progress', 'Done', 'Dropped'];

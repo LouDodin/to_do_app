@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { libraryLists } from '../../../lib/stores/libraryLists.svelte';
 	import { shown } from '../../../lib/stores/features.svelte';
 	import Icon from '../../../lib/components/Icon.svelte';
 	import DateField from '../../../lib/components/DateField.svelte';
@@ -7,7 +8,7 @@
 	import { isLibrary, setLibrary, setLibraryInfo } from '../../../lib/actions/library';
 	import { isWaiting } from '../../../lib/actions/waiting';
 	import WaitingDialog from '../../../lib/components/WaitingDialog.svelte';
-	import { parseTaskDescription, buildTaskDescription, LIBRARY_TYPES, LIBRARY_STATUSES } from '../../../lib/utils/taskMeta';
+	import { parseTaskDescription, buildTaskDescription } from '../../../lib/utils/taskMeta';
 	// The dedicated task page per spec: rename, description, dates, project,
 	// relations, duplicate, delete, complete, labels — everything manageable
 	// from one place, plus the same keyboard shortcuts as list rows.
@@ -326,12 +327,12 @@
 		{#if isLibrary(task.value)}
 			{@const lib = meta.library ?? {}}
 			<div class="lib-box" aria-label="Library">
-				<label>Type <select value={lib.type ?? ''} onchange={(e) => setLibraryInfo(taskId, { type: (e.target as HTMLSelectElement).value })}><option value="">—</option>{#each LIBRARY_TYPES as x (x)}<option>{x}</option>{/each}</select></label>
-				<label>Status <select value={lib.status ?? ''} onchange={(e) => setLibraryInfo(taskId, { status: (e.target as HTMLSelectElement).value })}><option value="">—</option>{#each LIBRARY_STATUSES as x (x)}<option>{x}</option>{/each}</select></label>
-				<label>From <input type="text" value={lib.source ?? ''} placeholder="who suggested it" onchange={(e) => setLibraryInfo(taskId, { source: (e.target as HTMLInputElement).value })} /></label>
-				<label>Author <input type="text" value={lib.author ?? ''} onchange={(e) => setLibraryInfo(taskId, { author: (e.target as HTMLInputElement).value })} /></label>
-				<label>Topic <input type="text" value={lib.topic ?? ''} onchange={(e) => setLibraryInfo(taskId, { topic: (e.target as HTMLInputElement).value })} /></label>
-				{#if lib.link}<a class="lib-link" href={lib.link} target="_blank" rel="noopener noreferrer">{lib.title ?? 'Catalogue'}{lib.year ? ` (${lib.year})` : ''} ↗</a>{/if}
+				<!-- 5 Dec 2026: the same fields and lists as the Library page (themes there). -->
+				<label>Type <select value={lib.type ?? ''} onchange={(e) => setLibraryInfo(taskId, { type: (e.target as HTMLSelectElement).value })}><option value="">—</option>{#each [...libraryLists.lists.types, ...(lib.type && !libraryLists.lists.types.includes(lib.type) ? [lib.type] : [])] as x (x)}<option>{x}</option>{/each}</select></label>
+				<label>Status <select value={lib.status ?? ''} onchange={(e) => setLibraryInfo(taskId, { status: (e.target as HTMLSelectElement).value })}><option value="">—</option>{#each [...libraryLists.lists.statuses, ...(lib.status && !libraryLists.lists.statuses.includes(lib.status) ? [lib.status] : [])] as x (x)}<option>{x}</option>{/each}</select></label>
+				<label>Author <input type="text" class:auto-filled={(lib.auto ?? '').includes('author')} value={lib.author ?? ''} onchange={(e) => setLibraryInfo(taskId, { author: (e.target as HTMLInputElement).value })} /></label>
+				<label>Date <input type="text" class:auto-filled={(lib.auto ?? '').includes('year')} value={lib.year ?? ''} onchange={(e) => setLibraryInfo(taskId, { year: (e.target as HTMLInputElement).value })} /></label>
+				{#if lib.themes?.length}<span class="lib-themes">{lib.themes.join(', ')}</span>{/if}
 			</div>
 		{/if}
 
@@ -850,6 +851,15 @@
 		border-left: 3px solid #8d6e63;
 		border-radius: var(--radius);
 		font-size: var(--fs-sm);
+	}
+	.auto-filled {
+		color: #1e6fd9;
+		font-style: italic;
+	}
+	.lib-themes {
+		font-size: var(--fs-sm);
+		color: var(--text-dim);
+		align-self: center;
 	}
 	.lib-box label {
 		display: flex;

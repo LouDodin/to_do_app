@@ -353,6 +353,18 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 5 Dec 2026: the Library, reworked
+
+App and PC (`automations/library.py`, `webhook_listener.py`: restart). Lou: Type, Themes (several), Title, Author, Date, Comments, Status; types, themes and statuses from lists she can add to and remove from (removing empties the items); filters by type, theme and status, alone or combined; a new entry with any field; the author found automatically, in another colour, nothing else (no links); one line per item.
+
+- Page: a grid table, one line per item (36 px), the table scrolling sideways on a narrow screen with the title kept in view. The first line adds an item with any field (Enter or +). Every cell edits in place (Enter keeps, Esc puts back); Comments is the description the user writes (a multi-line one opens the item).
+- Lists (`stores/libraryLists.svelte.ts`, account key `tasks_library_lists`, defaults Book, Film, Series, Documentary, Podcast, Game, Other / none / Want, In progress, Done, Dropped): add, move up, remove; removing asks first (with the count) and empties the value on every item (`clearLibraryValue`, one Undo step). Themes are a list on the item (`themes: [...]` in the `[library]` line).
+- Filters: Type, Theme, Status pick lists (`ChoicePop`), several values each (any), combined (all); "No …" for empty.
+- Author and year: looked up at once from the device (`utils/catalogue.ts`: Wikidata, then Open Library; only the title is sent) and each night by the PC; only when empty; marked `"auto":"author,year"` and shown in blue italics until changed. The PC no longer fills type, topic, link or works; its night pass keeps every field the user set meanwhile.
+- The New task window's book: the line under the title is now Comments (was "Suggested by"). The task page's Library box: Type and Status from the lists, Author and Date (blue when found), themes shown.
+
+Tests: `e2e/dec05.mjs` (18), `e2e/nov30e.mjs` updated; unit `catalogue.test.ts`; server `test_library.py` (8), all 107 server tests pass.
+
 ## 3 Dec 2026 (later): the Planner offers only what can be planned; right-click; Ongoing everywhere
 
 App only. Lou: "in the planner, don't show pending projects, neither Inbox, neither Shopping"; "right click on a task should open the same menu as when you select several tasks. Also add the possibility to mark tasks as ongoing".

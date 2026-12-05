@@ -151,7 +151,8 @@
 		try {
 			if (library) {
 				const { addLibraryItem } = await import('../actions/library');
-				await addLibraryItem(t, source.trim() ? { source: source.trim() } : {}, notes.trim());
+				// 5 Dec 2026: the line under the title is the item's Comments (as on the Library page).
+				await addLibraryItem(t, {}, [source.trim(), notes.trim()].filter(Boolean).join(' · '));
 				toastStore.success('Added to the Library');
 				if (!keepOpen) return onClose();
 				title = '';
@@ -345,7 +346,7 @@
 				</span>
 			</div>
 		{/if}
-		{#if library}<input class="source" type="text" bind:value={source} placeholder="Suggested by…" aria-label="Suggested by" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(e.metaKey || e.ctrlKey); } }} />{/if}
+		{#if library}<input class="source" type="text" bind:value={source} placeholder="Comments (who suggested it…)" aria-label="Comments" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(e.metaKey || e.ctrlKey); } }} />{/if}
 		<p class="tip">Enter: add · ⌘/Ctrl+Enter: add another · Esc: close</p>
 	</div>
 </div>

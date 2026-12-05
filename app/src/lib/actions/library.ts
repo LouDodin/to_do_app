@@ -10,6 +10,7 @@ import { createProject } from './projects';
 import { VALIDATED_LABEL, isInboxProject } from '../utils/context';
 import { recorded } from '../stores/history.svelte';
 import { parseTaskDescription, buildTaskDescription, type LibraryInfo } from '../utils/taskMeta';
+import { lookUp } from '../utils/catalogue';
 
 export const LIBRARY_LABEL = 'library';
 export const LIBRARY_PROJECT = 'Library';
@@ -24,11 +25,44 @@ export async function libraryProjectId(): Promise<number> {
 	return createProject({ title: LIBRARY_PROJECT, context: 'Perso' });
 }
 
-/** A new item, straight in the Library (not in the Inbox). */
+/** A new item, straight in the Library (not in the Inbox). Its author and year are then looked up. */
 export async function addLibraryItem(title: string, info: LibraryInfo = {}, notes = ''): Promise<number> {
 	const [label, validated, project] = await Promise.all([libraryLabelId(), ensureHiddenLabel(VALIDATED_LABEL, '4caf50'), libraryProjectId()]);
 	const description = buildTaskDescription({ waiting: null, library: info }, notes);
-	return createTask({ title, description, project_id: project, label_ids: [label, validated], due_date: null });
+	const id = await createTask({ title, description, project_id: project, label_ids: [label, validated], due_date: null });
+	void autoFill(id);
+	return id;
+}
+
+const ymd = () => new Date().toISOString().slice(0, 10);
+
+/** The catalogues fill the author and the year when empty (5 Dec 2026), marked as theirs ("auto")
+ *  so the page shows them in another colour; nothing else is taken (no link, no topic). */
+export async function autoFill(id: number, look = lookUp): Promise<boolean> {
+	const t = await db.tasks.get(id);
+	if (!t) return false;
+	const lib = parseTaskDescription(t.description).meta.library ?? {};
+	if (lib.author && lib.year) return false;
+	const found = await look(t.title);
+	const now = await db.tasks.get(id);
+	if (!now) return false;
+	const cur = parseTaskDescription(now.description).meta.library ?? {};
+	const patch: LibraryInfo = { checked: ymd() };
+	const auto = new Set((cur.auto ?? '').split(',').filter(Boolean));
+	if (found?.author && !cur.author) ((patch.author = found.author), auto.add('author'));
+	if (found?.year && !cur.year) ((patch.year = found.year), auto.add('year'));
+	await writeLibrary(id, { ...patch, auto: [...auto].join(',') });
+	return !!(patch.author || patch.year);
+}
+
+async function writeLibrary(id: number, patch: LibraryInfo, rest?: string): Promise<void> {
+	const t = await db.tasks.get(id);
+	if (!t) return;
+	const parsed = parseTaskDescription(t.description);
+	const lib: LibraryInfo = { ...(parsed.meta.library ?? {}), ...patch };
+	for (const k of Object.keys(lib) as (keyof LibraryInfo)[]) if (!lib[k] || (Array.isArray(lib[k]) && !(lib[k] as string[]).length)) delete lib[k];
+	const description = buildTaskDescription({ ...parsed.meta, library: lib }, rest ?? parsed.rest);
+	if (description !== (t.description ?? '')) await updateTask(id, { description });
 }
 
 /** Ticks or unticks the book on an existing task. Ticked from the Inbox, it leaves the Inbox. */
@@ -53,12 +87,33 @@ export async function setLibrary(id: number, on: boolean, info?: LibraryInfo): P
 	});
 }
 
-/** Changes the user's own fields (status, who suggested it, or a correction). */
+/** Changes the user's own fields. A field the catalogues filled in becomes the user's once changed. */
 export async function setLibraryInfo(id: number, patch: LibraryInfo): Promise<void> {
 	const t = await db.tasks.get(id);
 	if (!t) return;
-	const { meta, rest } = parseTaskDescription(t.description);
-	const lib: LibraryInfo = { ...(meta.library ?? {}), ...patch };
-	for (const k of Object.keys(lib) as (keyof LibraryInfo)[]) if (!lib[k]) delete lib[k];
-	await updateTask(id, { description: buildTaskDescription({ ...meta, library: lib }, rest) });
+	const cur = parseTaskDescription(t.description).meta.library ?? {};
+	const auto = (cur.auto ?? '').split(',').filter((k) => k && !(k in patch));
+	await writeLibrary(id, { ...patch, auto: auto.join(',') });
+}
+
+/** The comments: what the user wrote in the description (the hidden lines stay). */
+export async function setLibraryComments(id: number, text: string): Promise<void> {
+	await writeLibrary(id, {}, text);
+}
+
+/** A value taken off a list (5 Dec 2026): every item that had it goes back to empty. */
+export async function clearLibraryValue(kind: 'types' | 'themes' | 'statuses', value: string): Promise<number> {
+	const all = (await db.tasks.toArray()).filter((t) => isLibrary(t));
+	const hit = all.filter((t) => {
+		const m = parseTaskDescription(t.description).meta.library ?? {};
+		return kind === 'types' ? m.type === value : kind === 'statuses' ? m.status === value : (m.themes ?? []).includes(value);
+	});
+	if (!hit.length) return 0;
+	await recorded(`Remove "${value}"`, hit.map((t) => t.id), async () => {
+		for (const t of hit) {
+			const m = parseTaskDescription(t.description).meta.library ?? {};
+			await writeLibrary(t.id, kind === 'types' ? { type: '' } : kind === 'statuses' ? { status: '' } : { themes: (m.themes ?? []).filter((x) => x !== value) });
+		}
+	});
+	return hit.length;
 }

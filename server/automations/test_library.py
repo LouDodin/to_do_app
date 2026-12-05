@@ -65,7 +65,17 @@ class LookUp(unittest.TestCase):
 
     def test_the_users_fields_are_kept(self):
         out = lib.enrich({'source': 'Paul', 'status': 'Want', 'author': 'my correction'}, 'Dune', '2026-12-01', fake({'Dune': ['Q1']}))
-        self.assertEqual((out['source'], out['status'], out['author'], out['type'], out['checked']), ('Paul', 'Want', 'my correction', 'Book', '2026-12-01'))
+        self.assertEqual((out['source'], out['status'], out['author'], out['checked']), ('Paul', 'Want', 'my correction', '2026-12-01'))
+        # 5 Dec 2026: only the year was empty, so only the year is filled, and marked as found.
+        self.assertEqual((out['year'], out['auto']), ('1965', 'year'))
+
+    def test_only_author_and_year_marked_auto(self):
+        out = lib.enrich({'themes': ['SF']}, 'Dune', '2026-12-05', fake({'Dune': ['Q1']}))
+        self.assertEqual(out, {'themes': ['SF'], 'author': 'Frank Herbert', 'year': '1965', 'auto': 'author,year', 'checked': '2026-12-05'})
+
+    def test_themes_round_trip(self):
+        d = lib.build(None, {'type': 'Book', 'themes': ['SF', 'Philo'], 'auto': 'author'}, '')
+        self.assertEqual(lib.parse(d)[1], {'type': 'Book', 'auto': 'author', 'themes': ['SF', 'Philo']})
 
     def test_a_catalogue_down_is_not_fatal(self):
         def down(url):

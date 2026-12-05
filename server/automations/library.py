@@ -24,7 +24,7 @@ UA = 'TasksApp-Library/1.0 (personal to-do app; contact via GitHub LouDodin/to_d
 
 WAIT_RE = re.compile(r'^[ \t]*\[waiting-for(?::(\d{4}-\d{2}-\d{2}))?\][ \t]*([^\r\n]*)(?:\r?\n|$)', re.I)
 LIB_RE = re.compile(r'^[ \t]*\[library\][ \t]*(\{[^\r\n]*\})?[ \t]*(?:\r?\n|$)', re.I)
-KEYS = ('type', 'title', 'year', 'author', 'topic', 'source', 'status', 'checked', 'link', 'works')
+KEYS = ('type', 'title', 'year', 'author', 'topic', 'source', 'status', 'checked', 'link', 'works', 'themes', 'auto')
 
 
 # ---------------------------------------------------------------- the hidden lines
@@ -45,7 +45,11 @@ def parse(description):
                 raw = json.loads(m.group(1)) if m.group(1) else {}
             except ValueError:
                 raw = {}
-            library = {k: str(v).strip() for k, v in (raw if isinstance(raw, dict) else {}).items() if k in KEYS and isinstance(v, str) and v.strip()}
+            raw = raw if isinstance(raw, dict) else {}
+            library = {k: str(v).strip() for k, v in raw.items() if k in KEYS and isinstance(v, str) and v.strip()}
+            themes = [str(x).strip() for x in raw.get('themes') or [] if isinstance(x, str) and x.strip()] if isinstance(raw.get('themes'), list) else []
+            if themes:
+                library['themes'] = themes
             rest = rest[m.end():]
             continue
         break
@@ -242,15 +246,23 @@ def look_up(title, fetch=http_json):
     return {}
 
 
+FILLED = ('author', 'year')
+
+
 def enrich(library, title, today, fetch=http_json):
-    """The library fields after a look-up: the catalogue fills what is empty, never the user's
-    source or status, and nothing the user corrected (a field already set stays)."""
+    """The library fields after a look-up (5 Dec 2026, Lou: "complete automatically the authors…
+    don't complete with links or whatever"): the catalogue fills only the author and the year, when
+    empty, and marks them as its own ("auto") so the app shows them in another colour until the
+    user changes them. Nothing the user set is touched."""
     found = look_up(title, fetch)
     out = dict(library or {})
-    for k, v in found.items():
-        if k in ('source', 'status'):
-            continue
-        if not out.get(k):
-            out[k] = v
+    auto = [k for k in (out.get('auto') or '').split(',') if k]
+    for k in FILLED:
+        if found.get(k) and not out.get(k):
+            out[k] = found[k]
+            if k not in auto:
+                auto.append(k)
+    if auto:
+        out['auto'] = ','.join(auto)
     out['checked'] = today
     return out

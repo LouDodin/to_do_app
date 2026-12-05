@@ -12,6 +12,17 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
+		id: '2026-12-05',
+		date: '5 Dec 2026',
+		title: 'The Library, reworked',
+		items: [
+			'One line per item: Type, Themes, Title, Author, Date, Comments, Status. The first line adds an item with any of them.',
+			'Lists: your own types, themes and statuses; removing one empties it on the items that had it. An item can have several themes.',
+			'Filter by type, theme and status, alone or together.',
+			'The author and the date are found for you when you add an item, in blue until you change them; nothing else is filled in.'
+		]
+	},
+	{
 		id: '2026-12-03b',
 		date: '3 Dec 2026',
 		title: 'A calmer Planner, weekly tasks',
