@@ -108,6 +108,7 @@
 			<a href="/inbox" class="place" class:active={page.url.pathname === '/inbox'}><span class="ic"><Icon name="inbox" size={16} /></span>Inbox</a>
 			{#if shown('page:shopping')}<a href="/shopping" class="place" class:active={page.url.pathname === '/shopping'}><span class="ic"><Icon name="cart" size={16} /></span>Shopping</a>{/if}
 			{#if shown('page:library')}<a href="/library" class="place" class:active={page.url.pathname === '/library'}><span class="ic"><Icon name="book" size={16} /></span>Library</a>{/if}
+			{#if shown('page:bibliography')}<a href="/bibliography" class="place" class:active={page.url.pathname === '/bibliography'}><span class="ic"><Icon name="paper" size={16} /></span>Bibliography</a>{/if}
 			{#if shown('page:waiting')}<a href="/waiting" class="place" class:active={page.url.pathname === '/waiting'}><span class="ic"><Icon name="hourglass" size={16} /></span>Waiting for</a>{/if}
 			{#if shown('page:planner')}<a href="/planner" class="place" class:active={page.url.pathname === '/planner'}><span class="ic"><Icon name="planner" size={16} /></span>Planner</a>{/if}
 			{#if shown('page:tomorrow')}<a href="/today-review" class="place" class:active={page.url.pathname === '/today-review'}><span class="ic"><Icon name="moon" size={16} /></span>Tomorrow</a>{/if}

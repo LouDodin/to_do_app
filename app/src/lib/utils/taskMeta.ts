@@ -23,10 +23,56 @@ export type LibraryInfo = {
 	themes?: string[];
 	auto?: string;
 };
-export type TaskMeta = { waiting: Waiting | null; library: LibraryInfo | null };
+// An article of the Bibliography page (7 Dec 2026, Lou): [paper] {"id":"doi:…","doi":"…","authors":"A; B",…}.
+// Written by the page and by the Mac's bibliography sync; see utils/bibliography.ts.
+export type PaperInfo = {
+	id?: string; // doi:…, arxiv:…, zot:…, t:<hash> (the Mac's index) or app:<date-time>
+	key?: string; // the BibTeX citation key
+	doi?: string;
+	authors?: string; // "Last, First; Last, First"
+	year?: string;
+	journal?: string;
+	abstract?: string;
+	status?: string; // the user's: Suggested, To read, Reading, Read, Skipped
+	topics?: string[]; // set by the user (the page also finds topics from the account's keywords)
+	tags?: string[]; // the keywords it came with (Zotero, Obsidian, the catalogue)
+	found?: string; // YYYY-MM-DD: when it entered the bibliography
+	source?: string; // Zotero, Obsidian, Mac, Watch, Search…
+	file?: string; // the PDF, relative to the store folder on the Mac
+	url?: string;
+	kind?: string;
+	volume?: string;
+	issue?: string;
+	pages?: string;
+	why?: string; // why the watch suggested it
+	read_on?: string;
+	origin?: string; // who recommended it
+	rating?: string;
+	auto?: string;
+};
+export type TaskMeta = { waiting: Waiting | null; library: LibraryInfo | null; paper?: PaperInfo | null };
 
 const WAIT = /^[ \t]*\[waiting-for(?::(\d{4}-\d{2}-\d{2}))?\][ \t]*([^\r\n]*)(?:\r?\n|$)/i;
 const LIB = /^[ \t]*\[library\][ \t]*(\{[^\r\n]*\})?[ \t]*(?:\r?\n|$)/i;
+const PAPER = /^[ \t]*\[paper\][ \t]*(\{[^\r\n]*\})?[ \t]*(?:\r?\n|$)/i;
+const PAPER_LISTS = ['topics', 'tags'];
+
+/** A stored [paper] value, checked: strings only (lists for topics and tags), no empty fields. */
+export function cleanPaper(v: unknown): PaperInfo {
+	const out: Record<string, unknown> = {};
+	if (!v || typeof v !== 'object') return out;
+	for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+		if (PAPER_LISTS.includes(k)) {
+			if (Array.isArray(x)) {
+				const l = [...new Set(x.filter((y): y is string => typeof y === 'string').map((y) => y.trim().slice(0, 80)).filter(Boolean))].slice(0, 30);
+				if (l.length) out[k] = l;
+			}
+		} else if (typeof x === 'string' && x.trim()) out[k] = x.trim().slice(0, k === 'abstract' ? 3000 : 600);
+	}
+	if (typeof out.url === 'string' && !/^https?:\/\//.test(out.url)) delete out.url;
+	return out as PaperInfo;
+}
+
 const KEYS: (keyof LibraryInfo)[] = ['type', 'title', 'year', 'author', 'topic', 'source', 'status', 'checked', 'link', 'works', 'themes', 'auto'];
 
 function cleanLibrary(v: unknown): LibraryInfo {
@@ -51,6 +97,18 @@ export function parseTaskDescription(description: string | undefined | null): { 
 	const meta: TaskMeta = { waiting: null, library: null };
 	let rest = description ?? '';
 	for (let i = 0; i < 4; i++) {
+		const p = rest.match(PAPER);
+		if (p) {
+			let parsed: unknown = {};
+			try {
+				parsed = p[1] ? JSON.parse(p[1]) : {};
+			} catch {
+				parsed = {};
+			}
+			meta.paper = cleanPaper(parsed);
+			rest = rest.slice(p[0].length);
+			continue;
+		}
 		const w = rest.match(WAIT);
 		if (w) {
 			meta.waiting = { what: w[2].trim(), on: w[1] ?? null };
@@ -78,6 +136,7 @@ export function buildTaskDescription(meta: TaskMeta, rest: string): string {
 	const lines: string[] = [];
 	if (meta.waiting) lines.push(`[waiting-for${meta.waiting.on ? `:${meta.waiting.on}` : ''}]${meta.waiting.what ? ` ${meta.waiting.what.replace(/[\r\n]+/g, ' ').trim()}` : ''}`);
 	if (meta.library) lines.push(`[library] ${JSON.stringify(cleanLibrary(meta.library))}`);
+	if (meta.paper) lines.push(`[paper] ${JSON.stringify(cleanPaper(meta.paper))}`);
 	return lines.length ? `${lines.join('\n')}\n${rest}` : rest;
 }
 

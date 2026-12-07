@@ -12,6 +12,19 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
+		id: '2026-12-07',
+		date: '7 Dec 2026',
+		title: 'Bibliography: your scientific articles',
+		items: [
+			'A new page, Bibliography (in the menu; Help > Pages hides it): every article on one line, with its topics, authors, year, journal, the day it was found and its status. Filter by topic, status and source, together; Make default saves the filter.',
+			'Settings: the topics you follow (with keywords) and what you work on now. Articles are put under a topic by its keywords; each account sets its own subject.',
+			'Article of the day: the best article you have not read yet for what you work on now. Reading, Read or Skip from there.',
+			'Ask: type a subject or a DOI; the best articles of your bibliography come first. When none fits, the page searches the literature (OpenAlex, a free public catalogue; only your words are sent) and you add what is worth it, or leave the subject to the night watch.',
+			'Daily watch: once a day, up to six new articles on your topics, as Suggested.',
+			'Tick articles and Export .bib (or Copy BibTeX) for the bibliography of your LaTeX documents.'
+		]
+	},
+	{
 		id: '2026-12-05c',
 		date: '5 Dec 2026',
 		title: 'The Library, reworked',

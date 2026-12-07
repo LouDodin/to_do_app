@@ -31,7 +31,7 @@ export function reviewable(tasks: VikunjaTask[], projects: VikunjaProject[]): Vi
 	};
 	for (const p of projects) if (isBinProject(p) || p.is_archived) hide(p);
 	// A Library item (a book, a film…) is never a task to do (30 Nov 2026).
-	return tasks.filter((t) => !hidden.has(t.project_id) && !(t.labels ?? []).some((l) => l.title.trim().toLowerCase() === 'library'));
+	return tasks.filter((t) => !hidden.has(t.project_id) && !(t.labels ?? []).some((l) => ['library', 'bibliography'].includes(l.title.trim().toLowerCase())));
 }
 
 /** What the Planner offers to plan (3 Dec 2026, Lou: "in the planner, don't show pending

@@ -156,7 +156,7 @@ export function partitionHomeBlocks(pool: VikunjaTask[], singleProjects: Set<num
 		if (hasLabelNamed(t, HOME_LABELS.today)) today.push(t);
 		else if (hasLabelNamed(t, HOME_LABELS.week) && !hasLabelNamed(t, ['shopping'])) week.push(t);
 		else if (hasLabelNamed(t, HOME_LABELS.red)) red.push(t);
-		else if (hasLabelNamed(t, ['shopping', 'library'])) continue; // on the Shopping page (6 Nov 2026), the Library (30 Nov 2026)
+		else if (hasLabelNamed(t, ['shopping', 'library', 'bibliography'])) continue; // on the Shopping page (6 Nov 2026), the Library (30 Nov 2026)
 		else if (hasLabelNamed(t, HOME_LABELS.available)) available.push(t);
 		else if (singleProjects.has(t.project_id) && !hasLabelNamed(t, ['waiting-for'])) available.push(t);
 		else all.push(t);
