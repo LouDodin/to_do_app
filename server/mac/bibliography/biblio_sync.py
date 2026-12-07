@@ -11,8 +11,9 @@ Runs on the Mac every night (LaunchAgent, see install-bibliography.command), aft
   3. Pushes every article to the app: one task per article, in the "Bibliography" project, with the
      hidden "bibliography" label and a hidden [paper] line holding its data. Existing tasks only get
      the catalogue fields updated; the user's fields (status, topics, comments, found date) stay theirs.
+  3b. Downloads the open-access PDF of articles that have none yet (OpenAlex), into papers/.
   4. Adds the topics proposed by the night watch (index/topics-suggested.json) to the page's topic
-     list, marked as proposed, and the current focus (index/focus.txt) if the user has not set one.
+     list, marked as proposed, and its "focus" (what Lou works on now) unless she wrote her own.
   5. Rewrites index/library.bib with the filled-in data.
 
 The token is read from ~/vikunja-automation/api_token.txt (the folders automation's), or
@@ -184,6 +185,40 @@ def apply_crossref(r, w):
     return changed
 
 
+def fetch_open_pdfs(records, store, limit):
+    """Open-access PDFs of articles that have a DOI but no file yet (OpenAlex says where), into
+    papers/<key>.pdf: every article in the same place. Only the DOI is sent, to OpenAlex."""
+    n = 0
+    for r in records:
+        if n >= limit:
+            break
+        if r.get("file") or not r.get("doi") or r.get("no_pdf") == TODAY[:7] or not r.get("key"):
+            continue
+        try:
+            w = get_json("https://api.openalex.org/works/doi:" + urllib.parse.quote(r["doi"]))
+            loc = w.get("best_oa_location") or {}
+            url = loc.get("pdf_url") or ((w.get("open_access") or {}).get("oa_url") if str((w.get("open_access") or {}).get("oa_url", "")).endswith(".pdf") else "")
+            if not url:
+                r["no_pdf"] = TODAY[:7]  # asked again next month
+                continue
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=40) as resp:
+                data = resp.read(60 * 1024 * 1024)
+            if not data.startswith(b"%PDF"):
+                r["no_pdf"] = TODAY[:7]
+                continue
+            dest = os.path.join(store, "papers", r["key"] + ".pdf")
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, "wb") as f:
+                f.write(data)
+            r["file"] = "papers/" + r["key"] + ".pdf"
+            n += 1
+        except Exception:
+            r["no_pdf"] = TODAY[:7]
+        time.sleep(0.5)
+    log(f"Open-access PDFs downloaded: {n}")
+
+
 def enrich(records, limit):
     n = 0
     for r in records:
@@ -256,6 +291,7 @@ def main():
     ap.add_argument("--home", default=os.path.expanduser("~"))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--enrich", type=int, default=80, help="at most this many Crossref look-ups per night")
+    ap.add_argument("--pdfs", type=int, default=25, help="at most this many open-access PDFs downloaded per night")
     a = ap.parse_args()
     store = os.path.join(a.home, scan.DEFAULT_CONFIG["store"])
     cfg_path = os.path.join(store, "index", "bibliography-config.json")
@@ -270,6 +306,9 @@ def main():
 
     if a.enrich:
         enrich(records, a.enrich)
+
+    if not a.dry_run and a.pdfs:
+        fetch_open_pdfs(records, store, a.pdfs)
 
     label = find_or_create_label(LABEL, "6d4c41") if not a.dry_run else None
     validated = find_or_create_label(VALIDATED, "4caf50") if not a.dry_run else None
@@ -331,6 +370,19 @@ def main():
                 api("PUT", f"/api/v1/tasks/{task['id']}/labels", {"label_id": validated})
             created += 1
     log(f"App: {created} created, {updated} updated" + (" (dry run)" if a.dry_run else ""))
+
+    # Subjects the night watch has searched: marked done in the account.
+    rd = os.path.join(idx, "requests-done.json")
+    if not a.dry_run and os.path.exists(rd):
+        try:
+            done = {d.get("q"): d.get("on", TODAY) for d in json.load(open(rd, encoding="utf-8")) if isinstance(d, dict)}
+            reqs = [dict(r, done=done[r["q"]]) if r.get("q") in done and not r.get("done") else r for r in bib.get("requests", [])]
+            if reqs != bib.get("requests", []):
+                bib["requests"] = reqs
+                save_settings(s, bib)
+            os.replace(rd, rd + ".applied")
+        except Exception as e:
+            log(f"Requests: not marked ({e})")
 
     # 4. topics and focus proposed by the night watch
     tp = os.path.join(idx, "topics-suggested.json")
