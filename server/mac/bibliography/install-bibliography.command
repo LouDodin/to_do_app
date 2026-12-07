@@ -1,6 +1,7 @@
 #!/bin/bash
 # Bibliography: installs the nightly scan + sync on this Mac (7 Dec 2026). Double-click it once.
-# It runs biblio_scan.py then biblio_sync.py every night at 05:10, and once now.
+# Every hour, when the Mac is awake (8 Dec 2026): records whether it is charging (for the Claude
+# scheduled tasks) and, on the charger, runs biblio_scan.py + biblio_sync.py once a day. Nothing wakes the Mac.
 # To remove it: launchctl unload ~/Library/LaunchAgents/com.tasks.bibliography.plist && rm that file.
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -17,17 +18,17 @@ cat > "$PLIST" <<EOF
 <plist version="1.0"><dict>
   <key>Label</key><string>com.tasks.bibliography</string>
   <key>ProgramArguments</key><array>
-    <string>/bin/bash</string><string>-c</string>
-    <string>cd "$DIR" &amp;&amp; $PY biblio_scan.py --no-pdfs; $PY biblio_sync.py</string>
+    <string>/bin/bash</string><string>$DIR/run-when-charging.sh</string>
   </array>
-  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>10</integer></dict>
+  <key>StartInterval</key><integer>3600</integer>
+  <key>RunAtLoad</key><true/>
   <key>StandardOutPath</key><string>/tmp/tasks_bibliography.log</string>
   <key>StandardErrorPath</key><string>/tmp/tasks_bibliography.log</string>
 </dict></plist>
 EOF
 launchctl unload "$PLIST" 2>/dev/null || true
 launchctl load "$PLIST"
-echo "Installed: every night at 05:10. First run now (it can take a few minutes the first time)…"
+echo "Installed: every hour while the Mac is awake (sync once a day, on the charger). First run now (it can take a few minutes the first time)…"
 cd "$DIR"
 $PY biblio_sync.py --dry-run --enrich 0 && $PY biblio_sync.py
 echo
