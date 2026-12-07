@@ -286,6 +286,17 @@ def save_settings(s, value):
     api("POST", "/api/v1/user/settings/general", s)
 
 
+def save_index(pj, idx, records):
+    tmp = pj + ".tmp"
+    json.dump(records, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    os.replace(tmp, pj)
+    with open(os.path.join(idx, "library.bib"), "w", encoding="utf-8") as f:
+        f.write(f"% All articles of the bibliography store, {TODAY}. Made by biblio_sync.py.\n\n")
+        for r in sorted(records, key=lambda r: (r.get("key") or "").lower()):
+            if r.get("key"):
+                f.write(scan.to_bibtex(r) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--home", default=os.path.expanduser("~"))
@@ -309,7 +320,15 @@ def main():
 
     if not a.dry_run and a.pdfs:
         fetch_open_pdfs(records, store, a.pdfs)
+    if not a.dry_run:
+        save_index(pj, idx, records)  # kept even if the app cannot be reached below
 
+    if not a.dry_run:
+        try:
+            api("GET", "/api/v1/info")
+        except Exception as e:
+            log(f"The app's server ({URL}) cannot be reached: is the PC on, and Tailscale connected on this Mac? ({e})")
+            sys.exit(2)
     label = find_or_create_label(LABEL, "6d4c41") if not a.dry_run else None
     validated = find_or_create_label(VALIDATED, "4caf50") if not a.dry_run else None
     project = find_or_create_project() if not a.dry_run else None
@@ -408,14 +427,7 @@ def main():
 
     # 5. back to disk
     if not a.dry_run:
-        tmp = pj + ".tmp"
-        json.dump(records, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-        os.replace(tmp, pj)
-        with open(os.path.join(idx, "library.bib"), "w", encoding="utf-8") as f:
-            f.write(f"% All articles of the bibliography store, {TODAY}. Made by biblio_sync.py.\n\n")
-            for r in sorted(records, key=lambda r: (r.get("key") or "").lower()):
-                if r.get("key"):
-                    f.write(scan.to_bibtex(r) + "\n")
+        save_index(pj, idx, records)
         with open(os.path.join(idx, "sync.log"), "a", encoding="utf-8") as f:
             f.write("\n".join(LOG) + "\n\n")
 
