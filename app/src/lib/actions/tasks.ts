@@ -116,6 +116,12 @@ async function updateTaskNow(id: number, patch: Partial<VikunjaTask>): Promise<v
 
 async function completeTaskNow(id: number, done = true): Promise<void> {
 	id = liveId(id);
+	// Library items are never ticked (8 Dec 2026, Lou: "nothing will be ticked"): their status says
+	// where they are. Every way of ticking (circle, x, space, the bar…) stops here.
+	if (done) {
+		const t = await db.tasks.get(id);
+		if (t && (t.labels ?? []).some((l) => l.title.trim().toLowerCase() === 'library')) return;
+	}
 	if (done) releaseFromInbox(id);
 	// Reopening an abandoned task makes it an ordinary open task again.
 	if (!done) {

@@ -11,7 +11,7 @@
 	import { pageSearch } from '$lib/stores/pageSearch.svelte';
 	import { inlineField } from '$lib/actions/inlineField';
 	import { matchText } from '$lib/utils/selfFilter';
-	import { isLibrary, addLibraryItem, setLibraryInfo, setLibraryComments } from '$lib/actions/library';
+	import { isLibrary, addLibraryItem, setLibraryInfo, setLibraryComments, untickLibrary } from '$lib/actions/library';
 	import { updateTask } from '$lib/actions/tasks';
 	import { parseTaskDescription, type LibraryInfo } from '$lib/utils/taskMeta';
 	import { libraryLists, addListValue, setDefaultFilter, type ListKind } from '$lib/stores/libraryLists.svelte';
@@ -33,6 +33,10 @@
 			.sort((a, b) => (b.t.created ?? '').localeCompare(a.t.created ?? ''))
 	);
 	const L = $derived(libraryLists.lists);
+	// Nothing is ticked in the Library (8 Dec 2026): one ticked before is opened again.
+	$effect(() => {
+		if (tasks.value.some((t) => t.done && isLibrary(t))) void untickLibrary();
+	});
 
 	// Filters: within one, any of the values; together, all of them.
 	const NONE = '\u0000none';
@@ -156,7 +160,7 @@
 				<button class="addbtn" disabled={!n.title.trim()} aria-label="Add" title="Add (Enter)">+</button>
 			</form>
 			{#each items as { t, m, notes, auto } (t.id)}
-				<div class="tr" role="row" class:done={t.done || /^(done|read|seen|vu|lu)$/i.test(m.status ?? '')}>
+				<div class="tr" role="row" class:done={/^(done|read|seen|vu|lu)$/i.test(m.status ?? '')}>
 					<select class="cell" role="cell" value={m.type ?? ''} aria-label="Type of {t.title}" onchange={pick(t.id, 'type')}>
 						<option value="">—</option>
 						{#each withCurrent(L.types, m.type) as x (x)}<option>{x}</option>{/each}

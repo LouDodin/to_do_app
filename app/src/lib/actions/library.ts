@@ -120,3 +120,19 @@ export async function clearLibraryValue(kind: 'types' | 'themes' | 'statuses', v
 	});
 	return hit.length;
 }
+
+/** Library items are never ticked (8 Dec 2026, Lou: "for the things already ticked, remove the
+ *  ticking"): any one still marked done is opened again (an abandoned one stays abandoned, out of
+ *  the Library). Runs when the app has its tasks and when the Library opens; harmless when none. */
+let unticking = false;
+export async function untickLibrary(): Promise<number> {
+	if (unticking) return 0;
+	unticking = true;
+	try {
+		const done = (await db.tasks.toArray()).filter((t) => t.done && isLibrary(t) && !(t.labels ?? []).some((l) => l.title.trim().toLowerCase() === 'ctx:abandoned'));
+		for (const t of done) await updateTask(t.id, { done: false });
+		return done.length;
+	} finally {
+		unticking = false;
+	}
+}

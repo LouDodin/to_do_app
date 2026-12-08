@@ -404,6 +404,8 @@
 			stopEdit();
 		}
 	}
+	// 8 Dec 2026: Library items show a book where other tasks have their tick.
+	const isLibraryItem = $derived((task.labels ?? []).some((l) => l.title.trim().toLowerCase() === 'library'));
 </script>
 
 <div
@@ -483,6 +485,9 @@
 	{#if lead}
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<span class="lead" onclick={(e) => e.stopPropagation()}>{@render lead(task)}</span>
+	{:else if isLibraryItem}
+		<!-- A Library item has no tick (8 Dec 2026): its status says where it is. -->
+		<span class="checkbox libmark" aria-hidden="true" title="In the Library: change its status there"><Icon name="book" size={13} /></span>
 	{:else}
 	<button
 		class="checkbox"
@@ -716,6 +721,14 @@
 {#if sheetOpen}<TaskActionSheet {task} onClose={() => (sheetOpen = false)} onSelectMany={onPick ? () => onPick('toggle') : undefined} />{/if}
 
 <style>
+	.checkbox.libmark {
+		border-color: transparent;
+		color: var(--text-faint);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: default;
+	}
 	.row.phone {
 		-webkit-touch-callout: none;
 		-webkit-user-select: none;

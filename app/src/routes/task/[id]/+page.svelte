@@ -257,9 +257,10 @@
 	     into tooltips and the user guide. -->
 	<div class="task-page page">
 		<div class="top-row">
+			{#if isLibrary(task.value)}<span class="checkbox libmark" aria-hidden="true" title="In the Library: its status says where it is"><Icon name="book" size={16} /></span>{:else}
 			<button class="checkbox" class:done={task.value.done} onclick={() => completeTask(taskId, !task.value!.done)} aria-label={task.value.done ? 'Mark as not done' : 'Complete'}>
 				{#if task.value.done}{isAbandoned(task.value) ? '✕' : '✓'}{/if}
-			</button>
+			</button>{/if}
 			<textarea
 				class="title"
 				rows="1"
@@ -499,6 +500,14 @@
 {/if}
 
 <style>
+	.checkbox.libmark {
+		border-color: transparent;
+		color: var(--text-faint);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: default;
+	}
 	.chip-remove {
 		padding: 0;
 		border-radius: 999px;

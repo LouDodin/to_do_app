@@ -353,6 +353,16 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 8 Dec 2026 (afternoon): Library items never ticked
+
+Lou (screenshot of an item's page, still with its circle): "remove completely this feature for the library. nothing will be ticked, dont show this. for the things already ticked, remove the ticking".
+
+- `completeTaskNow` ignores a request to complete a Library item, so no way of ticking reaches it (circle, x, space, the bar, the phone's menu).
+- A small book replaces the circle on a Library item's page and in any task list (`TaskRow`).
+- `untickLibrary()` opens again every Library item still done (an abandoned one stays abandoned, out of the Library): when the Library page opens, and 20 s after the app starts.
+
+Tests: `e2e/dec08.mjs` (7).
+
 ## 8 Dec 2026 (later): Library without a tick; deployed with the Bibliography
 
 Lou: "in the library, remove the possibility to tick stuffs. I'll just change their status". The ✓ on each line is gone; the status says where an item is. The Mac's `bibliography` branch is merged into `main`, so this build has the Bibliography page and the fixes below; `webhook_listener.py` merged (Bibliography and Library are lists, not projects, for the PC's labels), server restarted.
