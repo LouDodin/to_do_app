@@ -143,7 +143,7 @@
 			<div class="tr head" role="row">
 				<span role="columnheader">Type</span><span role="columnheader">Themes</span><span role="columnheader">Title</span><span role="columnheader">Author</span><span role="columnheader">Date</span><span role="columnheader">Comments</span><span role="columnheader">Origin</span><span role="columnheader">Status</span><span></span>
 			</div>
-			<form class="tr newrow" role="row" aria-label="New item" onsubmit={add}>
+			<form class="tr newrow" aria-label="New item" onsubmit={add}>
 				<select class="cell" bind:value={n.type} aria-label="Type"><option value="">Type</option>{#each L.types as x (x)}<option>{x}</option>{/each}</select>
 				<button type="button" class="cell themes" class:ph={!n.themes.length} onclick={open('new:themes')} aria-label="Themes">{n.themes.length ? n.themes.join(', ') : 'Themes'}</button>
 				<input class="cell" type="text" bind:value={n.title} placeholder="Title (a book, a film…)" aria-label="Title" onkeydown={enter} />

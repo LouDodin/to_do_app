@@ -258,9 +258,4 @@
 		border-radius: 0;
 		margin-bottom: 4px;
 	}
-	.create {
-		border-top: 1px solid var(--border);
-		border-radius: 0;
-		margin-top: 4px;
-	}
 </style>

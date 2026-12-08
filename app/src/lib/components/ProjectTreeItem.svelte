@@ -244,10 +244,4 @@
 		padding: 0 6px;
 		flex-shrink: 0;
 	}
-	.count {
-		margin-left: auto;
-		font-size: var(--fs-xs);
-		color: var(--text-faint);
-		flex-shrink: 0;
-	}
 </style>

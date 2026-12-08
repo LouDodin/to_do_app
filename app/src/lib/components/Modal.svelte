@@ -52,7 +52,7 @@
 	role="button"
 	tabindex="-1"
 >
-	<div use:backCloses={onClose} use:focusFirst class="modal" class:wide class:tall onclick={(e) => e.stopPropagation()} role="dialog" aria-label={title} tabindex="-1">
+	<div use:backCloses={onClose} use:focusFirst class="modal" class:wide class:tall onclick={(e) => e.stopPropagation()} onkeydown={() => {}} role="dialog" aria-label={title} tabindex="-1">
 		<div class="header">
 			<h2 class:sr={hideTitle}>{title}</h2>
 			<button class="btn-icon" onclick={onClose} aria-label="Close">×</button>

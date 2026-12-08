@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Modal from './Modal.svelte';
 	import InlineProjectPicker from './InlineProjectPicker.svelte';
 	import { createProject } from '../actions/projects';
@@ -14,7 +15,7 @@
 		onCreated
 	}: { onClose: () => void; initialTitle?: string; onCreated?: (id: number) => void } = $props();
 
-	let title = $state(initialTitle);
+	let title = $state(untrack(() => initialTitle)); // a draft: the starting value, on purpose
 	let parent = $state<VikunjaProject | null>(null);
 	let isPending = $state(false);
 	let error = $state('');

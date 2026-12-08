@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	// Opened via right-click on a project in the left-panel tree — lets you
 	// rename it and move it under a different parent (or to top level).
@@ -20,12 +21,12 @@
 		project.parent_project_id ? (allProjects.value.find((p) => p.id === project.parent_project_id) ?? null) : null
 	);
 	// Can't move a project inside itself or one of its own descendants.
-	const excludeIds = liveState(async () => [...(await descendantProjectIds(project.id))], [project.id] as number[]);
+	const excludeIds = liveState(async () => [...(await descendantProjectIds(project.id))], untrack(() => [project.id]) as number[]);
 
-	let title = $state(project.title);
+	let title = $state(untrack(() => project.title)); // drafts: the starting values, on purpose
 	let parent = $state<VikunjaProject | null>(null);
 	let parentInitialised = $state(false);
-	let isPending = $state(project.is_pending ?? false);
+	let isPending = $state(untrack(() => project.is_pending ?? false));
 
 	// Seed the parent picker once the project list is loaded, without
 	// clobbering a choice the user has already made.
@@ -43,7 +44,7 @@
 	const inheritedFrom = $derived(
 		project.parent_project_id ? typeSource(project.parent_project_id, byId) : null
 	);
-	let typeChoice = $state<Context | null>(projectOwnType(project) ?? inferredContext(project.id, new Map([[project.id, project]])));
+	let typeChoice = $state<Context | null>(untrack(() => projectOwnType(project) ?? inferredContext(project.id, new Map([[project.id, project]]))));
 
 	// No Save button: whatever is set when the window closes is what counts.
 	let gone = false;

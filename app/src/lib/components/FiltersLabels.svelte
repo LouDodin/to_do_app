@@ -179,7 +179,7 @@
 				href={labelHref(label.id, page.url.pathname, page.url.search)}
 				class="chip-link"
 				class:active={shownLabels.includes(label.id)}
-				aria-pressed={shownLabels.includes(label.id)}
+				aria-current={shownLabels.includes(label.id) ? 'true' : undefined}
 				title={onLabelPage ? (shownLabels.includes(label.id) ? 'Take it off the list' : 'Add it to the list') : undefined}
 			>
 				<LabelChip {label} />

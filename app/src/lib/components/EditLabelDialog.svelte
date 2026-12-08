@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	// Opened via right-click on any label chip anywhere in the app — lets
 	// you rename the label and change its colour in place.
@@ -17,8 +18,8 @@
 		)
 	);
 
-	let title = $state(label.title);
-	let color = $state(label.hex_color);
+	let title = $state(untrack(() => label.title)); // drafts: the starting values, on purpose
+	let color = $state(untrack(() => label.hex_color));
 
 	// No Save button: whatever is set when the window closes is what counts.
 	let deleted = false;

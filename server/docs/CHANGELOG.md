@@ -353,6 +353,17 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
+## 8 Dec 2026: errors and warnings cleared (source; to deploy with the Bibliography build)
+
+Lou: "solve all errors and warnings". From the PC's health report, the server log and the code checks:
+
+- Server log, `database is locked` (500, 47 times since October; last one this morning, a settings save from the Mac lost): SQLite was busy with another write for a moment and refused the request whole. The app now sends it again, up to 3 tries (0.4 s, 1.2 s apart), `api/client.ts`.
+- Server log, `GET /api/v1/filters` refused (405, 360 times, one a day per device): Vikunja 2.x has no list of saved filters; the app now asks every 30 days instead of every day (`db/sync.ts`).
+- Code checks (svelte-check): 27 warnings to 0. A window's starting values taken on purpose are marked `untrack` (8 places); 6 unused styles removed; a label chip uses `aria-current`; two pop-up boxes and the Library's add line fixed for screen readers. Build: no warning.
+- Not code: the PC ran on battery for 23 h and slept from Mon 09:07 to Tue 08:51 (Power: fail, Interruptions: warn): its charger. Lou Canava's account has the label "🔥🔥🔥Energy" twice (already acknowledged; hers to merge in Settings).
+
+Not deployed: the live app (7 Dec 23:10) was built on the Mac with the new Bibliography page, whose source is not on GitHub yet; deploying this build would remove it. Once the Mac's source is pushed, the two are merged and deployed.
+
 ## 5 Dec 2026 (later): Library: Origin, a default filter
 
 App only. Lou: "Add a column Origin that I'll fill manually. Add the possibility to define the by default filter."

@@ -40,7 +40,7 @@ const chip = (p, l) => p.locator('aside .chip-link', { hasText: l.title });
 	check('one label: its tasks', JSON.stringify(await titles(p)) === JSON.stringify([`both ${st}`, `only a ${st}`].sort()), JSON.stringify(await titles(p)));
 	await chip(p, LB).click(); await p.waitForTimeout(800);
 	check('a second label in the menu: both, at once (tasks with all of them)', new URL(p.url()).pathname === `/label/${LA.id}+${LB.id}` && JSON.stringify(await titles(p)) === JSON.stringify([`both ${st}`]), p.url() + ' ' + JSON.stringify(await titles(p)));
-	check('…both marked in the menu', (await chip(p, LA).getAttribute('aria-pressed')) === 'true' && (await chip(p, LB).getAttribute('aria-pressed')) === 'true');
+	check('…both marked in the menu', (await chip(p, LA).getAttribute('aria-current')) === 'true' && (await chip(p, LB).getAttribute('aria-current')) === 'true');
 	await p.getByRole('button', { name: 'Any of them' }).click(); await p.waitForTimeout(800);
 	check('Any of them: every task with one or the other', (await titles(p)).length === 3 && p.url().endsWith('?any=1'), JSON.stringify(await titles(p)));
 	await chip(p, LA).click(); await p.waitForTimeout(800);

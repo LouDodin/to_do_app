@@ -781,11 +781,6 @@
 		font-size: var(--fs-xs);
 		margin-bottom: 8px;
 	}
-	.errors {
-		max-height: 260px;
-		overflow: auto;
-		margin-bottom: 8px;
-	}
 	/* Two columns where they fit, one otherwise (30 Nov 2026: a long key overflowed at tablet width). */
 	.keys {
 		display: grid;

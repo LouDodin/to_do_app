@@ -164,7 +164,7 @@
 	{#if query && !open}<button class="x" onclick={clearAll} aria-label="Clear the search">×</button>{/if}
 	{#if open}
 		<div class="backdrop" onclick={closeSearch} onkeydown={(e) => { if (e.key === 'Escape') closeSearch(); }} role="button" tabindex="-1">
-			<div class="box" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Search" tabindex="-1">
+			<div class="box" onclick={(e) => e.stopPropagation()} onkeydown={() => {}} role="dialog" aria-label="Search" tabindex="-1">
 				<input bind:this={inputEl} type="search" placeholder="Search, or filter this page…" value={pageSearch.q} oninput={(e) => (pageSearch.q = (e.currentTarget as HTMLInputElement).value)} />
 				{@render list()}
 			</div>

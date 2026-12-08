@@ -1128,11 +1128,6 @@
 		flex-direction: column;
 		gap: 6px;
 	}
-	.narrow-pop {
-		flex-direction: row;
-		width: max-content;
-		margin-left: auto;
-	}
 	.quick {
 		display: flex;
 		gap: 4px;

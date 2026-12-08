@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import '../../lib/app.css';
 	import { goto } from '$app/navigation';
 	import { login, TotpRequiredError } from '../../lib/api/auth';
@@ -20,7 +21,7 @@
 	// The server's address is known (this site's own): it is not shown, so that a password manager
 	// (Bitwarden on the phone) does not take it for the username box (13 Nov 2026). "Change server"
 	// shows it.
-	let showServer = $state(!apiUrl);
+	let showServer = $state(untrack(() => !apiUrl));
 	let needTotp = $state(false);
 
 	async function submit() {

@@ -5,7 +5,7 @@
 	// a start, end of the day for a due date). It is also saved when the box loses the focus or
 	// disappears: a click elsewhere that closes the window keeps what was chosen. (The single
 	// "date and time" box saved nothing until a time had been typed too.)
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { hasDate } from '../utils/dates';
 
 	let {
@@ -33,8 +33,8 @@
 	};
 	const defaultTime = () => (kind === 'due' ? '23:59' : '09:00');
 
-	let day = $state(dayOf(value));
-	let time = $state(timeOf(value));
+	let day = $state(untrack(() => dayOf(value)));
+	let time = $state(untrack(() => timeOf(value)));
 	let focused = $state(false);
 	// Shown values follow the task when it changes elsewhere (not while being typed in).
 	$effect(() => {

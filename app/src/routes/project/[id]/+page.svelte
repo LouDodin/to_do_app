@@ -619,10 +619,6 @@
 		font-size: var(--fs-xs);
 		color: var(--text-faint);
 	}
-	.meta b {
-		color: var(--text-dim);
-		font-weight: 600;
-	}
 	.add {
 		color: var(--text-dim);
 	}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	// Opened via right-click on a saved filter in the right-hand panel —
 	// lets you rename it, tweak its query, or delete it. Filters had no
@@ -9,8 +10,8 @@
 
 	let { filter, onClose }: { filter: VikunjaFilter; onClose: () => void } = $props();
 
-	let title = $state(filter.title);
-	let filterString = $state(filter.filters.filter);
+	let title = $state(untrack(() => filter.title)); // drafts: the starting values, on purpose
+	let filterString = $state(untrack(() => filter.filters.filter));
 
 	// No Save button: whatever is set when the window closes is what counts.
 	let deleted = false;

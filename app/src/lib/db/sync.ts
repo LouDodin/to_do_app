@@ -44,10 +44,10 @@ export async function pull(): Promise<void> {
 		// install, forever. Now each source degrades independently: whatever
 		// fails keeps its last-known local data instead of blocking everything
 		// else, and the failure is still surfaced once, below.
-		// Vikunja 2.x has no "list saved filters" (405). Once seen, skip asking for a day
-		// instead of adding a refused request to the server log on every sync.
+		// Vikunja 2.x has no "list saved filters" (405). Once seen, skip asking for 30 days
+		// (was a day: 8 Dec 2026, 360 refused requests in the server log, one a day per device).
 		const noListAt = ((await db.meta.get('filtersListUnsupportedAt'))?.value as number | undefined) ?? 0;
-		const skipList = Date.now() - noListAt < 24 * 60 * 60 * 1000;
+		const skipList = Date.now() - noListAt < 30 * 24 * 60 * 60 * 1000;
 		const [tasksR, projectsR, labelsR, filtersR] = await Promise.allSettled([
 			tasksApi.allSince(),
 			projectsApi.all(),

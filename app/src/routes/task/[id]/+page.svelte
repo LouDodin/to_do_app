@@ -877,8 +877,4 @@
 		border-radius: 6px;
 		background: var(--bg);
 	}
-	.lib-link {
-		align-self: end;
-		color: var(--text-dim);
-	}
 </style>

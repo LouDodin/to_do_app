@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	// The filter box at the top of the home page (25 Oct 2026). Empty, it is just one search box.
 	// What you type finds tasks at once (title, notes, label names, project), and the labels that
 	// match are proposed: Enter (or a click) turns one into a label chip. Every criterion is combined
@@ -32,7 +33,8 @@
 	// labels.
 	let open = $state(false);
 	let query = $state('');
-	if (f.text) selfFilter.update({ text: '' });
+	// Once, on opening: old typed words are dropped (the top bar's box has them now).
+	untrack(() => f.text && selfFilter.update({ text: '' }));
 	let hi = $state(0);
 	let inputEl: HTMLInputElement | undefined = $state();
 	// While typing, the exact name comes first, then names starting with it ("dad" before "dad-place").

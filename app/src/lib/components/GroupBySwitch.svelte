@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	// Two small words: group the tasks by due date or by project (3 Dec 2026). Remembered on each
 	// device, for each place that has it (`key`).
 	let { value = $bindable('due'), key }: { value?: 'due' | 'project'; key: string } = $props();
-	const store = `group_${key}`;
+	const store = untrack(() => `group_${key}`); // one place, fixed for the switch's life
 	try {
 		const v = localStorage.getItem(store);
 		if (v === 'due' || v === 'project') value = v;

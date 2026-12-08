@@ -107,7 +107,7 @@ export async function renewTokenIfNeeded(): Promise<void> {
 	}
 }
 
-async function request<T>(path: string, opts: RequestInit = {}, retried = false, onHeaders?: (h: Headers) => void): Promise<T> {
+async function request<T>(path: string, opts: RequestInit = {}, retried = false, onHeaders?: (h: Headers) => void, lockedTries = 0): Promise<T> {
 	if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 		throw new OfflineError();
 	}
@@ -135,7 +135,7 @@ async function request<T>(path: string, opts: RequestInit = {}, retried = false,
 	}
 
 	if (res.status === 401) {
-		if (!retried && (await renewToken())) return request<T>(path, opts, true, onHeaders);
+		if (!retried && (await renewToken())) return request<T>(path, opts, true, onHeaders, lockedTries);
 		if (getToken()) sessionLost(); // the server ended a session this device had
 		clearAuth();
 		if (typeof window !== 'undefined') {
@@ -151,6 +151,13 @@ async function request<T>(path: string, opts: RequestInit = {}, retried = false,
 			message = body.message ?? message;
 		} catch {
 			/* ignore non-JSON error bodies */
+		}
+		// "database is locked" (500): the server's database was busy with another write for a
+		// moment and refused this one whole, so sending it again is safe. Up to 3 tries, 0.4 s and
+		// 1.2 s apart (8 Dec 2026: a settings save from the Mac was lost this way).
+		if (res.status === 500 && /database is locked|database table is locked|SQLITE_BUSY/i.test(message) && lockedTries < 2) {
+			await new Promise((r) => setTimeout(r, lockedTries ? 1200 : 400));
+			return request<T>(path, opts, retried, onHeaders, lockedTries + 1);
 		}
 		throw new ApiError(res.status, message);
 	}
