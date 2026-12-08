@@ -1,6 +1,6 @@
 {
- "name": "Tasks",
- "short_name": "Tasks",
+ "name": "Orga",
+ "short_name": "Orga",
  "description": "Personal task manager (Vikunja backend)",
  "start_url": "/",
  "display": "standalone",

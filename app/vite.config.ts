@@ -27,8 +27,8 @@ export default defineConfig({
 			includeAssets: ['favicon.svg'],
 			manifest: {
 				id: '/',
-				name: 'Tasks',
-				short_name: 'Tasks',
+				name: 'Orga',
+				short_name: 'Orga',
 				description: 'Personal task manager (Vikunja backend)',
 				lang: 'en-GB',
 				theme_color: '#ffffff',

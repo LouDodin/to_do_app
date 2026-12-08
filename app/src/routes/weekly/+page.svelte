@@ -139,7 +139,7 @@
 </script>
 
 <svelte:head>
-	<title>Weekly review — Tasks</title>
+	<title>Weekly review — Orga</title>
 </svelte:head>
 
 <!-- 15 Nov 2026: the Weekly review's calendar for the week's list, and the moon of Tomorrow, side

@@ -248,7 +248,7 @@
 {#if waitingOpen && task.value}<WaitingDialog ids={[taskId]} onClose={() => (waitingOpen = false)} />{/if}
 
 <svelte:head>
-	<title>{task.value ? `${task.value.title} — Tasks` : 'Tasks'}</title>
+	<title>{task.value ? `${task.value.title} — Orga` : 'Orga'}</title>
 </svelte:head>
 
 {#if task.value}

@@ -44,7 +44,7 @@
 </script>
 
 <svelte:head>
-	<title>Sign in — Tasks</title>
+	<title>Sign in — Orga</title>
 </svelte:head>
 
 <div class="login">

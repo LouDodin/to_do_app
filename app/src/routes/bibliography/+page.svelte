@@ -189,7 +189,7 @@
 </script>
 
 <svelte:head>
-	<title>Bibliography — Tasks</title>
+	<title>Bibliography — Orga</title>
 </svelte:head>
 
 <div class="bib page">

@@ -479,7 +479,7 @@
 </script>
 
 <svelte:head>
-	<title>Planner — Tasks</title>
+	<title>Planner — Orga</title>
 </svelte:head>
 
 <svelte:window onpointermove={pointerMove} onpointerup={pointerUp} onkeydowncapture={keydown} />

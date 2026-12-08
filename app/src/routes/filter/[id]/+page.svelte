@@ -32,7 +32,7 @@
 </script>
 
 <svelte:head>
-	<title>{filter.value ? `${filter.value.title} — Tasks` : 'Tasks'}</title>
+	<title>{filter.value ? `${filter.value.title} — Orga` : 'Orga'}</title>
 </svelte:head>
 
 {#if filter.value}

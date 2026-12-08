@@ -41,7 +41,7 @@
 </script>
 
 <svelte:head>
-	<title>Waiting for — Tasks</title>
+	<title>Waiting for — Orga</title>
 </svelte:head>
 
 <div class="page">

@@ -339,7 +339,7 @@
 </script>
 
 <svelte:head>
-	<title>{project.value ? `${project.value.title} — Tasks` : 'Tasks'}</title>
+	<title>{project.value ? `${project.value.title} — Orga` : 'Orga'}</title>
 </svelte:head>
 
 {#if project.value}

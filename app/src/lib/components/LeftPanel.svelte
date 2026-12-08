@@ -105,6 +105,7 @@
 <div class="panel">
 	<div class="scroll scroll-y">
 		<nav class="places" aria-label="Pages">
+			{#if shown('page:morning')}<a href="/morning" class="place" class:active={page.url.pathname === '/morning'}><span class="ic"><Icon name="sun" size={16} /></span>Morning</a>{/if}
 			<a href="/inbox" class="place" class:active={page.url.pathname === '/inbox'}><span class="ic"><Icon name="inbox" size={16} /></span>Inbox</a>
 			{#if shown('page:shopping')}<a href="/shopping" class="place" class:active={page.url.pathname === '/shopping'}><span class="ic"><Icon name="cart" size={16} /></span>Shopping</a>{/if}
 			{#if shown('page:library')}<a href="/library" class="place" class:active={page.url.pathname === '/library'}><span class="ic"><Icon name="book" size={16} /></span>Library</a>{/if}

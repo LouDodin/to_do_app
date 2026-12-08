@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>Help centre — Tasks</title>
+	<title>Help centre — Orga</title>
 </svelte:head>
 
 <div class="settings page">

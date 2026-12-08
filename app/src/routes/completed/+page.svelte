@@ -30,7 +30,7 @@
 </script>
 
 <svelte:head>
-	<title>Completed — Tasks</title>
+	<title>Completed — Orga</title>
 </svelte:head>
 
 <div class="page">

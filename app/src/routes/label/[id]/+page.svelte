@@ -47,7 +47,7 @@
 </script>
 
 <svelte:head>
-	<title>{shown.length ? `${shown.map((l) => l.title).join(' + ')} — Tasks` : 'Tasks'}</title>
+	<title>{shown.length ? `${shown.map((l) => l.title).join(' + ')} — Orga` : 'Orga'}</title>
 </svelte:head>
 
 {#if shown.length}

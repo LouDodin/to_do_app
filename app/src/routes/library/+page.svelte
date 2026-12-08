@@ -122,7 +122,7 @@
 </script>
 
 <svelte:head>
-	<title>Library — Tasks</title>
+	<title>Library — Orga</title>
 </svelte:head>
 
 <div class="lib page">

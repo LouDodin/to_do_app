@@ -11,6 +11,7 @@ type UserSettings = { frontend_settings?: Record<string, unknown> } & Record<str
 const KEY = 'tasks_hidden_features';
 
 export type Feature =
+	| 'page:morning'
 	| 'page:shopping'
 	| 'page:library'
 	| 'page:bibliography'
@@ -35,6 +36,7 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 	{
 		title: 'Pages in the menu',
 		items: [
+			{ key: 'page:morning', label: 'Morning', hint: 'what to check today, built by the Mac at 06:00' },
 			{ key: 'page:shopping', label: 'Shopping', hint: 'with the cart buttons' },
 			{ key: 'page:library', label: 'Library', hint: 'books, films, series, with the book buttons' },
 			{ key: 'page:bibliography', label: 'Bibliography', hint: 'scientific articles: article of the day, Ask, BibTeX export' },
@@ -70,6 +72,7 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 
 /** The page each switchable menu page lives at. */
 export const PAGE_PATHS: Partial<Record<Feature, string>> = {
+	'page:morning': '/morning',
 	'page:shopping': '/shopping',
 	'page:library': '/library',
 	'page:bibliography': '/bibliography',

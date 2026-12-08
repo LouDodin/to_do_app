@@ -1,6 +1,6 @@
-# Tasks
+# Orga
 
-A personal to-do app that syncs between a Mac, a Windows PC and a phone.
+Orga (formerly Tasks, renamed 8 Dec 2026): a personal to-do app with a Morning page, that syncs between a Mac, a Windows PC and a phone.
 
 | Folder | What it is |
 |---|---|

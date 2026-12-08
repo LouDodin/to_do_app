@@ -56,7 +56,7 @@
 </script>
 
 <svelte:head>
-	<title>Shopping — Tasks</title>
+	<title>Shopping — Orga</title>
 </svelte:head>
 
 <div class="shopping page">

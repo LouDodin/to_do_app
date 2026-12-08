@@ -51,7 +51,7 @@
 </script>
 
 <svelte:head>
-	<title>Inbox · Tasks</title>
+	<title>Inbox · Orga</title>
 </svelte:head>
 
 <div class="page">

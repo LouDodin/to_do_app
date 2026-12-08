@@ -37,7 +37,7 @@
 </script>
 
 <svelte:head>
-	<title>Bin — Tasks</title>
+	<title>Bin — Orga</title>
 </svelte:head>
 
 <div class="page">

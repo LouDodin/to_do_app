@@ -102,7 +102,7 @@
 </script>
 
 <svelte:head>
-	<title>Tomorrow — Tasks</title>
+	<title>Tomorrow — Orga</title>
 </svelte:head>
 
 <!-- 15 Nov 2026: a moon (the menu's Tomorrow) instead of the star. -->

@@ -80,7 +80,7 @@
 
 	// Today's open-task count in the browser tab title.
 	const pageTitle = $derived(
-		blocks.value.today.length > 0 ? `(${blocks.value.today.length}) Tasks` : 'Tasks'
+		blocks.value.today.length > 0 ? `(${blocks.value.today.length}) Orga` : 'Orga'
 	);
 </script>
 
