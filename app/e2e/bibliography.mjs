@@ -101,7 +101,7 @@ check('.bib of the two ticked articles', (bibText.match(/^@article\{/gm) || []).
 check('…named references_YYMMDD.bib', /^references_\d{6}\.bib$/.test(dl.suggestedFilename()), dl.suggestedFilename());
 
 // Details.
-await p.getByRole('button', { name: /^A thermal trade-off/ }).first().click(); await p.waitForTimeout(300);
+await p.locator('button.cell.name', { hasText: 'A thermal trade-off' }).first().click(); // a button in a cell (role cell) await p.waitForTimeout(300);
 check('details: abstract and DOI', (await p.locator('.detail').innerText()).includes('prasinoviruses') && (await p.locator('.detail a[href="https://doi.org/10.1111/ele.13722"]').count()) === 1);
 await p.screenshot({ path: `${out}/3_details.png`, fullPage: true });
 
@@ -114,7 +114,10 @@ await p.screenshot({ path: `${out}/4_settings.png` });
 await dlg.getByRole('button', { name: 'Save' }).click(); await p.waitForTimeout(1200);
 const s = settings.tasks_bibliography;
 check('settings saved in the account', s.topics.length === 4 && s.topics[3].keywords.includes('Phaeodactylum') && s.focus === 'diatom viruses' && s.focusByUser === true, JSON.stringify(s));
-check('the article of the day follows the new focus', (await p.locator('section.daily').innerText()).includes('Single-cell'), await p.locator('section.daily').innerText());
+// 8 Dec 2026: which article depends on the day and on those already shown (one a day, not the
+// same twice), so the check is that it now answers the new focus, not which one it is.
+await p.locator('section.daily', { hasText: 'what you work on now' }).waitFor({ timeout: 8000 }).catch(() => {});
+check('the article of the day follows the new focus', /For what you work on now: .*(virus|diatom)/i.test(await p.locator('section.daily').innerText()), await p.locator('section.daily').innerText());
 
 // Phone.
 await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);

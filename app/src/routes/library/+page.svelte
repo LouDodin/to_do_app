@@ -4,14 +4,15 @@
 	// account's own lists ("Lists": add or remove a value; removing it empties it everywhere). Filter
 	// by type, theme and status, alone or together. The first line adds an item with any of the
 	// fields; its author and year are then looked up in free catalogues and shown in another colour
-	// until changed. Every cell changes right here; › opens the item.
+	// until changed. Every cell changes right here; › opens the item. No tick (8 Dec 2026, Lou: "I'll
+	// just change their status").
 	import { liveState } from '$lib/db/live.svelte';
 	import { db } from '$lib/db/schema';
 	import { pageSearch } from '$lib/stores/pageSearch.svelte';
 	import { inlineField } from '$lib/actions/inlineField';
 	import { matchText } from '$lib/utils/selfFilter';
 	import { isLibrary, addLibraryItem, setLibraryInfo, setLibraryComments } from '$lib/actions/library';
-	import { completeTask, updateTask } from '$lib/actions/tasks';
+	import { updateTask } from '$lib/actions/tasks';
 	import { parseTaskDescription, type LibraryInfo } from '$lib/utils/taskMeta';
 	import { libraryLists, addListValue, setDefaultFilter, type ListKind } from '$lib/stores/libraryLists.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
@@ -177,7 +178,6 @@
 					</select>
 					<span class="acts" role="cell">
 						<a class="ext" href="/task/{t.id}" aria-label="Open {t.title}" title="Open">›</a>
-						{#if !t.done}<button class="x" title="Take it off the Library (completed)" aria-label="Complete {t.title}" onclick={() => completeTask(t.id, true)}>✓</button>{/if}
 					</span>
 				</div>
 			{/each}
@@ -257,7 +257,7 @@
 	/* Narrow: the title first, and it stays in view while the rest scrolls sideways. */
 	@container libtable (max-width: 700px) {
 		.tr {
-			grid-template-columns: 150px 104px 140px minmax(110px, 1fr) 60px minmax(120px, 1fr) 110px 104px 48px;
+			grid-template-columns: 150px 104px 140px minmax(110px, 1fr) 60px minmax(120px, 1fr) 110px 104px 28px;
 		}
 		.tr > :nth-child(3) {
 			order: -1;
@@ -279,7 +279,7 @@
 	}
 	.tr {
 		display: grid;
-		grid-template-columns: 112px 150px minmax(170px, 2fr) minmax(120px, 1.1fr) 64px minmax(130px, 1.4fr) minmax(100px, 0.9fr) 112px 48px;
+		grid-template-columns: 112px 150px minmax(170px, 2fr) minmax(120px, 1.1fr) 64px minmax(130px, 1.4fr) minmax(100px, 0.9fr) 112px 28px;
 		align-items: center;
 		column-gap: 6px;
 		min-height: 36px;
@@ -387,8 +387,7 @@
 		gap: 2px;
 		justify-content: flex-end;
 	}
-	.ext,
-	.x {
+	.ext {
 		width: 22px;
 		height: 26px;
 		display: inline-flex;
@@ -398,8 +397,7 @@
 		text-decoration: none;
 		border-radius: var(--radius);
 	}
-	.ext:hover,
-	.x:hover {
+	.ext:hover {
 		color: var(--text);
 		background: var(--bg);
 	}

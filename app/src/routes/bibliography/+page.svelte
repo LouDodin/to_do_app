@@ -288,7 +288,7 @@
 				<span role="columnheader"><input type="checkbox" checked={allChosen} onchange={chooseAll} aria-label="Tick all shown" /></span>
 				<span role="columnheader">Topics</span><span role="columnheader">Title</span><span role="columnheader">Authors</span><span role="columnheader">Year</span><span role="columnheader">Journal</span><span role="columnheader">Found</span><span role="columnheader">Status</span><span></span>
 			</div>
-			<form class="tr newrow" role="row" aria-label="New article" onsubmit={addByHand}>
+			<form class="tr newrow" aria-label="New article" onsubmit={addByHand}>
 				<span></span><span></span>
 				<input class="cell wide" type="text" bind:value={newTitle} placeholder="Add an article: its title or its DOI (the DOI fills in the rest)" aria-label="Title or DOI" />
 				<button class="addbtn" disabled={!newTitle.trim()} aria-label="Add" title="Add (Enter)">+</button>

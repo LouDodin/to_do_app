@@ -26,7 +26,7 @@ await ctx.addInitScript(([x, j]) => { if (sessionStorage.getItem('s')) return; s
 const p = await ctx.newPage();
 const errors = []; p.on('pageerror', (e) => errors.push(e.message));
 await p.goto(base + '/'); await p.waitForTimeout(5000);
-check('menu: Library and Waiting for, after Shopping', (await p.locator('nav.places a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).join().includes('/shopping,/library,/waiting'));
+check('menu: Library and Waiting for, after Shopping', (await p.locator('nav.places a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).join().includes('/shopping,/library,/bibliography,/waiting'));
 
 // ---- Waiting for with w
 await p.goto(base + `/project/${P.id}`); await p.waitForTimeout(2500);

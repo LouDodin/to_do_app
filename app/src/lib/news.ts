@@ -12,6 +12,12 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
+		id: '2026-12-08',
+		date: '8 Dec 2026',
+		title: 'Library: the status says it all',
+		items: ['The Library no longer has a tick: change an item’s status instead.']
+	},
+	{
 		id: '2026-12-07',
 		date: '7 Dec 2026',
 		title: 'Bibliography: your scientific articles',

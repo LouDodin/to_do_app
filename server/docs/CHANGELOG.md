@@ -353,7 +353,11 @@ The health check's "Off-PC copy" line now raises only one warning: **no copy has
 
 Since Vikunja 2.7.1, each release also contains another program for Windows ("veans", a command-line tool). `update-vikunja` downloaded that one instead of Vikunja, so its test failed (nothing was changed: you stayed on 2.7.0). It now takes only the `vikunja-…-windows-4.0-amd64` build.
 
-## 8 Dec 2026: errors and warnings cleared (source; to deploy with the Bibliography build)
+## 8 Dec 2026 (later): Library without a tick; deployed with the Bibliography
+
+Lou: "in the library, remove the possibility to tick stuffs. I'll just change their status". The ✓ on each line is gone; the status says where an item is. The Mac's `bibliography` branch is merged into `main`, so this build has the Bibliography page and the fixes below; `webhook_listener.py` merged (Bibliography and Library are lists, not projects, for the PC's labels), server restarted.
+
+## 8 Dec 2026: errors and warnings cleared
 
 Lou: "solve all errors and warnings". From the PC's health report, the server log and the code checks:
 
@@ -362,7 +366,7 @@ Lou: "solve all errors and warnings". From the PC's health report, the server lo
 - Code checks (svelte-check): 27 warnings to 0. A window's starting values taken on purpose are marked `untrack` (8 places); 6 unused styles removed; a label chip uses `aria-current`; two pop-up boxes and the Library's add line fixed for screen readers. Build: no warning.
 - Not code: the PC ran on battery for 23 h and slept from Mon 09:07 to Tue 08:51 (Power: fail, Interruptions: warn): its charger. Lou Canava's account has the label "🔥🔥🔥Energy" twice (already acknowledged; hers to merge in Settings).
 
-Not deployed: the live app (7 Dec 23:10) was built on the Mac with the new Bibliography page, whose source is not on GitHub yet; deploying this build would remove it. Once the Mac's source is pushed, the two are merged and deployed.
+Deployed on 8 Dec with the Bibliography build (see the entry above).
 
 ## 5 Dec 2026 (later): Library: Origin, a default filter
 

@@ -32,6 +32,7 @@ check('Origin: given when adding', (await meta(`Wanted ${st}`))?.source === 'Pau
 const cell = p.getByLabel(`Origin of Read ${st}`);
 await cell.fill('A podcast'); await cell.press('Enter'); await p.waitForTimeout(2500);
 check('Origin: changed in the table', (await meta(`Read ${st}`))?.source === 'A podcast');
+check('no tick on the lines (8 Dec 2026: the status says it)', (await p.locator('.table button[aria-label^="Complete"]').count()) === 0);
 check('Origin: a column of its own', (await p.locator('.tr.head').innerText()).includes('Origin'));
 await p.locator('input[aria-label="Search"]').fill('podcast'); await p.waitForTimeout(400);
 const rows = () => p.locator('.table .tr[role="row"]:not(.head):not(.newrow)').count();

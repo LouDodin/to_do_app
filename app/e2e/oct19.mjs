@@ -22,7 +22,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
 	const { ctx, p } = await login({ viewport: { width: 1280, height: 900 } });
 	// The menu (10 Nov 2026): the pages with their names, at the top; the Bin at the bottom
 	const links = await p.locator('.places a').evaluateAll((as) => as.map((a) => [a.getAttribute('href'), a.textContent.trim()]));
-	check('menu: Inbox, Shopping, Planner, Tomorrow, Weekly, Completed, Bin, in that order, with their names', links.map((l) => l[0]).join() === '/inbox,/shopping,/library,/waiting,/planner,/today-review,/weekly,/completed,/bin' && /Weekly review/.test(links[6][1]) && /Tomorrow/.test(links[5][1]), JSON.stringify(links));
+	check('menu: Inbox, Shopping, Planner, Tomorrow, Weekly, Completed, Bin, in that order, with their names', links.map((l) => l[0]).join() === '/inbox,/shopping,/library,/bibliography,/waiting,/planner,/today-review,/weekly,/completed,/bin' && /Weekly review/.test(links[6][1]) && /Tomorrow/.test(links[5][1]), JSON.stringify(links));
 	check('menu: the Bin under Weekly review', (await p.locator('.places a[href="/bin"]').count()) === 1);
 
 	// New task: one box, goes to the Inbox

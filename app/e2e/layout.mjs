@@ -24,7 +24,7 @@ const tabName = async (p) => (await p.locator('[role=tab][aria-selected=true]').
 	const { ctx, p, errors } = await open({ viewport: { width: 1400, height: 900 } }, { news_seen: '2026-11-06' });
 	check('one menu button, no right panel', (await p.getByRole('button', { name: /^Menu/ }).count()) === 1 && (await p.locator('aside.side').count()) === 1 && (await p.getByRole('button', { name: 'Toggle filters and labels panel' }).count()) === 0);
 	const places = await p.locator('.places a').allInnerTexts();
-	check('the menu starts with the pages, named', places.map((t) => t.replace(/🛒/, '').replace(/\d+$/, '').trim()).join('|') === 'Inbox|Shopping|Library|Waiting for|Planner|Tomorrow|Weekly review|Completed|Bin', JSON.stringify(places));
+	check('the menu starts with the pages, named', places.map((t) => t.replace(/🛒/, '').replace(/\d+$/, '').trim()).join('|') === 'Inbox|Shopping|Library|Bibliography|Waiting for|Planner|Tomorrow|Weekly review|Completed|Bin', JSON.stringify(places));
 	const heads = await p.locator('aside .fold h3').allInnerTexts();
 	check('then Projects, Filters, Labels', heads.join('|') === 'Projects|Filters|Labels', JSON.stringify(heads));
 	check('and the Bin with the pages (13 Nov 2026)', (await p.locator('aside .places a[href="/bin"]').count()) === 1);
@@ -52,7 +52,7 @@ const tabName = async (p) => (await p.locator('[role=tab][aria-selected=true]').
 	await p.getByRole('tab', { name: 'Updates' }).click(); await p.waitForTimeout(500);
 	const all = await p.locator('.updates .entry').count();
 	check('Updates lists every update', all >= 10, all);
-	check('the ones not seen yet are marked New', (await p.locator('.updates .new').count()) === 14, await p.locator('.updates .new').count()); // entries after 6 Nov (one per day)
+	check('the ones not seen yet are marked New', (await p.locator('.updates .new').count()) === 16, await p.locator('.updates .new').count()); // entries after 6 Nov (one per day)
 	await p.getByLabel('Search the updates').fill('undo'); await p.waitForTimeout(300);
 	const hits = await p.locator('.updates .entry').count();
 	const marks = await p.locator('.updates mark').allInnerTexts();
@@ -107,7 +107,7 @@ const tabName = async (p) => (await p.locator('[role=tab][aria-selected=true]').
 	const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { news_seen: '2099' });
 	check('phone: the menu starts closed, no Shopping link on the home page', (await p.locator('aside.side').count()) === 0 && (await p.locator('.shop-link').count()) === 0);
 	await p.getByRole('button', { name: /^Menu/ }).click(); await p.waitForTimeout(600);
-	check('phone: the same menu (pages, projects, filters, labels, Bin)', (await p.locator('aside .places a').count()) === 9 && (await p.locator('aside .fold').count()) === 3 && (await p.locator('aside .places a[href="/bin"]').count()) === 1);
+	check('phone: the same menu (pages, projects, filters, labels, Bin)', (await p.locator('aside .places a').count()) === 10 && (await p.locator('aside .fold').count()) === 3 && (await p.locator('aside .places a[href="/bin"]').count()) === 1);
 	await p.locator('aside .places a', { hasText: 'Shopping' }).click(); await p.waitForTimeout(1200);
 	check('phone: a page opens and the menu closes', new URL(p.url()).pathname === '/shopping' && (await p.locator('aside.side').count()) === 0);
 	await p.getByRole('button', { name: 'Help and settings' }).click(); await p.waitForTimeout(800);
