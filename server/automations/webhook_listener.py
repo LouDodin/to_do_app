@@ -42,7 +42,7 @@ LABELS_RESOLVED = False
 P1_LABEL_COLOR = "ff473d"
 LAST_DAY_LABEL_COLOR = "ffab40"
 
-EXCLUDED_PROJECT_TITLES = {"INBOX", "SINGLE TASKS", "Bin"}
+EXCLUDED_PROJECT_TITLES = {"INBOX", "SINGLE TASKS", "Bin", "Bibliography", "Library"}  # Bibliography, Library: lists, not projects (7 Dec 2026)
 BIN_PROJECT_TITLE = "Bin"  # deleted tasks wait here for 30 days (the app owns it)
 BIN_IDS = set()  # refreshed every poll by get_projects_and_pending
 PENDING_PROJECT_TITLE = "PENDING"

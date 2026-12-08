@@ -12,7 +12,7 @@
 //   library      the Library page (the book in the New task box), never a task to do (30 Nov 2026)
 import type { VikunjaLabel } from '../types';
 
-export const SYSTEM_LABELS = ['today', 'week', 'next-action', 'p1', 'overdue', 'last-day', 'waiting-for', 'to-chase', 'shopping', 'library'];
+export const SYSTEM_LABELS = ['today', 'week', 'next-action', 'p1', 'overdue', 'last-day', 'waiting-for', 'to-chase', 'shopping', 'library', 'bibliography'];
 
 const rank = (l: VikunjaLabel) => SYSTEM_LABELS.indexOf(l.title.trim().toLowerCase());
 

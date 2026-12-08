@@ -1115,3 +1115,11 @@ You reported that a task given a project disappeared from the Inbox on the PC an
 | Applying the new settings and app on the PC | I can write files on the PC but not run anything there | `MORNING.bat` (one double-click) |
 | Native (store) apps | Not needed: the installed web app covers icon, window, offline, share and shortcuts. A native wrapper adds store accounts and maintenance for little gain | Ideas, if ever needed |
 | New features from other apps | You asked to validate first | [IDEAS.md](IDEAS.md) |
+
+## 7 Dec 2026: Bibliography
+
+| What | Detail |
+|---|---|
+| App: Bibliography page | `routes/bibliography`, `actions/bibliography.ts`, `utils/bibliography.ts` (topics by keywords, BM25 ranking, article of the day, BibTeX, OpenAlex), `stores/bibliography.svelte.ts` + `utils/bibSettings.ts` (account settings `tasks_bibliography`), `components/BibliographySettings.svelte`. Hidden `[paper]` line in `utils/taskMeta.ts`. Menu entry (switchable in Help > Pages), key `y`. Bibliography tasks are kept off the home page and the reviews like Library items. Tests: `utils/bibliography.test.ts`, `e2e/bibliography.mjs` (mock server). |
+| Mac: `server/mac/bibliography/` | `biblio_scan.py` (Zotero database copy, Obsidian notes, PDFs → one store `areas/PHD/biblio/papers/`, `index/papers.json`, `index/library.bib`), `biblio_sync.py` (Crossref completion; pulls statuses from the app; pushes articles; applies topics proposed by the night watch), `install-bibliography.command` (LaunchAgent, 05:10 every night), `test_biblio.py`. |
+| Automations | The weekly next-action report skips the Bibliography and Library projects. |

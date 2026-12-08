@@ -13,6 +13,7 @@ const KEY = 'tasks_hidden_features';
 export type Feature =
 	| 'page:shopping'
 	| 'page:library'
+	| 'page:bibliography'
 	| 'page:waiting'
 	| 'page:tomorrow'
 	| 'page:weekly'
@@ -36,6 +37,7 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 		items: [
 			{ key: 'page:shopping', label: 'Shopping', hint: 'with the cart buttons' },
 			{ key: 'page:library', label: 'Library', hint: 'books, films, series, with the book buttons' },
+			{ key: 'page:bibliography', label: 'Bibliography', hint: 'scientific articles: article of the day, Ask, BibTeX export' },
 			{ key: 'page:waiting', label: 'Waiting for' },
 			{ key: 'page:tomorrow', label: 'Tomorrow' },
 			{ key: 'page:weekly', label: 'Weekly review' },
@@ -70,6 +72,7 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 export const PAGE_PATHS: Partial<Record<Feature, string>> = {
 	'page:shopping': '/shopping',
 	'page:library': '/library',
+	'page:bibliography': '/bibliography',
 	'page:waiting': '/waiting',
 	'page:tomorrow': '/today-review',
 	'page:weekly': '/weekly',
