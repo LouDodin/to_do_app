@@ -70,6 +70,19 @@
 	const stepKey = (f: string, s: string) => `${today?.day}|step|${f}|${s}`;
 	const whyLabel: Record<string, string> = { contact: 'to contact', 'follow-up': 'to chase', birthday: 'birthday' };
 
+	// Fold the morning once read (9 Dec 2026): Home then shows only the day's tasks, until the next morning.
+	const FOLD = 'orga_morning_folded';
+	let foldedDay = $state(typeof localStorage !== 'undefined' ? localStorage.getItem(FOLD) ?? '' : '');
+	const folded = $derived(!!today && foldedDay === today.day);
+	function toggleFold() {
+		foldedDay = folded ? '' : (today?.day ?? '');
+		try {
+			localStorage.setItem(FOLD, foldedDay);
+		} catch {
+			/* kept for this visit */
+		}
+	}
+
 	const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 </script>
 
@@ -78,6 +91,7 @@
 		<p class="sub">
 			<Icon name="sun" size={15} /> {today?.task.title}{#if d.built} · built at {fmtTime(d.built)}{/if}
 			{#if d.automations?.length} · {#if failing.length}<a class="bad" href="/automations">{failing.length} automation{failing.length > 1 ? 's' : ''} failed</a>{:else}<a class="ok" href="/automations">automations OK</a>{/if}{/if}
+			{#if main}<button class="foldbtn" onclick={toggleFold}>{folded ? 'Show the morning' : 'Fold the morning'}</button>{/if}
 		</p>
 	{/if}
 	{#if !today}
@@ -85,6 +99,8 @@
 	{:else if !d}
 		<details class="card page"><summary>{today.task.title}</summary>{@html renderDescription(today.html)}</details>
 		{@render main?.()}
+	{:else if folded && main}
+		{@render main()}
 	{:else}
 		<div class="flow">
 			{#if d.start}
@@ -340,6 +356,7 @@
 	.oldpage { font-size: 0.92em; opacity: 0.9; border-left: 3px solid var(--border, #ddd); padding-left: 10px; }
 	.link { background: none; border: none; padding: 4px 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
 	.muted { opacity: 0.7; }
+	.foldbtn { margin-left: auto; font-size: var(--fs-xs, 0.75rem); color: var(--text-dim); padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; }
 	.sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 	.main { display: contents; }
 	details summary { cursor: pointer; font-weight: 600; }
