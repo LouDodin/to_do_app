@@ -8,7 +8,7 @@
 	import { inView, isAbandoned } from '$lib/utils/context';
 	import { areaFilter } from '$lib/stores/areaFilter.svelte';
 	import { pageSearch } from '$lib/stores/pageSearch.svelte';
-	import { isBinProject } from '$lib/utils/bin';
+	import { isBinProject, isSystemProject } from '$lib/utils/bin';
 	import { hasDate } from '$lib/utils/dates';
 	import TaskList from '$lib/components/TaskList.svelte';
 	import { byDay } from '$lib/utils/dayGroups';
@@ -20,7 +20,7 @@
 	const when = (t: VikunjaTask) => (hasDate(t.done_at) ? t.done_at! : (t.updated ?? ''));
 	const done = $derived(
 		tasks.value
-			.filter((t) => !isAbandoned(t) && !(byId.get(t.project_id) && isBinProject(byId.get(t.project_id)!)) && inView(t, byId, areaFilter.area))
+			.filter((t) => !isAbandoned(t) && !(byId.get(t.project_id) && isBinProject(byId.get(t.project_id)!)) && !isSystemProject(byId.get(t.project_id)) && inView(t, byId, areaFilter.area))
 			.sort((a, b) => when(b).localeCompare(when(a)))
 	);
 	let limit = $state(200);

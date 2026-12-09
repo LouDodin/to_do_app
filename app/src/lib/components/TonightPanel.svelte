@@ -8,7 +8,7 @@
 	import { liveState } from '../db/live.svelte';
 	import { db } from '../db/schema';
 	import { isTonight, isTaskPending } from '../utils/context';
-	import { isBinProject } from '../utils/bin';
+	import { isBinProject, isSystemProject } from '../utils/bin';
 	import { isPaper } from '../actions/bibliography';
 	import { setTaskTonight } from '../actions/tasks';
 	import { addWish, WISHES_PROJECT } from '../actions/night';
@@ -25,7 +25,7 @@
 	const byId = $derived(new Map(projects.value.map((p) => [p.id, p])));
 	const usable = (t: VikunjaTask) => {
 		const p = byId.get(t.project_id);
-		return !(p && (isBinProject(p) || p.title === 'Morning')) && !isPaper(t);
+		return !(p && (isBinProject(p) || isSystemProject(p))) && !isPaper(t);
 	};
 	const marked = $derived(tasks.value.filter((t) => isTonight(t) && usable(t)));
 	const wishesId = $derived(projects.value.find((p) => p.title.trim().toLowerCase() === WISHES_PROJECT.toLowerCase())?.id);

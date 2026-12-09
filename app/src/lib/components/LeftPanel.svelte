@@ -8,7 +8,7 @@
 	import { areaFilter } from '../stores/areaFilter.svelte';
 	import ProjectTreeItem from './ProjectTreeItem.svelte';
 	import NewProjectDialog from './NewProjectDialog.svelte';
-	import { isBinProject } from '../utils/bin';
+	import { isBinProject, isSystemProject } from '../utils/bin';
 	import { compareProjects } from '../utils/projectOrder';
 	import { dropProject } from '../actions/projects';
 	import type { VikunjaProject } from '../types';
@@ -56,7 +56,7 @@
 				(showArchived || !p.is_archived) &&
 				!(p.title.toLowerCase() === 'inbox' && !p.parent_project_id) &&
 				!isBinProject(p) &&
-				!(p.title === 'Morning' && !p.parent_project_id) &&
+				!isSystemProject(p) &&
 				(showPending || !p.is_pending)
 		)
 	);

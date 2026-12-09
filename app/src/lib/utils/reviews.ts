@@ -3,7 +3,7 @@
 import type { VikunjaProject, VikunjaTask } from '../types';
 import { hasDate } from './dates';
 import { inReview, isInboxProject, isTaskPending, isAbandoned, isOngoing } from './context';
-import { isBinProject } from './bin';
+import { isBinProject, isSystemProject } from './bin';
 
 const DAY = 86_400_000;
 const has = (t: VikunjaTask, name: string) => (t.labels ?? []).some((l) => l.title.trim().toLowerCase() === name);
@@ -30,7 +30,7 @@ export function reviewable(tasks: VikunjaTask[], projects: VikunjaProject[]): Vi
 		for (const c of byParent.get(p.id) ?? []) hide(c);
 	};
 	// The Mac's Morning pages are not tasks to review (9 Dec 2026).
-	for (const p of projects) if (isBinProject(p) || p.is_archived || (p.title === 'Morning' && !p.parent_project_id)) hide(p);
+	for (const p of projects) if (isBinProject(p) || p.is_archived || isSystemProject(p)) hide(p);
 	// A Library item (a book, a film…) is never a task to do (30 Nov 2026).
 	return tasks.filter((t) => !hidden.has(t.project_id) && !(t.labels ?? []).some((l) => ['library', 'bibliography'].includes(l.title.trim().toLowerCase())));
 }

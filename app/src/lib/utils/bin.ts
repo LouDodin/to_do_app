@@ -19,3 +19,11 @@ export function binExpired(updated: string | undefined, now = Date.now()): boole
 	const t = updated ? Date.parse(updated) : NaN;
 	return Number.isFinite(t) && now - t > BIN_DAYS * 86_400_000;
 }
+
+// The projects the Mac and the app use to talk to each other (9 Dec 2026): "Morning" (the Mac's morning
+// pages, shown as the brief on Home) and "Mac requests" (what the app asks the Mac: an away shift, a stop).
+// Never shown as projects, never in a list of tasks.
+export const MAC_REQUESTS_PROJECT = 'Mac requests';
+export function isSystemProject(p: Pick<VikunjaProject, 'title' | 'parent_project_id'> | undefined): boolean {
+	return !!p && !p.parent_project_id && (p.title === 'Morning' || p.title === MAC_REQUESTS_PROJECT);
+}

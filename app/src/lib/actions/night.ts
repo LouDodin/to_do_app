@@ -6,6 +6,7 @@ import { db } from '../db/schema';
 import { createTask, ensureHiddenLabel } from './tasks';
 import { createProject } from './projects';
 import { VALIDATED_LABEL } from '../utils/context';
+import { MAC_REQUESTS_PROJECT } from '../utils/bin';
 
 export const WISHES_PROJECT = 'Wishes & questions';
 
@@ -18,6 +19,14 @@ async function wishesProjectId(): Promise<number> {
 /** A wish or question for the night. Returns the task id. */
 export async function addWish(title: string, description = ''): Promise<number> {
 	const [project, validated] = await Promise.all([wishesProjectId(), ensureHiddenLabel(VALIDATED_LABEL, '4caf50')]);
+	return createTask({ title: title.trim(), project_id: project, description, label_ids: [validated] });
+}
+
+/** A request to the Mac (an away shift, "Away off"): a task in the hidden project "Mac requests", read by
+ *  night/bin/away.py, which answers in its description and marks it done. Never shown in a list. */
+export async function macRequest(title: string, description = ''): Promise<number> {
+	const existing = await db.projects.filter((x) => !x.is_archived && !x.parent_project_id && x.title === MAC_REQUESTS_PROJECT).first();
+	const [project, validated] = await Promise.all([existing ? existing.id : createProject({ title: MAC_REQUESTS_PROJECT, context: 'Perso' }), ensureHiddenLabel(VALIDATED_LABEL, '4caf50')]);
 	return createTask({ title: title.trim(), project_id: project, description, label_ids: [validated] });
 }
 

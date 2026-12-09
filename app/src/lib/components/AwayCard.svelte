@@ -2,7 +2,7 @@
 	// I'm away (9 Dec 2026, Lou: "a place in Orga to launch the away shift and set its parameters"). The Mac
 	// works on its own while Lou is away from it (night/bin/away.py, night/AWAY_SHIFT.md). Contract agreed
 	// with the away-shift and budget threads:
-	//  - an open task titled "Away HH:MM-HH:MM" starts it; its description holds "max: 30%" (of the 5-hour
+	//  - an open task titled "Away HH:MM-HH:MM", in the hidden project "Mac requests" (utils/bin.ts), starts it; its description holds "max: 30%" (of the 5-hour
 	//    limit) and "max-week: 10%" (of the week), both from the level at launch; no line = the Mac's default;
 	//  - the Mac answers within 5 minutes in the description ("Mac: away shift planned …", or "Mac: I could
 	//    not read this …" and leaves the task open), and marks it done;
@@ -10,10 +10,10 @@
 	import { liveState } from '../db/live.svelte';
 	import { db } from '../db/schema';
 	import { isAway, isTaskPending } from '../utils/context';
-	import { isBinProject } from '../utils/bin';
+	import { isBinProject, isSystemProject, MAC_REQUESTS_PROJECT } from '../utils/bin';
 	import { isPaper } from '../actions/bibliography';
 	import { setTaskAway } from '../actions/tasks';
-	import { addWish } from '../actions/night';
+	import { macRequest } from '../actions/night';
 	import { toastStore } from '../stores/toast.svelte';
 	import { matchText } from '../utils/selfFilter';
 	import type { VikunjaTask, VikunjaProject } from '../types';
@@ -25,9 +25,9 @@
 	const byId = $derived(new Map(projects.value.map((p) => [p.id, p])));
 	const usable = (t: VikunjaTask) => {
 		const p = byId.get(t.project_id);
-		return !t.done && !(p && (isBinProject(p) || p.title === 'Morning')) && !isPaper(t);
+		return !t.done && !(p && (isBinProject(p) || isSystemProject(p))) && !isPaper(t);
 	};
-	const isRequest = (t: VikunjaTask) => /^away\b/i.test(t.title.trim()) && !/^away shift\b/i.test(t.title.trim());
+	const isRequest = (t: VikunjaTask) => byId.get(t.project_id)?.title === MAC_REQUESTS_PROJECT && /^away\b/i.test(t.title.trim());
 	const marked = $derived(all.value.filter((t) => isAway(t) && usable(t)));
 	// The last request and what the Mac answered.
 	const last = $derived(all.value.filter(isRequest).sort((a, b) => b.id - a.id)[0]);
@@ -56,14 +56,14 @@
 		try {
 			const lines = [max !== '' ? `max: ${max}%` : '', maxWeek !== '' ? `max-week: ${maxWeek}%` : ''].filter(Boolean);
 			const desc = [...lines.map((l) => `<p>${l}</p>`), `<p>Sent from Orga on ${new Date().toLocaleString('en-GB')}${marked.length ? `, with ${marked.length} task${marked.length > 1 ? 's' : ''} marked for it` : ''}.</p>`].join('');
-			await addWish(`Away ${from}-${to}`, desc);
+			await macRequest(`Away ${from}-${to}`, desc);
 			toastStore.success(`Sent: the Mac works on its own from ${from} to ${to} (it confirms here within 5 minutes)`);
 		} finally {
 			busy = false;
 		}
 	}
 	async function stop() {
-		await addWish('Away off', `<p>Sent from Orga on ${new Date().toLocaleString('en-GB')}.</p>`);
+		await macRequest('Away off', `<p>Sent from Orga on ${new Date().toLocaleString('en-GB')}.</p>`);
 		toastStore.success('Sent: the Mac stops its away shift within 5 minutes');
 	}
 

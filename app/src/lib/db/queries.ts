@@ -3,7 +3,7 @@ import { compileFilter, makeResolver } from '../utils/filterEval';
 import type { VikunjaTask, VikunjaProject } from '../types';
 import { hasDate } from '../utils/dates';
 import { taskContext, inView, inReview, REVIEW_LABEL, validatedMarkInUse, isTaskPending, isOngoing } from '../utils/context';
-import { isBinProject } from '../utils/bin';
+import { isBinProject, isSystemProject } from '../utils/bin';
 import { movedOutOfInbox } from '../stores/inboxGuard';
 
 // Vikunja gives every instance a default "Inbox" project (conventionally id
@@ -226,7 +226,7 @@ export async function getHomeBlocks(area: 'input' | 'all' | 'Pro' | 'Perso', sep
 	unsorted: VikunjaTask[];
 }> {
 	// The Mac's Morning tasks are the brief at the top of Home, never tasks in its blocks (9 Dec 2026).
-	const morningIds = new Set((await db.projects.toArray()).filter((p) => p.title === 'Morning' && !p.parent_project_id).map((p) => p.id));
+	const morningIds = new Set((await db.projects.toArray()).filter((p) => isSystemProject(p)).map((p) => p.id));
 	const basePool = (await tasksInView(area)).filter((t) => !morningIds.has(t.project_id));
 	// The Input view is a plain "to sort" list, with no blocks and no date rules.
 	if (area === 'input') {
