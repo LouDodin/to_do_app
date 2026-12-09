@@ -20,6 +20,9 @@
 	const allProjects = liveState(() => db.projects.toArray(), []);
 	const openTasks = liveState(() => db.tasks.filter((t) => !t.done).toArray(), []);
 
+	// Morning, Tonight and Automations belong to an account the Mac and the Night shift write to (a project
+	// "Morning"): other accounts do not see them (9 Dec 2026).
+	const hasMorning = $derived(allProjects.value.some((p) => p.title === 'Morning' && !p.is_archived));
 	const tonightCount = $derived(openTasks.value.filter(isTonight).length);
 	const days = morningDays();
 	const failingCount = $derived((days.value[0]?.data?.automations ?? []).filter((j) => !j.ok).length);
@@ -111,11 +114,11 @@
 <div class="panel">
 	<div class="scroll scroll-y">
 		<!-- The day around the Mac and the Night shift (9 Dec 2026): first-class pages, together at the top. -->
-		{#if shown('page:morning') || shown('page:tonight') || shown('page:automations') || shown('page:bibliography')}
+		{#if (hasMorning && (shown('page:morning') || shown('page:tonight') || shown('page:automations'))) || shown('page:bibliography')}
 			<nav class="places daily" aria-label="Day and night">
-				{#if shown('page:morning')}<a href="/morning" class="place" class:active={page.url.pathname === '/morning'}><span class="ic"><Icon name="sun" size={16} /></span>Morning</a>{/if}
-				{#if shown('page:tonight')}<a href="/tonight" class="place" class:active={page.url.pathname === '/tonight'}><span class="ic"><Icon name="stars" size={16} /></span>Tonight{#if tonightCount}<span class="count">{tonightCount}</span>{/if}</a>{/if}
-				{#if shown('page:automations')}<a href="/automations" class="place" class:active={page.url.pathname === '/automations'}><span class="ic"><Icon name="gauge" size={16} /></span>Automations{#if failingCount}<span class="count bad" title="automations that failed last night">{failingCount}</span>{/if}</a>{/if}
+				{#if hasMorning && shown('page:morning')}<a href="/morning" class="place" class:active={page.url.pathname === '/morning'}><span class="ic"><Icon name="sun" size={16} /></span>Morning</a>{/if}
+				{#if hasMorning && shown('page:tonight')}<a href="/tonight" class="place" class:active={page.url.pathname === '/tonight'}><span class="ic"><Icon name="stars" size={16} /></span>Tonight{#if tonightCount}<span class="count">{tonightCount}</span>{/if}</a>{/if}
+				{#if hasMorning && shown('page:automations')}<a href="/automations" class="place" class:active={page.url.pathname === '/automations'}><span class="ic"><Icon name="gauge" size={16} /></span>Automations{#if failingCount}<span class="count bad" title="automations that failed last night">{failingCount}</span>{/if}</a>{/if}
 				{#if shown('page:bibliography')}<a href="/bibliography" class="place" class:active={page.url.pathname === '/bibliography'}><span class="ic"><Icon name="paper" size={16} /></span>Bibliography</a>{/if}
 			</nav>
 		{/if}
