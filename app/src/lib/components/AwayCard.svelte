@@ -45,6 +45,14 @@
 		from = hhmm(s);
 		to = hhmm(new Date(s.getTime() + h * 3600_000));
 	}
+	// The night shift has the Mac from 23:45 to 05:15: the Mac cuts an away window there.
+	const mins = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+	const nightCut = $derived.by(() => {
+		if (!from || !to) return false;
+		const a = mins(from), b = mins(to) <= mins(from) ? mins(to) + 1440 : mins(to);
+		const hits = (x: number, y: number) => a < y && b > x;
+		return hits(23 * 60 + 45, 29 * 60 + 15) || hits(-15, 5 * 60 + 15);
+	});
 	let max = $state<number | ''>('');
 	let maxWeek = $state<number | ''>('');
 	let busy = $state(false);
@@ -54,7 +62,7 @@
 		if (!from || !to) return;
 		busy = true;
 		try {
-			const lines = [max !== '' ? `max: ${max}%` : '', maxWeek !== '' ? `max-week: ${maxWeek}%` : ''].filter(Boolean);
+			const lines = [max !== '' ? `max: ${max}%` : '', maxWeek !== '' ? `max-week: ${maxWeek}%` : '', marked.length ? `tasks: ${marked.map((t) => t.id).join(',')}` : ''].filter(Boolean);
 			const desc = [...lines.map((l) => `<p>${l}</p>`), `<p>Sent from Orga on ${new Date().toLocaleString('en-GB')}${marked.length ? `, with ${marked.length} task${marked.length > 1 ? 's' : ''} marked for it` : ''}.</p>`].join('');
 			await macRequest(`Away ${from}-${to}`, desc);
 			toastStore.success(`Sent: the Mac works on its own from ${from} to ${to} (it confirms here within 5 minutes)`);
@@ -80,6 +88,7 @@
 			<label>to <input type="time" bind:value={to} /></label>
 			{#each [1, 2, 3, 4] as h (h)}<button type="button" class="chip" onclick={() => lasting(h)}>{h} h</button>{/each}
 		</div>
+		{#if nightCut}<p class="warn">The night shift has the Mac from 23:45 to 05:15: the away shift stops at 23:45 (or starts at 05:15).</p>{/if}
 		<div class="row">
 			<label title="Of the 5-hour limit, counted from now. Empty: the Mac's default.">at most <input type="number" min="1" max="100" bind:value={max} placeholder="–" />% of the 5-hour limit</label>
 			<label title="Of the weekly limit, counted from now. Empty: the Mac's default.">and <input type="number" min="1" max="100" bind:value={maxWeek} placeholder="–" />% of the week</label>
@@ -113,6 +122,7 @@
 	summary::-webkit-details-marker { display: none; }
 	summary h2 { margin: 0; font-size: 1.02rem; }
 	.state { color: var(--text-dim); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+	.warn { color: #e07000; font-size: var(--fs-sm); margin: 2px 0; }
 	.lead { color: var(--text-dim); font-size: var(--fs-sm); margin: 8px 0; }
 	.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; font-size: var(--fs-sm); }
 	.row.end { justify-content: flex-end; margin-top: 10px; }
