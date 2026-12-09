@@ -88,7 +88,7 @@
 <svelte:window onkeydown={onKey} />
 
 {#if closed}
-	<div class="capture"><p class="not-configured">Task added to the Inbox.</p><a class="btn" href="/">Open Tasks</a></div>
+	<div class="capture"><p class="not-configured">Task added to the Inbox.</p><a class="btn" href="/">Open Orga</a></div>
 {:else}
 <div class="capture" class:panel={panelMode} bind:this={box}>
 	{#if !ready}

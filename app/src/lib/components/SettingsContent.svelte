@@ -288,7 +288,7 @@
 	let showSteps = $state(false);
 	async function onInstall() {
 		if (pwa.canInstall) {
-			if (await promptInstall()) toastStore.success('Installed: open Tasks from its icon from now on');
+			if (await promptInstall()) toastStore.success('Installed: open Orga from its icon from now on');
 		} else showSteps = !showSteps;
 	}
 </script>

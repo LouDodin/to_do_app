@@ -28,11 +28,11 @@ export function decide(i: AlertInput): AlertKind | null {
 }
 
 // Generic on purpose: the topic is a public channel, so no task, project or server detail.
-// Same wording as the PC's alerts (tools/healthcheck.py): "Tasks problem: …", "Tasks warning: …".
+// Same wording as the PC's alerts (tools/healthcheck.py): "Orga problem: …", "Tasks warning: …".
 export const MESSAGES: Record<AlertKind | 'test', { title: string; body: string; tags: string }> = {
-	stuck: { title: 'Tasks problem: sync stuck', body: 'One of your devices has not synced for 15 minutes. What to do: open Tasks there, Help (?) > Status.', tags: 'warning' },
-	signedOut: { title: 'Tasks problem: signed out', body: 'One of your devices was signed out of Tasks. What to do: open Tasks there and sign in again.', tags: 'warning' },
-	test: { title: 'Tasks: test alert', body: 'Alerts from this device work.', tags: 'white_check_mark,test' }
+	stuck: { title: 'Orga problem: sync stuck', body: 'One of your devices has not synced for 15 minutes. What to do: open Orga there, Help (?) > Status.', tags: 'warning' },
+	signedOut: { title: 'Orga problem: signed out', body: 'One of your devices was signed out of Orga. What to do: open Orga there and sign in again.', tags: 'warning' },
+	test: { title: 'Orga: test alert', body: 'Alerts from this device work.', tags: 'white_check_mark,test' }
 };
 
 /** Short device kind for the alert's tags. "pc" (the server PC itself) is not shown on that PC. */

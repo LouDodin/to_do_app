@@ -154,7 +154,7 @@ export async function buildErrorReport(days = 30, extra: { queued?: number; refu
 		serverError = 'the PC could not be reached';
 	}
 	const out: string[] = [
-		`# Tasks app: error report, last ${days} days`,
+		`# Orga: error report, last ${days} days`,
 		'',
 		`Made on ${new Date().toLocaleString('en-GB')} from ${device()}, app build ${__APP_BUILD__}${server?.app_live ? ` (live on the PC: ${d(server.app_live)})` : ''}.`,
 		`This device: ${extra.queued ?? 0} change(s) waiting to be sent; validation status ${extra.statusV2 ? 'new (validated mark)' : 'old (not switched yet)'}.`,

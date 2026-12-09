@@ -92,7 +92,7 @@
 	const chooseAll = () => (chosen = allChosen ? new Set() : new Set(items.map((r) => r.id)));
 	function exportBib(copy = false) {
 		const list = chosen.size ? all.filter((r) => chosen.has(r.id)) : items;
-		const text = `% ${list.length} article${list.length > 1 ? 's' : ''}, exported from Tasks > Bibliography on ${new Date().toISOString().slice(0, 10)}\n\n${toBibtex(list)}`;
+		const text = `% ${list.length} article${list.length > 1 ? 's' : ''}, exported from Orga > Bibliography on ${new Date().toISOString().slice(0, 10)}\n\n${toBibtex(list)}`;
 		if (copy) {
 			void navigator.clipboard.writeText(text).then(() => toastStore.success(`BibTeX of ${list.length} article${list.length > 1 ? 's' : ''} copied`));
 			return;

@@ -78,7 +78,7 @@ export function completeJson(input: ExportInput): string {
 	const now = input.now ?? new Date();
 	return JSON.stringify(
 		{
-			what: 'Tasks app: complete copy of one account (tasks, Bin, projects, labels, saved filters)',
+			what: 'Orga: complete copy of one account (tasks, Bin, projects, labels, saved filters)',
 			exported: now.toISOString(),
 			app_build: input.build,
 			counts: { tasks: input.tasks.length, bin: input.bin.length, projects: input.projects.length, labels: input.labels.length, filters: input.filters.length },

@@ -29,7 +29,7 @@ export default defineConfig({
 				id: '/',
 				name: 'Orga',
 				short_name: 'Orga',
-				description: 'Personal task manager (Vikunja backend)',
+				description: 'Orga: your tasks, your mornings and your nights',
 				lang: 'en-GB',
 				theme_color: '#ffffff',
 				background_color: '#ffffff',

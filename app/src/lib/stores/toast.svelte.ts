@@ -104,7 +104,7 @@ export function errorReport(): string {
 		const when = e.count > 1 ? `${e.first} → ${e.last} (×${e.count})` : e.first;
 		return `- ${when} on ${e.page || '/'}: ${e.message}`;
 	});
-	return [`Tasks app error history (${errorLog.length} entr${errorLog.length === 1 ? 'y' : 'ies'})`, `Device: ${ua}`, '', ...lines].join('\n');
+	return [`Orga error history (${errorLog.length} entr${errorLog.length === 1 ? 'y' : 'ies'})`, `Device: ${ua}`, '', ...lines].join('\n');
 }
 
 export const toastStore = {

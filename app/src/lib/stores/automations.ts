@@ -33,7 +33,7 @@ export const automationStatus = () => pc('GET');
 export async function switchAutomations(on: boolean, current: AutomationStatus | null): Promise<AutomationStatus> {
 	if (on) {
 		const t = await api.put<{ id: number; token: string }>('/api/v1/tokens', {
-			title: 'Tasks automations (PC)',
+			title: 'Orga automations (PC)',
 			expires_at: '2099-12-31T23:59:59Z',
 			permissions: PERMISSIONS
 		});

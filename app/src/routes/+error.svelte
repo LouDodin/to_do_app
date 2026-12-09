@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 </script>
 
-<svelte:head><title>Tasks: page could not open</title></svelte:head>
+<svelte:head><title>Orga: page could not open</title></svelte:head>
 
 <div class="err">
 	<p class="code">{page.status}</p>

@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Tasks – User guide</title>
+<title>Orga – User guide</title>
 <style>
 @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
 :root { --ink: #16161a; --dim: #5b5b66; --faint: #8b8b96; --line: #e6e6ea; --soft: #f5f5f7; --accent: #4f46e5; --red: #e5484d; --green: #2f9e5b; }
@@ -62,15 +62,16 @@ td:first-child { white-space: nowrap; }
 .flow-diagram b { display: block; font-size: 10.5pt; margin-bottom: 1mm; }
 .flow-diagram div:not(:last-child)::after { content: '→'; position: absolute; right: -3mm; top: 50%; transform: translate(50%, -50%); color: var(--faint); font-size: 12pt; }
 .small { font-size: 8.8pt; color: var(--dim); }
+.orga-logo{display:inline-flex}.orga-logo svg{display:block}
 </style>
 </head>
 <body>
 
 <!-- ============================================================ COVER -->
 <div class="cover">
-	<div class="brand"><div class="logo">To<br>Do</div> Tasks</div>
+	<div class="brand"><span class="orga-logo"><svg width="34" height="34" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22.5" fill="#000"/><g fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M76.74 53.76 A27 27 0 1 1 62.68 26.16"/><polyline points="37.00,51.00 47.00,61.00 79.00,28.00"/></g></svg></span> Orga</div>
 	<h1>User guide</h1>
-	<p class="sub">Everything you need to use the Tasks app on your phone and your computer: getting started, capturing, organising and getting things done.</p>
+	<p class="sub">Everything you need to use Orga on your phone and your computer: getting started, capturing, organising and getting things done.</p>
 	<figure><img src="desk-home.png" alt=""></figure>
 	<div class="meta"><span>Version of 30 November 2026</span><span>App address: https://pc-lou.tailc45f62.ts.net:8443</span></div>
 </div>
@@ -122,14 +123,14 @@ td:first-child { white-space: nowrap; }
 	<p class="small"><b>Opened the link from WhatsApp, an e-mail or a message?</b> It may open inside that app, which cannot install anything: choose "Open in Chrome" / "Open in browser" first. Once signed in, the app works the same in every browser. Install it on as many devices as you like: they all show the same tasks.</p>
 	<table class="browsers">
 		<tr><th>Device</th><th>Browser</th><th>Install as an app</th><th>How</th></tr>
-		<tr><td rowspan="2"><b>Windows PC</b></td><td>Chrome, Edge, Brave</td><td class="yes">Yes</td><td>Install icon at the right of the address bar (or menu → <b>Install Tasks</b>).</td></tr>
+		<tr><td rowspan="2"><b>Windows PC</b></td><td>Chrome, Edge, Brave</td><td class="yes">Yes</td><td>Install icon at the right of the address bar (or menu → <b>Install Orga</b>).</td></tr>
 		<tr><td>Firefox</td><td class="part">In a tab</td><td>Works fully in a tab; pin the tab or bookmark it.</td></tr>
 		<tr><td rowspan="3"><b>Mac</b></td><td>Chrome, Edge, Brave</td><td class="yes">Yes</td><td>Install icon at the right of the address bar.</td></tr>
 		<tr><td>Safari (macOS 14 Sonoma or later)</td><td class="yes">Yes</td><td>File → <b>Add to Dock</b>.</td></tr>
 		<tr><td>Firefox</td><td class="part">In a tab</td><td>Works fully in a tab.</td></tr>
-		<tr><td rowspan="2"><b>Android phone or tablet</b></td><td>Chrome, Brave</td><td class="yes">Yes, the most complete</td><td>Menu ⋮ → <b>Install</b> (or "Add to Home screen"). Also gives the long-press <b>New task</b> shortcut and <b>Share → Tasks</b> (section 4).</td></tr>
-		<tr><td>Firefox, Edge, Samsung Internet</td><td class="yes">Yes</td><td>Menu → <b>Install</b> or "Add to Home screen". Everything works, except the long-press shortcut and Share → Tasks.</td></tr>
-		<tr><td><b>iPhone / iPad</b></td><td>Safari (also Chrome or Edge on iOS 16.4 or later)</td><td class="yes">Yes</td><td>Share button → <b>Add to Home Screen</b>. No long-press shortcut and no Share → Tasks on iPhone.</td></tr>
+		<tr><td rowspan="2"><b>Android phone or tablet</b></td><td>Chrome, Brave</td><td class="yes">Yes, the most complete</td><td>Menu ⋮ → <b>Install</b> (or "Add to Home screen"). Also gives the long-press <b>New task</b> shortcut and <b>Share → Orga</b> (section 4).</td></tr>
+		<tr><td>Firefox, Edge, Samsung Internet</td><td class="yes">Yes</td><td>Menu → <b>Install</b> or "Add to Home screen". Everything works, except the long-press shortcut and Share → Orga.</td></tr>
+		<tr><td><b>iPhone / iPad</b></td><td>Safari (also Chrome or Edge on iOS 16.4 or later)</td><td class="yes">Yes</td><td>Share button → <b>Add to Home Screen</b>. No long-press shortcut and no Share → Orga on iPhone.</td></tr>
 	</table>
 
 	</section>
@@ -214,8 +215,8 @@ td:first-child { white-space: nowrap; }
 		<tr><td>Computer</td><td>Press <kbd>n</kbd>, or the <b>+</b> at the top right. Type, <kbd>Enter</kbd>: it goes to the Inbox. If you want, fill in the rest first in the same window: project (the list shows sub-projects indented under their project; then it skips the Inbox), section, start, due, <b>Remind</b>, <b>Repeat</b>, labels, notes; or the cart for a shopping item. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> adds it and keeps the window open for the next one.</td></tr>
 		<tr><td>Computer, from anywhere</td><td>A key combination that opens a small New task box even when the app is closed (set it up once, see below).</td></tr>
 		<tr><td>Phone</td><td>The round <b>+</b> button at the bottom right: the same window (not shown on a task's page and in Settings, where it would cover the page).</td></tr>
-		<tr><td>Phone, from the home screen</td><td>Only if the app was installed with <b>Chrome or Brave on Android</b>: long-press the Tasks icon → <b>New task</b>, or drag that "New task" item onto your home screen for a one-tap button. Not available with Firefox or on an iPhone: use the round <b>+</b> instead.</td></tr>
-		<tr><td>From another app</td><td>Same condition (Android, installed with Chrome or Brave). In another app, for example on a web page, an e-mail or a message, tap <b>Share</b> and choose <b>Tasks</b> in the list of apps: the New task box opens with the page title or the text as the task's title and the link in its notes. Check it and tap <b>Add</b>.</td></tr>
+		<tr><td>Phone, from the home screen</td><td>Only if the app was installed with <b>Chrome or Brave on Android</b>: long-press the Orga icon → <b>New task</b>, or drag that "New task" item onto your home screen for a one-tap button. Not available with Firefox or on an iPhone: use the round <b>+</b> instead.</td></tr>
+		<tr><td>From another app</td><td>Same condition (Android, installed with Chrome or Brave). In another app, for example on a web page, an e-mail or a message, tap <b>Share</b> and choose <b>Orga</b> in the list of apps: the New task box opens with the page title or the text as the task's title and the link in its notes. Check it and tap <b>Add</b>.</td></tr>
 		<tr><td>Inside a project</td><td>At the bottom of a project's list (or of one of its sections): <b>Add a task to this project…</b> The task is created in that project and validated at once, without going through the Inbox.</td></tr>
 		<tr><td>Something to buy</td><td>Tick the <b>cart</b> in the New task box before <kbd>Enter</kbd>: it goes straight to the <b>Shopping</b> list, not to the Inbox (section 9).</td></tr>
 	</table>

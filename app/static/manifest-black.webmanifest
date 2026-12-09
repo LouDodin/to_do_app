@@ -1,7 +1,7 @@
 {
  "name": "Orga",
  "short_name": "Orga",
- "description": "Personal task manager (Vikunja backend)",
+ "description": "Orga: your tasks, your mornings and your nights",
  "start_url": "/",
  "display": "standalone",
  "background_color": "#000000",
