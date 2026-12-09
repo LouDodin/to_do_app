@@ -53,3 +53,10 @@ describe('what the Mac really writes', () => {
 		expect(d.automations![0]).toMatchObject({ job: 'J', ok: true, did: undefined, needs: undefined });
 	});
 });
+
+describe('credit line of an away shift', () => {
+	it('reads like the Mac writes it', async () => {
+		const { creditLine } = await import('./morningData');
+		expect(creditLine({ caps: { max: 30 }, start: { five_hour: 16, week: 68 }, end: { five_hour: 27, week: 70 }, spent5: 11 })).toBe('5-hour window 16 → 27 % (11 % of 30 % cap) · week 68 → 70 %');
+	});
+});

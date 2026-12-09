@@ -50,6 +50,7 @@ export function planFor(tasks: VikunjaTask[], day: Date, budget: number, planned
 	for (const t of tasks) {
 		if (t.done) continue;
 		const n = names(t);
+		if (n.includes('to-review')) continue; // done by Claude, waits for the review on Home
 		const why: string[] = [];
 		let score = 0;
 		let must = false;

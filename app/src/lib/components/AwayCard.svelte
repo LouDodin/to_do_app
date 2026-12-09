@@ -12,7 +12,7 @@
 	import { isAway, isTaskPending } from '../utils/context';
 	import { isBinProject, isSystemProject, MAC_REQUESTS_PROJECT } from '../utils/bin';
 	import { isPaper } from '../actions/bibliography';
-	import { setTaskAway } from '../actions/tasks';
+	import { setTaskAway, completeTask } from '../actions/tasks';
 	import { macRequest } from '../actions/night';
 	import { toastStore } from '../stores/toast.svelte';
 	import { matchText } from '../utils/selfFilter';
@@ -75,6 +75,19 @@
 		toastStore.success('Sent: the Mac stops its away shift within 5 minutes');
 	}
 
+	// Automatic away shifts (the Mac starts one by itself when it has credit to spare, budget.py): paused while
+	// an open "Auto away off" request is in Mac requests.
+	const autoOff = $derived(all.value.find((t) => !t.done && byId.get(t.project_id)?.title === MAC_REQUESTS_PROJECT && /^auto away off\b/i.test(t.title.trim())));
+	async function toggleAuto() {
+		if (autoOff) {
+			await completeTask(autoOff.id);
+			toastStore.success('Automatic away shifts back on');
+		} else {
+			await macRequest('Auto away off', `<p>Sent from Orga on ${new Date().toLocaleString('en-GB')}.</p>`);
+			toastStore.success('Automatic away shifts paused');
+		}
+	}
+
 	let q = $state('');
 	const found = $derived(q.trim().length < 2 ? [] : all.value.filter((t) => usable(t) && !isAway(t) && !isTaskPending(t) && !isRequest(t) && matchText(t, q, byId.get(t.project_id)?.title ?? '')).slice(0, 8));
 </script>
@@ -109,6 +122,7 @@
 				{/each}
 			</ul>
 		{/if}
+		<label class="auto"><input type="checkbox" checked={!autoOff} onchange={toggleAuto} /> Automatic away shifts: the Mac starts one by itself when it has credit to spare</label>
 		<div class="row end">
 			<button type="button" class="btn" onclick={stop}>Stop the away shift</button>
 			<button class="btn btn-primary" disabled={busy}>Tell the Mac</button>
@@ -122,6 +136,7 @@
 	summary::-webkit-details-marker { display: none; }
 	summary h2 { margin: 0; font-size: 1.02rem; }
 	.state { color: var(--text-dim); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+	.auto { display: flex; gap: 8px; align-items: center; font-size: var(--fs-sm); color: var(--text-dim); margin-top: 10px; }
 	.warn { color: #e07000; font-size: var(--fs-sm); margin: 2px 0; }
 	.lead { color: var(--text-dim); font-size: var(--fs-sm); margin: 8px 0; }
 	.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; font-size: var(--fs-sm); }

@@ -23,6 +23,8 @@
 	import MorningBrief from '../lib/components/MorningBrief.svelte';
 	import AutoPlanDialog from '../lib/components/AutoPlanDialog.svelte';
 	import AwayCard from '../lib/components/AwayCard.svelte';
+	import { acceptReview, backToMe } from '../lib/actions/ai';
+	import { toastStore } from '../lib/stores/toast.svelte';
 	import { morningDays } from '../lib/stores/morning.svelte';
 	import { planFor } from '../lib/utils/autoPlan';
 	import { today as localToday } from '../lib/utils/projectMeta';
@@ -68,7 +70,7 @@
 			// Ongoing tasks get their own block only when it is shown (Settings › Pages and features).
 			return getHomeBlocks(view, shown('ongoing') && shown('home:ongoing')).then((b) => ({ ...b, view: view as string }));
 		},
-		{ ongoing: [], today: [], week: [], red: [], available: [], all: [], pool: [], unsorted: [], view: '' as string }
+		{ ongoing: [], review: [], today: [], week: [], red: [], available: [], all: [], pool: [], unsorted: [], view: '' as string }
 	);
 	const projects = liveState(() => db.projects.toArray(), []);
 	// Today = the day's list and what the Night shift planned for today (9 Dec 2026: one list of the day).
@@ -111,6 +113,19 @@
 </svelte:head>
 
 {#snippet dayBlocks()}
+			{#if blocks.value.review.length}
+				<section aria-label="To review">
+					<div class="block-head"><h2 class="section-title">To review</h2><span class="hint">done by Claude: check, then accept or take back</span></div>
+					<TaskList tasks={blocks.value.review} emptyLabel="" simple completed="hide">
+						{#snippet extra(t)}
+							<span class="rv">
+								<button class="btn btn-outline small" onclick={() => acceptReview(t.id).then(() => toastStore.success('Accepted: done'))} title="It is right: mark it done">Accept</button>
+								<button class="btn small" onclick={() => backToMe(t.id).then(() => toastStore.success('Back to you: open, without the AI labels'))} title="Not right or not finished: it stays open for you">Take back</button>
+							</span>
+						{/snippet}
+					</TaskList>
+				</section>
+			{/if}
 			{#if blocks.value.ongoing.length && shown('home:ongoing') && shown('ongoing')}
 				<section>
 					<div class="block-head"><h2 class="section-title">Ongoing</h2></div>
@@ -168,6 +183,8 @@
 {/if}
 
 <style>
+	.hint { color: var(--text-faint); font-size: var(--fs-xs, 0.75rem); }
+	.rv { display: inline-flex; gap: 6px; }
 	.autoplan { margin-left: auto; font-size: var(--fs-xs, 0.75rem); padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-dim); }
 	.autoplan:hover { color: var(--text); background: var(--bg-hover); }
 	.prevlink { margin: 18px 0 0; font-size: var(--fs-sm); color: var(--text-faint); }

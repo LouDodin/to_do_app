@@ -217,6 +217,7 @@ function isBinTask(t: VikunjaTask, byId: Map<number, VikunjaProject>): boolean {
 // block), with criteria it searches the whole `pool`.
 export async function getHomeBlocks(area: 'input' | 'all' | 'Pro' | 'Perso', separateOngoing = true): Promise<{
 	ongoing: VikunjaTask[];
+	review: VikunjaTask[];
 	today: VikunjaTask[];
 	week: VikunjaTask[];
 	red: VikunjaTask[];
@@ -226,11 +227,12 @@ export async function getHomeBlocks(area: 'input' | 'all' | 'Pro' | 'Perso', sep
 	unsorted: VikunjaTask[];
 }> {
 	// The Mac's Morning tasks are the brief at the top of Home, never tasks in its blocks (9 Dec 2026).
+	const inView = await tasksInView(area);
 	const morningIds = new Set((await db.projects.toArray()).filter((p) => isSystemProject(p)).map((p) => p.id));
-	const basePool = (await tasksInView(area)).filter((t) => !morningIds.has(t.project_id));
+	const basePool = inView.filter((t) => !morningIds.has(t.project_id));
 	// The Input view is a plain "to sort" list, with no blocks and no date rules.
 	if (area === 'input') {
-		return { ongoing: [], today: [], week: [], red: [], available: [], all: [], pool: [], unsorted: basePool };
+		return { ongoing: [], review: [], today: [], week: [], red: [], available: [], all: [], pool: [], unsorted: basePool };
 	}
 	// Tasks that haven't started yet are listed in their project but never
 	// on the home page, in any block. Completed ones aren't hidden: a task
@@ -241,9 +243,11 @@ export async function getHomeBlocks(area: 'input' | 'all' | 'Pro' | 'Perso', sep
 
 	const single = new Set((await db.projects.toArray()).filter((p) => isSingleTasksProject(p)).map((p) => p.id));
 	// Ongoing tasks have their own block, first (20 Nov 2026, Lou #582), and no other.
-	const ongoing = separateOngoing ? pool.filter((t) => !t.done && isOngoing(t)) : [];
-	const ongoingIds = new Set(ongoing.map((t) => t.id));
+	// Done by Claude, waiting for Lou's review (actions/ai.ts): their own block, first (9 Dec 2026).
+	const review = pool.filter((t) => !t.done && hasLabelNamed(t, ['to-review']));
+	const ongoing = separateOngoing ? pool.filter((t) => !t.done && isOngoing(t) && !review.includes(t)) : [];
+	const ongoingIds = new Set([...ongoing, ...review].map((t) => t.id));
 	const { today, week, red, available, all } = partitionHomeBlocks(pool.filter((t) => !ongoingIds.has(t.id)), single);
 
-	return { ongoing, today, week, red, available, all, pool, unsorted: [] };
+	return { ongoing, review, today, week, red, available, all, pool, unsorted: [] };
 }

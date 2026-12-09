@@ -19,6 +19,7 @@
 	import { visibleLabels, isOngoing, isTonight } from '../utils/context';
 	import { hasDate, toDatetimeLocal, endOfDayIso } from '../utils/dates';
 	import type { VikunjaTask } from '../types';
+	import { isForAi, setForAi } from '../actions/ai';
 
 	let { task, onClose, onSelectMany }: { task: VikunjaTask; onClose: () => void; onSelectMany?: () => void } = $props();
 	// For tonight only in the account the Night shift works for (it has the project "Morning").
@@ -60,6 +61,7 @@
 			</button>
 			{#if !task.done}<button class="item" onclick={() => { onClose(); const was = isOngoing(task); void setTaskOngoing(task.id, !was).then(() => toastStore.success(was ? 'No longer ongoing' : 'Ongoing')); }}><span>{isOngoing(task) ? 'No longer ongoing' : 'Ongoing'}</span><span class="dim"><Icon name="play" size={14} /></span></button>{/if}
 			{#if !task.done && hasMorning}<button class="item" onclick={() => { onClose(); const was = isTonight(task); void setTaskTonight(task.id, !was).then(() => toastStore.success(was ? 'Not for tonight' : 'For tonight: the Night shift works on it first')); }}><span>{isTonight(task) ? 'Not for tonight' : 'For tonight'}</span><span class="dim"><Icon name="stars" size={14} /></span></button>{/if}
+			{#if !task.done}<button class="item" onclick={() => { onClose(); const was = isForAi(task); void setForAi(task.id, !was).then(() => toastStore.success(was ? 'No longer for Claude' : 'For Claude: the night or the away shift does it, then puts it in To review')); }}><span>{isForAi(task) ? 'Not for Claude' : 'Claude can do it'}</span><span class="dim">ai</span></button>{/if}
 			<button class="item" onclick={() => (waiting = true)}><span>Waiting for…</span>{#if isWaiting(task)}<span class="dim">✓</span>{/if}</button>
 			{#if shown('page:library') || isLibrary(task)}<button class="item" onclick={() => { onClose(); void setLibrary(task.id, !isLibrary(task)); }}><span>{isLibrary(task) ? 'Out of the Library' : 'To the Library'}</span><span class="dim"><Icon name="book" size={14} /></span></button>{/if}
 			<button class="item" onclick={() => { onClose(); goto(`/task/${task.id}`); }}><span>Open the task</span><span class="dim">›</span></button>

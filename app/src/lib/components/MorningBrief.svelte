@@ -16,7 +16,7 @@
 	import { renderDescription } from '../utils/markdown';
 	import type { Snippet } from 'svelte';
 	import { today as localToday } from '../utils/projectMeta';
-	import { checkKey } from '../utils/morningData';
+	import { checkKey, creditLine } from '../utils/morningData';
 	import { morningDays, ticks, toggleTick } from '../stores/morning.svelte';
 	import { isPaper, toPaper, setPaperInfo } from '../actions/bibliography';
 	import { sameArticle } from '../utils/bibliography';
@@ -220,9 +220,12 @@
 				</section>
 			{/if}
 
-			{#if d.away && (awayHandled.length || d.away.lines?.length || d.away.proposals?.length)}
+			{#if d.away && (awayHandled.length || d.away.lines?.length || d.away.proposals?.length || d.away.credit)}
 				<section class="card" aria-label="While you were away">
-					<h2><Icon name="stars" size={18} /> While you were away{#if d.away.start} ({hm(d.away.start)}–{hm(d.away.end)}){/if}</h2>
+					<h2><Icon name="stars" size={18} /> {d.away.auto ? 'Auto shift' : 'While you were away'}{#if d.away.start} ({hm(d.away.start)}–{hm(d.away.end)}){/if}</h2>
+					{#if d.away.why_started || d.away.why_stopped || d.away.credit}
+						<p class="path">{#if d.away.why_started}Started: {d.away.why_started}. {/if}{#if d.away.why_stopped}Stopped: {d.away.why_stopped}. {/if}{creditLine(d.away.credit)}</p>
+					{/if}
 					{#if awayHandled.length}
 						<ul class="plain">
 							{#each awayHandled as h (h.id)}

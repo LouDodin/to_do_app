@@ -59,6 +59,21 @@ export interface MorningPerson {
 	when?: string;
 	task_id?: number;
 }
+export interface AwayCredit {
+	caps?: { max?: number; week?: number };
+	start?: { five_hour?: number; week?: number };
+	end?: { five_hour?: number; week?: number };
+	spent5?: number;
+	spentw?: number;
+}
+/** "5-hour window 16 → 27 % (11 % of 30 % cap) · week 68 → 70 %" */
+export function creditLine(c?: AwayCredit): string {
+	if (!c) return '';
+	const r = (n?: number) => (typeof n === 'number' ? Math.round(n) : undefined);
+	const part = (name: string, a?: number, b?: number, spent?: number, cap?: number) =>
+		a === undefined && b === undefined ? '' : `${name} ${r(a) ?? '?'} → ${r(b) ?? '?'} %${spent !== undefined ? ` (${r(spent)} %${cap !== undefined ? ` of ${r(cap)} % cap` : ''})` : ''}`;
+	return [part('5-hour window', c.start?.five_hour, c.end?.five_hour, c.spent5, c.caps?.max), part('week', c.start?.week, c.end?.week, c.spentw, c.caps?.week)].filter(Boolean).join(' · ');
+}
 export interface MorningReminder {
 	task_id?: number;
 	title: string;
@@ -101,7 +116,7 @@ export interface MorningData {
 	/** From the Orga project "Reminders": things to remember to do (action) or keep doing (habit). */
 	reminders?: MorningReminder[];
 	/** The last on-demand away shift (task "Away HH:MM-HH:MM" or label ctx:away), when it ran less than 2 days ago. */
-	away?: { window?: string; start?: string; end?: string; report?: string; lines?: string[]; proposals?: { text: string }[]; planned?: number[]; handled?: { id: number; did: string }[] };
+	away?: { auto?: boolean; why_started?: string; why_stopped?: string; credit?: AwayCredit; window?: string; start?: string; end?: string; report?: string; lines?: string[]; proposals?: { text: string }[]; planned?: number[]; handled?: { id: number; did: string }[] };
 	automations?: MorningJob[];
 }
 
@@ -162,7 +177,7 @@ export function normalise(raw: Loose): MorningData {
 	d.night = { ...n, lines: arr<unknown>(n.lines).map(str).filter(Boolean), proposals: arr<unknown>(n.proposals).map((x) => (typeof x === 'string' ? { text: x } : x)), planned: arr<number>(n.planned), handled: arr(n.handled), report: str(n.report) || undefined };
 	if (d.away && typeof d.away === 'object') {
 		const a = d.away as Loose;
-		d.away = { ...a, start: str(a.start) || undefined, end: str(a.end) || undefined, report: str(a.report) || undefined, lines: arr<unknown>(a.lines).map(str).filter(Boolean), proposals: arr<unknown>(a.proposals).map((x) => (typeof x === 'string' ? { text: x } : x)), planned: arr<number>(a.planned), handled: arr(a.handled) };
+		d.away = { ...a, auto: a.auto === true, why_started: str(a.why_started) || undefined, why_stopped: str(a.why_stopped) || undefined, credit: a.credit && typeof a.credit === 'object' ? (a.credit as AwayCredit) : undefined, start: str(a.start) || undefined, end: str(a.end) || undefined, report: str(a.report) || undefined, lines: arr<unknown>(a.lines).map(str).filter(Boolean), proposals: arr<unknown>(a.proposals).map((x) => (typeof x === 'string' ? { text: x } : x)), planned: arr<number>(a.planned), handled: arr(a.handled) };
 	} else delete d.away;
 	d.reminders = arr<Loose>(d.reminders).map((r) => ({ ...r, title: str(r.title) })).filter((r) => r.title);
 	d.reading_more = arr(d.reading_more);
