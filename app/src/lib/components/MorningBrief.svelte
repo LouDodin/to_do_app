@@ -94,6 +94,7 @@
 		<p class="sub">
 			<Icon name="sun" size={15} /> {today?.task.title}{#if d.built} · built at {fmtTime(d.built)}{/if}
 			{#if d.automations?.length} · {#if failing.length}<a class="bad" href="/automations">{failing.length} automation{failing.length > 1 ? 's' : ''} failed</a>{:else}<a class="ok" href="/automations">automations OK</a>{/if}{/if}
+			{#if d.credit_now && (typeof d.credit_now.five_hour === 'number' || typeof d.credit_now.week === 'number')}<span class="credit" title="Claude credit used{d.credit_now.at ? ` at ${fmtTime(d.credit_now.at)}` : ''}{d.credit_now.week_resets_at ? `; the week resets ${new Date(d.credit_now.week_resets_at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}"> · Claude {#if typeof d.credit_now.five_hour === 'number'}5 h {Math.round(d.credit_now.five_hour)} %{/if}{#if typeof d.credit_now.week === 'number'} · week {Math.round(d.credit_now.week)} %{/if}</span>{/if}
 			{#if main}<button class="foldbtn" onclick={toggleFold}>{folded ? 'Show the morning' : 'Fold the morning'}</button>{/if}
 		</p>
 	{/if}
