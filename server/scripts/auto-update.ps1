@@ -1,7 +1,7 @@
 ﻿# Applies updates without anyone at the PC (22 Oct 2026). Run every minute by the scheduled task
 # "Tasks auto-update" (install-auto-update.bat). It does nothing unless there is work:
 #
-#  0. from 05:00, app-next*.zip sent by the Mac (Taildrop, in Downloads) is moved here, then step 1 deploys it
+#  0. app-now*.zip sent by the Mac (Taildrop, in Downloads) at once, app-next*.zip from 05:00: moved here, then step 1 deploys it
 #  1. app-next.zip in this folder (put there by Claude through the linked PC): runs deploy-app
 #     (which keeps the previous version and puts it back by itself if the new one does not answer).
 #  2. a request file in requests\ : <name>.request runs scripts\<name>.ps1, for these names only:
@@ -131,11 +131,21 @@ if (Test-Path $Lock) {
 $zip = Join-Path $Root 'app-next.zip'
 # 0. A new version sent by the Mac's Night shift through Tailscale (Taildrop puts it in the user's Downloads).
 #    Picked up from 05:00 only, so the app never changes in the middle of the night (Lou, 9 Dec 2026).
+#    app-now*.zip: a change Lou asked for during the day, installed at once, at any hour (Lou, 9 Dec 2026:
+#    "install on the PC immediately ... if I ask for modifs of the app outside of the night shift"). The
+#    app-next*.zip waiting in Downloads that are older than it are set aside, so they never replace it later.
 try {
-  if ((Get-Date).Hour -ge 5 -and -not (Test-Path $zip)) {
+  if (-not (Test-Path $zip)) {
     $dl = Join-Path (Split-Path (Split-Path $Root -Parent) -Parent) 'Downloads'
-    $sent = @(Get-ChildItem $dl -Filter 'app-next*.zip' -ErrorAction SilentlyContinue |
-              Where-Object { $_.LastWriteTime -lt (Get-Date).AddSeconds(-30) } | Sort-Object LastWriteTime -Descending)
+    $ready = { param($f) $f.LastWriteTime -lt (Get-Date).AddSeconds(-30) }
+    $now = @(Get-ChildItem $dl -Filter 'app-now*.zip' -ErrorAction SilentlyContinue | Where-Object { & $ready $_ } | Sort-Object LastWriteTime -Descending)
+    $night = @(Get-ChildItem $dl -Filter 'app-next*.zip' -ErrorAction SilentlyContinue | Where-Object { & $ready $_ } | Sort-Object LastWriteTime -Descending)
+    $sent = @()
+    if ($now) {
+      $sent = $now + @($night | Where-Object { $_.LastWriteTime -le $now[0].LastWriteTime })
+    } elseif ((Get-Date).Hour -ge 5) {
+      $sent = $night
+    }
     if ($sent) {
       Move-Item $sent[0].FullName $zip -Force
       $old = Join-Path $Root 'setup-history'

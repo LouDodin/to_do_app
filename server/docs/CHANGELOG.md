@@ -1152,3 +1152,6 @@ You reported that a task given a project disappeared from the Inbox on the PC an
 | App: one article of the day | The Bibliography page shows the Mac's pick of the night when there is one (the same as on Morning), its own choice otherwise. |
 | Menu | Morning, Tonight, Automations and Bibliography together at the top; each can be hidden in Help > Pages. |
 | Rollback | App only (no server, database or Vikunja change): `scripts\rollback-app.bat` on the PC brings back the previous version. |
+
+## 9 Dec 2026 (evening): app changes asked during the day are installed at once
+`auto-update.ps1` also picks up `app-now*.zip` from Downloads at any hour (a change Lou asked for outside the Night shift); `app-next*.zip` from the Night shift still waits for 05:00. When an `app-now` arrives, older `app-next` files still waiting are set aside in `setup-history`, so they never replace it later. Installed once with `scripts\update-from-mac.bat`.
