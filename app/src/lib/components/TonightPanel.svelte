@@ -11,7 +11,8 @@
 	import { isBinProject, isSystemProject } from '../utils/bin';
 	import { isPaper } from '../actions/bibliography';
 	import { setTaskTonight } from '../actions/tasks';
-	import { addWish, WISHES_PROJECT } from '../actions/night';
+	import { addWish, macRequest, WISHES_PROJECT } from '../actions/night';
+	import { MAC_REQUESTS_PROJECT } from '../utils/bin';
 	import { morningDays } from '../stores/morning.svelte';
 	import { toastStore } from '../stores/toast.svelte';
 	import { matchText } from '../utils/selfFilter';
@@ -48,13 +49,37 @@
 		toastStore.success('Sent to the Night shift');
 	}
 
+	// Wake-up time (9 Dec 2026, Lou: the night works until shortly before it and has everything ready by then).
+	// A request "Wake HH:MM" in the hidden project Mac requests, with "wake: HH:MM" and "Sent from Orga";
+	// the newest one of the evening counts.
+	const wakeReq = $derived(
+		tasks.value.concat().filter((t) => byId.get(t.project_id)?.title === MAC_REQUESTS_PROJECT && /^wake\b/i.test(t.title.trim())).sort((a, b) => b.id - a.id)[0]
+	);
+	const doneWake = liveState(() => db.tasks.filter((t) => t.done && /^wake\b/i.test(t.title.trim()) && Date.now() - Date.parse(t.created ?? '') < 20 * 3600e3).toArray(), [] as VikunjaTask[]);
+	const lastWake = $derived(wakeReq ?? doneWake.value.sort((a, b) => b.id - a.id)[0]);
+	const plainText = (html = '') => html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '');
+	const wakeAnswer = $derived(lastWake ? plainText(lastWake.description).split('\n').map((l) => l.trim()).filter((l) => /^mac:/i.test(l)).pop() ?? '' : '');
+	let wake = $state((typeof localStorage !== 'undefined' && localStorage.getItem('orga_wake')) || '07:00');
+	async function sendWake(e: Event) {
+		e.preventDefault();
+		if (!/^\d\d:\d\d$/.test(wake)) return;
+		localStorage.setItem('orga_wake', wake);
+		await macRequest(`Wake ${wake}`, `<p>wake: ${wake}</p><p>Sent from Orga on ${new Date().toLocaleString('en-GB')}.</p>`);
+		toastStore.success(`The night has everything ready by ${wake}`);
+	}
+
 	const days = morningDays();
 	const last = $derived(days.value.find((d) => d.data?.night?.handled?.length));
 	const allById = liveState(() => db.tasks.toArray(), [] as VikunjaTask[]);
 	const titleOf = $derived(new Map(allById.value.map((t) => [t.id, t.title])));
 </script>
 
-<p class="lead">What the Night shift works on first tonight (midnight to 05:00). It takes the mark off each task when it is done and tells you on tomorrow's Home page.</p>
+<p class="lead">What the Night shift works on first tonight (from midnight until shortly before you wake up). It takes the mark off each task when it is done and tells you on tomorrow's Home page.</p>
+	<form class="card wake" onsubmit={sendWake} aria-label="Wake-up time">
+		<label>I plan to wake up at <input type="time" bind:value={wake} /></label>
+		<button class="btn btn-primary small">Tell the night</button>
+		{#if lastWake}<span class="meta">{wakeAnswer ? wakeAnswer.replace(/^mac:\s*/i, '') : `sent: ${lastWake.title.replace(/^wake\s*/i, '')}`}</span>{/if}
+	</form>
 	<div class="card" aria-label="Tasks for tonight">
 		<h2>Tasks for tonight <span class="n">{marked.length}</span></h2>
 		<TaskList tasks={marked} emptyLabel="No task yet. Mark one from its menu (For tonight) or find it below.">
@@ -101,6 +126,7 @@
 	{/if}
 
 <style>
+	.wake { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 	.card { border: 1px solid var(--border); border-radius: var(--radius, 8px); padding: 12px 14px; margin-bottom: 14px; }
 	h2 { display: flex; align-items: center; gap: 6px; font-size: 1.02rem; margin: 0 0 8px; }
 	h3 { font-size: var(--fs-sm); color: var(--text-dim); margin: 12px 0 4px; }
