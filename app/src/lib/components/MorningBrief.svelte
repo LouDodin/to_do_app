@@ -28,7 +28,8 @@
 	import type { VikunjaTask } from '../types';
 
 	// main: tasks of the day, shown right after "What blocks" (the Home page puts its Today blocks there).
-	let { main, archive = false }: { main?: Snippet; archive?: boolean } = $props();
+	// first: when the night gave no "Start here", the most pressing task of today (from the Home page).
+	let { main, archive = false, first }: { main?: Snippet; archive?: boolean; first?: VikunjaTask } = $props();
 	const days = morningDays();
 	const tasks = liveState(() => db.tasks.toArray(), [] as VikunjaTask[]);
 	const byId = $derived(new Map(tasks.value.map((t) => [t.id, t])));
@@ -107,6 +108,11 @@
 				<section class="card start" aria-label="Start here">
 					<h2>Start here</h2>
 					<p class="startline">{d.start}</p>
+				</section>
+			{:else if first}
+				<section class="card start" aria-label="Start here">
+					<h2>Start here</h2>
+					<p class="startline"><a href="/task/{first.id}">{first.title}</a></p>
 				</section>
 			{/if}
 

@@ -23,6 +23,7 @@
 	import MorningBrief from '../lib/components/MorningBrief.svelte';
 	import AutoPlanDialog from '../lib/components/AutoPlanDialog.svelte';
 	import { morningDays } from '../lib/stores/morning.svelte';
+	import { planFor } from '../lib/utils/autoPlan';
 	import { today as localToday } from '../lib/utils/projectMeta';
 	import { addTaskLabel } from '../lib/actions/tasks';
 	import { ensureLabel } from '../lib/actions/labels';
@@ -80,6 +81,8 @@
 		const extra = blocks.value.pool.filter((t) => !t.done && plannedIds.includes(t.id) && !have.has(t.id));
 		return [...blocks.value.today, ...extra];
 	});
+	// The most pressing of today's tasks: the "Start here" when the night gave none.
+	const firstTask = $derived(planFor([...blocks.value.ongoing, ...todayList], new Date(), 1e6, plannedIds)[0]?.t ?? todayList[0]);
 	// Searched in the whole view (All, Perso or Pro), Today, Red and Available included.
 	// 30 Nov 2026 (Lou: one search box): the words come from the top bar's box; labels, due date and
 	// project from the Filter button.
@@ -139,7 +142,7 @@
 			</section>
 		{:else}
 			{#if shown('home:morning')}
-				<MorningBrief main={dayBlocks} />
+				<MorningBrief main={dayBlocks} first={firstTask} />
 			{:else}
 				{@render dayBlocks()}
 			{/if}
