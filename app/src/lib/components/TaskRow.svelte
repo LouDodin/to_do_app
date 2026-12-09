@@ -5,7 +5,7 @@
 	import DateField from './DateField.svelte';
 	import { goto } from '$app/navigation';
 	import { sortLabels } from '../utils/labelSort';
-	import { visibleLabels, isTaskPending, isAbandoned, isOngoing } from '../utils/context';
+	import { visibleLabels, isTaskPending, isAbandoned, isOngoing, isTonight } from '../utils/context';
 	import { settings } from '../stores/settings.svelte';
 	import {
 		completeTask,
@@ -529,7 +529,7 @@
 					else startEdit();
 				}}
 			>
-				{#if task.done && isAbandoned(task)}<span class="pending-mark" title="Abandoned: closed without being done">abandoned</span>{:else if isTaskPending(task)}<span class="pending-mark" title="Pending (on hold)">pending</span>{:else if !task.done && holdLater && heldBack(task)}<span class="pending-mark" title="Waits for its start date">from {new Date(task.start_date ?? '').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{:else if !task.done && isOngoing(task) && featureShown('ongoing')}<span class="pending-mark ongoing-mark" title="Ongoing">ongoing</span>{/if}{task.title}
+				{#if task.done && isAbandoned(task)}<span class="pending-mark" title="Abandoned: closed without being done">abandoned</span>{:else if isTaskPending(task)}<span class="pending-mark" title="Pending (on hold)">pending</span>{:else if !task.done && holdLater && heldBack(task)}<span class="pending-mark" title="Waits for its start date">from {new Date(task.start_date ?? '').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{:else if !task.done && isOngoing(task) && featureShown('ongoing')}<span class="pending-mark ongoing-mark" title="Ongoing">ongoing</span>{/if}{#if !task.done && isTonight(task)}<span class="pending-mark tonight-mark" title="For tonight: the Night shift works on it first">tonight</span>{/if}{task.title}
 			</button>
 		{/if}
 
@@ -1054,6 +1054,10 @@
 	.row.pending .title {
 		color: var(--text-dim);
 		font-style: italic;
+	}
+	.pending-mark.tonight-mark {
+		color: #5c6bc0;
+		border-color: #5c6bc0;
 	}
 	.ongoing-mark {
 		color: #00897b;

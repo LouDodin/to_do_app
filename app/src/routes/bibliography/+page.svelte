@@ -15,11 +15,13 @@
 	import { matchText } from '$lib/utils/selfFilter';
 	import { isPaper, toPaper, addPaper, setPaperInfo, setPaperNotes, searchOutside, dailyWatch } from '$lib/actions/bibliography';
 	import { bib, changeBib, loadBibliography } from '$lib/stores/bibliography.svelte';
-	import { topicsOf, rank, goodEnough, articleOfTheDay, toBibtex, UNREAD, type Paper, type Found, type Ranked } from '$lib/utils/bibliography';
+	import { topicsOf, rank, goodEnough, articleOfTheDay, toBibtex, sameArticle, UNREAD, type Paper, type Found, type Ranked } from '$lib/utils/bibliography';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import ChoicePop from '$lib/components/ChoicePop.svelte';
 	import BibliographySettings from '$lib/components/BibliographySettings.svelte';
 	import type { VikunjaTask } from '$lib/types';
+	import { morningDays } from '$lib/stores/morning.svelte';
+	import { today as localToday } from '$lib/utils/projectMeta';
 
 	const tasks = liveState(() => db.tasks.toArray(), [] as VikunjaTask[]);
 	const S = $derived(bib.s);
@@ -105,7 +107,17 @@
 
 	// ---------------------------------------------------------------- the article of the day
 	const today = () => new Date().toISOString().slice(0, 10);
-	const daily = $derived(articleOfTheDay(all, S.focus, S.topics, today(), S.recent.slice(1)));
+	// One article of the day (9 Dec 2026): the Mac's pick of the night (also on the Morning page), when it is in
+	// the bibliography; the page's own choice only when the Mac chose none today.
+	const mornings = morningDays();
+	const macPick = $derived.by(() => {
+		const d = mornings.value[0];
+		const a = d?.data?.article;
+		if (!a || d.day !== localToday()) return null;
+		const p = all.find((r) => (a.task_id && r.id === a.task_id) || sameArticle(r, { title: a.title, m: {} }));
+		return p ? ({ p, score: 0, hits: p.topics } as Ranked) : null;
+	});
+	const daily = $derived(macPick ?? articleOfTheDay(all, S.focus, S.topics, today(), S.recent.slice(1)));
 	let lastDaily = '';
 	$effect(() => {
 		const id = daily?.p.m.id ?? (daily ? String(daily.p.id) : '');
@@ -215,7 +227,7 @@
 				{@const d = daily.p}
 				<p class="dt"><button class="lnk strong" onclick={() => (open = open === d.id ? null : d.id)}>{d.title}</button></p>
 				<p class="meta">{short(d.m.authors)}{d.m.year ? ` · ${d.m.year}` : ''}{d.m.journal ? ` · ${d.m.journal}` : ''}</p>
-				<p class="why">For {S.focus ? 'what you work on now' : 'your topics'}: {daily.hits.slice(0, 6).join(', ')}{d.m.why ? ` · ${d.m.why}` : ''}</p>
+				<p class="why">{macPick ? 'Chosen tonight by the Mac (also on the Morning page)' : `For ${S.focus ? 'what you work on now' : 'your topics'}`}{daily.hits.length ? `: ${daily.hits.slice(0, 6).join(', ')}` : ''}{d.m.why ? ` · ${d.m.why}` : ''}</p>
 				<div class="acts">
 					{#if link(d.m)}<a class="btn btn-outline" href={link(d.m)} target="_blank" rel="noopener">Open</a>{/if}
 					<button class="btn" onclick={() => setPaperInfo(d.id, { status: 'Reading' })}>Reading</button>

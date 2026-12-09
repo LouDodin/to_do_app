@@ -12,6 +12,17 @@ export type NewsEntry = { id: string; date: string; title: string; items: string
 
 export const NEWS: NewsEntry[] = [
 	{
+		id: '2026-12-09',
+		date: '9 Dec 2026',
+		title: 'Morning, Tonight and Automations',
+		items: [
+			'Morning is now one page to start the day: the first thing to do, what blocks (and what the automations need from you), what to take care of (tick them off), the big work broken into steps, one article to read and why (more related ones folded underneath), what the night did, and the people to contact, chase or wish a happy birthday.',
+			'Tonight (new page): mark tasks "For tonight" from any task\'s menu, or find them on the page. The Night shift works on them first and tells you on the next Morning page. Send it a wish or a question from the same page.',
+			'Automations (new page): every automation, what it did, what it needs from you, and the last two weeks at a glance.',
+			'One article of the day: the Bibliography page shows the same one as the Morning page.'
+		]
+	},
+	{
 		id: '2026-12-08b',
 		date: '8 Dec 2026',
 		title: 'Library: the status says it all',

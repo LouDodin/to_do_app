@@ -1140,3 +1140,15 @@ You reported that a task given a project disappeared from the Inbox on the PC an
 
 ## 9 Dec 2026: new app versions from the Mac's Night shift
 `auto-update.ps1` now also picks up `app-next*.zip` that the Mac sends through Tailscale (Taildrop, saved in Downloads), from 05:00 only, and deploys it as usual (previous version kept, rollback by itself if it does not answer). Installed with `scripts\update-from-mac.bat` (once).
+
+## 9 Dec 2026: Morning, Tonight and Automations as real pages
+
+| What | Detail |
+|---|---|
+| Morning data | The Mac's Morning task now ends with `<pre data-orga-json="morning/1">` (base64 JSON, schema in `app/src/lib/utils/morningData.ts`, written by `daily-core/bin/daily.py` on the Mac). Older days without it are shown as before. |
+| App: Morning | `routes/morning`: Start here, What blocks (automations that need Lou, and blocked work), To take care of (ticked on the device), The big stuff (big work and its steps, tasks the night planned), To read (one article and why, related ones folded), From the night (Approve a proposal = task "OK: …" in Wishes & questions), People (contact, chase, birthdays), then yesterday, Claude and automations folded. `stores/morning.svelte.ts`. |
+| App: Tonight | `routes/tonight`, hidden label `ctx:tonight` (`utils/context.ts`, `setTaskTonight` in `actions/tasks.ts`, item "For tonight" in the task menu, mark on rows). The Night shift works on those tasks first, removes the label and reports in `night.handled`. Wishes and questions go to the project "Wishes & questions" (`actions/night.ts`). |
+| App: Automations | `routes/automations`: every automation, what it did, what it needs from Lou, failures first, the last 14 days. |
+| App: one article of the day | The Bibliography page shows the Mac's pick of the night when there is one (the same as on Morning), its own choice otherwise. |
+| Menu | Morning, Tonight, Automations and Bibliography together at the top; each can be hidden in Help > Pages. |
+| Rollback | App only (no server, database or Vikunja change): `scripts\rollback-app.bat` on the PC brings back the previous version. |

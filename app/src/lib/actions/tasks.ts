@@ -2,7 +2,7 @@ import { viewport } from '../stores/viewport.svelte';
 import { remappedId } from '../db/idRemap';
 import { capitalizeFirst } from '../utils/text';
 import { recorded, rememberCreated } from '../stores/history.svelte';
-import { inReview, isInboxProject, REVIEW_LABEL, VALIDATED_LABEL, validatedMarkInUse, dueLabelLock, PENDING_LABEL, ABANDONED_LABEL, ONGOING_LABEL, isAbandoned } from '../utils/context';
+import { inReview, isInboxProject, REVIEW_LABEL, VALIDATED_LABEL, validatedMarkInUse, dueLabelLock, PENDING_LABEL, ABANDONED_LABEL, ONGOING_LABEL, TONIGHT_LABEL, isAbandoned } from '../utils/context';
 import { rememberMovedOut, forgetMovedOut } from '../stores/inboxGuard';
 import { releaseFromInbox, backToInbox } from '../stores/inboxSticky';
 import { db } from '../db/schema';
@@ -403,6 +403,15 @@ async function setTaskOngoingNow(id: number, on: boolean): Promise<void> {
 	await setTaskLabelsNow(id, on ? [...keep, await ensureHiddenLabel(ONGOING_LABEL, '26a69a')] : keep);
 }
 
+// For tonight (9 Dec 2026): mark a task for the Night shift, or take the mark off.
+async function setTaskTonightNow(id: number, on: boolean): Promise<void> {
+	id = liveId(id);
+	const task = await db.tasks.get(id);
+	if (!task) return;
+	const keep = (task.labels ?? []).filter((l) => l.title.toLowerCase() !== TONIGHT_LABEL).map((l) => l.id);
+	await setTaskLabelsNow(id, on ? [...keep, await ensureHiddenLabel(TONIGHT_LABEL, '5c6bc0')] : keep);
+}
+
 // Abandon a task (11 Nov 2026): closed without being done. Marked done, so it leaves every list,
 // with the hidden label ctx:abandoned so that it never counts as done; a repeating task stops
 // repeating. abandonTask(id, false) reopens it.
@@ -436,5 +445,6 @@ export const validateTask: typeof validateTaskNow = (...a: Parameters<typeof val
 export const unvalidateTask: typeof unvalidateTaskNow = (...a: Parameters<typeof unvalidateTaskNow>) => recorded('Back to the Inbox', [a[0]], () => unvalidateTaskNow(...a));
 export const setTaskPending: typeof setTaskPendingNow = (...a: Parameters<typeof setTaskPendingNow>) => recorded(a[1] ? 'Mark pending' : 'Resume', [a[0]], () => setTaskPendingNow(...a));
 export const setTaskOngoing: typeof setTaskOngoingNow = (...a: Parameters<typeof setTaskOngoingNow>) => recorded(a[1] ? 'Mark ongoing' : 'Not ongoing', [a[0]], () => setTaskOngoingNow(...a));
+export const setTaskTonight: typeof setTaskTonightNow = (...a: Parameters<typeof setTaskTonightNow>) => recorded(a[1] ? 'For tonight' : 'Not for tonight', [a[0]], () => setTaskTonightNow(...a));
 export const abandonTask: typeof abandonTaskNow = (...a: Parameters<typeof abandonTaskNow>) => recorded(a[1] === false ? 'Reopen' : 'Abandon', [a[0]], () => abandonTaskNow(...a));
 export const createTask: typeof createTaskNow = (...a: Parameters<typeof createTaskNow>) => rememberCreated('Add a task', () => createTaskNow(...a));

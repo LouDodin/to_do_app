@@ -12,9 +12,9 @@
 	import { isWaiting } from '../actions/waiting';
 	import { isLibrary, setLibrary } from '../actions/library';
 	import { shown } from '../stores/features.svelte';
-	import { moveTaskToProject, moveTaskToSection, updateTask, deleteTask, abandonTask, setTaskOngoing } from '../actions/tasks';
+	import { moveTaskToProject, moveTaskToSection, updateTask, deleteTask, abandonTask, setTaskOngoing, setTaskTonight } from '../actions/tasks';
 	import { getInboxProject } from '../db/queries';
-	import { visibleLabels, isOngoing } from '../utils/context';
+	import { visibleLabels, isOngoing, isTonight } from '../utils/context';
 	import { hasDate, toDatetimeLocal, endOfDayIso } from '../utils/dates';
 	import type { VikunjaTask } from '../types';
 
@@ -54,6 +54,7 @@
 				<span>Start date</span><span class="dim">{hasDate(task.start_date) ? fmt(task.start_date!) : 'none'} ›</span>
 			</button>
 			{#if !task.done}<button class="item" onclick={() => { onClose(); const was = isOngoing(task); void setTaskOngoing(task.id, !was).then(() => toastStore.success(was ? 'No longer ongoing' : 'Ongoing')); }}><span>{isOngoing(task) ? 'No longer ongoing' : 'Ongoing'}</span><span class="dim"><Icon name="play" size={14} /></span></button>{/if}
+			{#if !task.done && shown('page:tonight')}<button class="item" onclick={() => { onClose(); const was = isTonight(task); void setTaskTonight(task.id, !was).then(() => toastStore.success(was ? 'Not for tonight' : 'For tonight: the Night shift works on it first')); }}><span>{isTonight(task) ? 'Not for tonight' : 'For tonight'}</span><span class="dim"><Icon name="stars" size={14} /></span></button>{/if}
 			<button class="item" onclick={() => (waiting = true)}><span>Waiting for…</span>{#if isWaiting(task)}<span class="dim">✓</span>{/if}</button>
 			{#if shown('page:library') || isLibrary(task)}<button class="item" onclick={() => { onClose(); void setLibrary(task.id, !isLibrary(task)); }}><span>{isLibrary(task) ? 'Out of the Library' : 'To the Library'}</span><span class="dim"><Icon name="book" size={14} /></span></button>{/if}
 			<button class="item" onclick={() => { onClose(); goto(`/task/${task.id}`); }}><span>Open the task</span><span class="dim">›</span></button>

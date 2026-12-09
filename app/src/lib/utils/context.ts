@@ -25,6 +25,10 @@ export const ABANDONED_LABEL = 'ctx:abandoned';
 // Ongoing (20 Nov 2026, Lou #582): started and still in progress. Hidden label; the task shows in
 // its own block at the top of the home page, and first among the tasks to consider in the reviews.
 export const ONGOING_LABEL = 'ctx:ongoing';
+// For tonight (9 Dec 2026, Lou: the evening "tasks of interest"): a task Lou wants the Night shift to work on.
+// Hidden label; the Night shift reads it, works on the task, removes the label and says what it did on the
+// next Morning page (night.handled).
+export const TONIGHT_LABEL = 'ctx:tonight';
 
 const STATUS_KEY = 'tasks_status_v2';
 let statusV2 = (() => {
@@ -52,7 +56,7 @@ export function setValidatedMarkInUse(on: boolean): void {
 // the server by a one-time clean-up, hidden until then).
 export function isContextLabel(l: { title: string }): boolean {
 	const t = l.title.toLowerCase();
-	return t === 'ctx:pro' || t === 'ctx:perso' || t === REVIEW_LABEL || t === VALIDATED_LABEL || t === PENDING_LABEL || t === ABANDONED_LABEL || t === ONGOING_LABEL;
+	return t === 'ctx:pro' || t === 'ctx:perso' || t === REVIEW_LABEL || t === VALIDATED_LABEL || t === PENDING_LABEL || t === ABANDONED_LABEL || t === ONGOING_LABEL || t === TONIGHT_LABEL;
 }
 
 const hasLabel = (task: { labels?: { title: string }[] }, name: string) =>
@@ -86,6 +90,10 @@ export function startsLater(task: { start_date?: string | null }, now = new Date
 }
 
 /** In progress (see ONGOING_LABEL). */
+export function isTonight(task: { labels?: { title: string }[] }): boolean {
+	return hasLabel(task, TONIGHT_LABEL);
+}
+
 export function isOngoing(task: { labels?: { title: string }[] }): boolean {
 	return hasLabel(task, ONGOING_LABEL);
 }
