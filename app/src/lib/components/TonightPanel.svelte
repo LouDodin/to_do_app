@@ -28,7 +28,7 @@
 	};
 	const marked = $derived(tasks.value.filter((t) => isTonight(t) && usable(t)));
 	const wishesId = $derived(projects.value.find((p) => p.title.trim().toLowerCase() === WISHES_PROJECT.toLowerCase())?.id);
-	const wishes = $derived(wishesId === undefined ? [] : tasks.value.filter((t) => t.project_id === wishesId));
+	const wishes = $derived(wishesId === undefined ? [] : tasks.value.filter((t) => t.project_id === wishesId && !/^away\b/i.test(t.title)));
 
 	// Add a task to tonight by searching for it.
 	let q = $state('');
@@ -45,6 +45,20 @@
 		await addWish(wish);
 		wish = '';
 		toastStore.success('Sent to the Night shift');
+	}
+
+	// Away shift (9 Dec 2026): the Mac works on its own while Lou is away from it. It reads an open task
+	// titled "Away HH:MM-HH:MM" at its next tick (night/bin/away.py) and posts its report on Home.
+	const pad = (n: number) => String(n).padStart(2, '0');
+	const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+	const soon = new Date(Math.ceil(Date.now() / 900_000) * 900_000);
+	let awayFrom = $state(hhmm(soon));
+	let awayTo = $state(hhmm(new Date(soon.getTime() + 3 * 3600_000)));
+	async function sendAway(e: Event) {
+		e.preventDefault();
+		if (!awayFrom || !awayTo) return;
+		await addWish(`Away ${awayFrom}-${awayTo}`, 'The Mac works on its own in this window (Away shift) and posts its report on Home.');
+		toastStore.success(`The Mac works on its own from ${awayFrom} to ${awayTo}`);
 	}
 
 	const days = morningDays();
@@ -84,6 +98,16 @@
 			<h3>Open in {WISHES_PROJECT}</h3>
 			<TaskList tasks={wishes} emptyLabel="" showProject={false} />
 		{/if}
+	</div>
+
+	<div class="card" aria-label="Away from the Mac">
+		<h2>Away from the Mac</h2>
+		<p class="lead">Going out during the day? The Mac then works on its own, like at night (your tasks for tonight first), and posts its report on Home.</p>
+		<form onsubmit={sendAway} class="row">
+			<label>from <input type="time" bind:value={awayFrom} /></label>
+			<label>to <input type="time" bind:value={awayTo} /></label>
+			<button class="btn btn-primary">Tell the Mac</button>
+		</form>
 	</div>
 
 	{#if last}

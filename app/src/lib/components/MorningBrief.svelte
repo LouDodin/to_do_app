@@ -41,6 +41,8 @@
 
 	const planned = $derived((d?.night?.planned ?? []).map((id) => byId.get(id)).filter((t): t is VikunjaTask => !!t));
 	const handled = $derived((d?.night?.handled ?? []).map((h) => ({ ...h, t: byId.get(h.id) })));
+	const awayHandled = $derived((d?.away?.handled ?? []).map((h) => ({ ...h, t: byId.get(h.id) })));
+	const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 	const failing = $derived((d?.automations ?? []).filter((j) => !j.ok));
 	const checks = $derived(d?.checks ?? []);
 	const left = $derived(today ? checks.filter((c) => !ticks.map[checkKey(today.day, c)]).length : 0);
@@ -214,6 +216,32 @@
 								{/each}
 							</ul>
 						{/if}
+					{/if}
+				</section>
+			{/if}
+
+			{#if d.away && (awayHandled.length || d.away.lines?.length || d.away.proposals?.length)}
+				<section class="card" aria-label="While you were away">
+					<h2><Icon name="stars" size={18} /> While you were away{#if d.away.start} ({hm(d.away.start)}–{hm(d.away.end)}){/if}</h2>
+					{#if awayHandled.length}
+						<ul class="plain">
+							{#each awayHandled as h (h.id)}
+								<li>{#if h.t}<a href="/task/{h.id}">{h.t.title}</a>{:else}<span class="muted">task {h.id}</span>{/if}: {h.did}</li>
+							{/each}
+						</ul>
+					{/if}
+					{#if d.away.lines?.length}<ul class="plain">{#each d.away.lines as l, i (i)}<li>{l}</li>{/each}</ul>{/if}
+					{#if d.away.report}<p class="path">Full report on the Mac: {d.away.report}</p>{/if}
+					{#if d.away.proposals?.length}
+						<h3>Waiting for your OK</h3>
+						<ul class="plain props">
+							{#each d.away.proposals as p, i (i)}
+								<li>
+									<span>{p.text}</span>
+									{#if approved.includes(p.text)}<span class="ok">approved</span>{:else}<button class="btn btn-outline small" onclick={() => approve(p.text)}>Approve</button>{/if}
+								</li>
+							{/each}
+						</ul>
 					{/if}
 				</section>
 			{/if}

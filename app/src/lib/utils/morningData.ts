@@ -100,6 +100,8 @@ export interface MorningData {
 	claude?: { sessions?: string[]; tips?: string[] };
 	/** From the Orga project "Reminders": things to remember to do (action) or keep doing (habit). */
 	reminders?: MorningReminder[];
+	/** The last on-demand away shift (task "Away HH:MM-HH:MM" or label ctx:away), when it ran less than 2 days ago. */
+	away?: { window?: string; start?: string; end?: string; report?: string; lines?: string[]; proposals?: { text: string }[]; planned?: number[]; handled?: { id: number; did: string }[] };
 	automations?: MorningJob[];
 }
 
@@ -158,6 +160,10 @@ export function normalise(raw: Loose): MorningData {
 	d.automations = arr<Loose>(d.automations).map((j) => ({ ...j, job: str(j.job), ok: j.ok !== false, problem: str(j.problem) || undefined, did: str(j.did) && str(j.did) !== 'OK' ? str(j.did) : undefined, needs: str(j.needs) || undefined, last: str(j.last) || undefined, log: str(j.log) || undefined }));
 	const n = (d.night && typeof d.night === 'object' ? d.night : {}) as Loose;
 	d.night = { ...n, lines: arr<unknown>(n.lines).map(str).filter(Boolean), proposals: arr<unknown>(n.proposals).map((x) => (typeof x === 'string' ? { text: x } : x)), planned: arr<number>(n.planned), handled: arr(n.handled), report: str(n.report) || undefined };
+	if (d.away && typeof d.away === 'object') {
+		const a = d.away as Loose;
+		d.away = { ...a, start: str(a.start) || undefined, end: str(a.end) || undefined, report: str(a.report) || undefined, lines: arr<unknown>(a.lines).map(str).filter(Boolean), proposals: arr<unknown>(a.proposals).map((x) => (typeof x === 'string' ? { text: x } : x)), planned: arr<number>(a.planned), handled: arr(a.handled) };
+	} else delete d.away;
 	d.reminders = arr<Loose>(d.reminders).map((r) => ({ ...r, title: str(r.title) })).filter((r) => r.title);
 	d.reading_more = arr(d.reading_more);
 	d.people = arr<Loose>(d.people).map((x) => (typeof x === 'string' ? { name: x } : x));

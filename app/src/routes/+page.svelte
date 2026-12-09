@@ -74,7 +74,7 @@
 	const mornings = morningDays();
 	const plannedIds = $derived.by(() => {
 		const d = mornings.value[0]?.data;
-		return d && d.day === localToday() ? d.night?.planned ?? [] : [];
+		return d && d.day === localToday() ? [...(d.night?.planned ?? []), ...(d.away?.planned ?? [])] : [];
 	});
 	const todayList = $derived.by(() => {
 		const have = new Set(blocks.value.today.map((t) => t.id));
