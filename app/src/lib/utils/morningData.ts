@@ -115,6 +115,8 @@ export interface MorningData {
 	claude?: { sessions?: string[]; tips?: string[] };
 	/** From the Orga project "Reminders": things to remember to do (action) or keep doing (habit). */
 	reminders?: MorningReminder[];
+	/** Claude use of the previous day, automated vs Lou's own, by kind (usage_split.json "latest", budget.py). */
+	usage?: { day?: string; units?: { automated?: number; manual?: number }; automated?: Record<string, number>; manual?: Record<string, number>; week_pct_est?: { automated?: number; manual?: number; unattributed?: number }; fit?: { reliable?: boolean; note?: string } };
 	/** Claude credit used when the page was built (budget.py), in %. */
 	credit_now?: { five_hour?: number; week?: number; at?: string; five_hour_resets_at?: string; week_resets_at?: string };
 	/** The last on-demand away shift (task "Away HH:MM-HH:MM" or label ctx:away), when it ran less than 2 days ago. */

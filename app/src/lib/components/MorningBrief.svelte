@@ -43,6 +43,15 @@
 	const handled = $derived((d?.night?.handled ?? []).map((h) => ({ ...h, t: byId.get(h.id) })));
 	const awayHandled = $derived((d?.away?.handled ?? []).map((h) => ({ ...h, t: byId.get(h.id) })));
 	const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
+	// Claude use yesterday: two bars, automated and Lou's own, with the top kinds (9 Dec 2026).
+	const usage = $derived.by(() => {
+		const u = d?.usage;
+		if (!u?.units) return null;
+		const a = u.units.automated ?? 0, m = u.units.manual ?? 0, tot = a + m;
+		if (!tot) return null;
+		const top = (r?: Record<string, number>) => Object.entries(r ?? {}).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, v]) => `${k} ${Math.round((v / tot) * 100)} %`).join(', ');
+		return { a: (a / tot) * 100, m: (m / tot) * 100, topA: top(u.automated), topM: top(u.manual), pct: u.week_pct_est, estimate: u.fit?.reliable === false, day: u.day };
+	});
 	const failing = $derived((d?.automations ?? []).filter((j) => !j.ok));
 	const checks = $derived(d?.checks ?? []);
 	const left = $derived(today ? checks.filter((c) => !ticks.map[checkKey(today.day, c)]).length : 0);
@@ -281,6 +290,16 @@
 				</section>
 			{/if}
 
+			{#if usage}
+				<section class="card" aria-label="Claude use">
+					<h2>Claude use{#if usage.day} on {new Date(usage.day).toLocaleDateString('en-GB', { weekday: 'long' })}{/if}</h2>
+					<div class="ubar"><span class="ua" style="width:{usage.a}%"></span><span class="um" style="width:{usage.m}%"></span></div>
+					<p class="umeta"><span class="dot ua"></span> automated {Math.round(usage.a)} %{#if usage.pct?.automated !== undefined} (~{Math.round(usage.pct.automated)} % of the week){/if}{#if usage.topA}: {usage.topA}{/if}</p>
+					<p class="umeta"><span class="dot um"></span> you {Math.round(usage.m)} %{#if usage.pct?.manual !== undefined} (~{Math.round(usage.pct.manual)} % of the week){/if}{#if usage.topM}: {usage.topM}{/if}</p>
+					{#if usage.estimate}<p class="path">Estimate; claude.ai chats not counted.</p>{/if}
+				</section>
+			{/if}
+
 			{#if d.reminders?.length}
 				<section class="card" aria-label="Reminders">
 					<h2>Remember</h2>
@@ -394,6 +413,11 @@
 	.oldpage { font-size: 0.92em; opacity: 0.9; border-left: 3px solid var(--border, #ddd); padding-left: 10px; }
 	.link { background: none; border: none; padding: 4px 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
 	.muted { opacity: 0.7; }
+	.ubar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--border); margin: 4px 0 8px; }
+	.ua { background: #7e57c2; }
+	.um { background: #26a69a; }
+	.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+	.umeta { margin: 2px 0; font-size: var(--fs-sm); color: var(--text-dim); }
 	.foldbtn { margin-left: auto; font-size: var(--fs-xs, 0.75rem); color: var(--text-dim); padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; }
 	.sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 	.main { display: contents; }
