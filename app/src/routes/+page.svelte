@@ -22,6 +22,7 @@
 	import Icon from '../lib/components/Icon.svelte';
 	import MorningBrief from '../lib/components/MorningBrief.svelte';
 	import AutoPlanDialog from '../lib/components/AutoPlanDialog.svelte';
+	import AwayCard from '../lib/components/AwayCard.svelte';
 	import { morningDays } from '../lib/stores/morning.svelte';
 	import { planFor } from '../lib/utils/autoPlan';
 	import { today as localToday } from '../lib/utils/projectMeta';
@@ -156,6 +157,7 @@
 				<div class="block-head"><h2 class="section-title">Available</h2><button class="plus" onclick={() => (adding = 'Available')} aria-label="New task in Available" title="New task here"><Icon name="plus" size={14} /></button></div>
 				<TaskList tasks={blocks.value.available} emptyLabel="Nothing available" simple completed="hide" />
 			</section>{/if}
+			{#if shown('home:morning') && mornings.value.length}<AwayCard />{/if}
 			{#if shown('home:morning')}<p class="prevlink"><a href="/morning">Previous mornings ›</a></p>{/if}
 		{/if}
 </div>

@@ -29,6 +29,8 @@ export const ONGOING_LABEL = 'ctx:ongoing';
 // Hidden label; the Night shift reads it, works on the task, removes the label and says what it did on the
 // next Morning page (night.handled).
 export const TONIGHT_LABEL = 'ctx:tonight';
+// For the away shift (9 Dec 2026): the Mac works on it first while Lou is away from it (night/bin/away.py), then removes it.
+export const AWAY_LABEL = 'ctx:away';
 
 const STATUS_KEY = 'tasks_status_v2';
 let statusV2 = (() => {
@@ -56,7 +58,7 @@ export function setValidatedMarkInUse(on: boolean): void {
 // the server by a one-time clean-up, hidden until then).
 export function isContextLabel(l: { title: string }): boolean {
 	const t = l.title.toLowerCase();
-	return t === 'ctx:pro' || t === 'ctx:perso' || t === REVIEW_LABEL || t === VALIDATED_LABEL || t === PENDING_LABEL || t === ABANDONED_LABEL || t === ONGOING_LABEL || t === TONIGHT_LABEL;
+	return t === 'ctx:pro' || t === 'ctx:perso' || t === REVIEW_LABEL || t === VALIDATED_LABEL || t === PENDING_LABEL || t === ABANDONED_LABEL || t === ONGOING_LABEL || t === TONIGHT_LABEL || t === AWAY_LABEL;
 }
 
 const hasLabel = (task: { labels?: { title: string }[] }, name: string) =>
@@ -89,7 +91,11 @@ export function startsLater(task: { start_date?: string | null }, now = new Date
 	return new Date(s).getTime() > endOfToday.getTime();
 }
 
-/** In progress (see ONGOING_LABEL). */
+export function isAway(task: { labels?: { title: string }[] }): boolean {
+	return hasLabel(task, AWAY_LABEL);
+}
+
+/** For tonight (see TONIGHT_LABEL). */
 export function isTonight(task: { labels?: { title: string }[] }): boolean {
 	return hasLabel(task, TONIGHT_LABEL);
 }
