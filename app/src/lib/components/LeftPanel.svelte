@@ -56,6 +56,7 @@
 				(showArchived || !p.is_archived) &&
 				!(p.title.toLowerCase() === 'inbox' && !p.parent_project_id) &&
 				!isBinProject(p) &&
+				!(p.title === 'Morning' && !p.parent_project_id) &&
 				(showPending || !p.is_pending)
 		)
 	);

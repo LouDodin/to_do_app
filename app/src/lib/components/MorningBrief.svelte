@@ -136,7 +136,7 @@
 				</section>
 			{/if}
 
-			{#if d.focus?.length || planned.length}
+			{#if d.focus?.length || (planned.length && !main)}
 				<section class="card" aria-label="The big stuff">
 					<h2>The big stuff</h2>
 					{#each d.focus ?? [] as f, i (i)}
@@ -157,7 +157,7 @@
 							{/if}
 						</div>
 					{/each}
-					{#if planned.length}
+					{#if planned.length && !main}
 						<h3>Planned for today by the night</h3>
 						<TaskList tasks={planned} emptyLabel="" />
 					{/if}
@@ -227,6 +227,21 @@
 				</section>
 			{/if}
 
+			{#if d.reminders?.length}
+				<section class="card" aria-label="Reminders">
+					<h2>Remember</h2>
+					<ul class="plain">
+						{#each d.reminders as r, i (i)}
+							<li>
+								{#if r.kind}<span class="tag {r.kind}">{r.kind === 'habit' ? (r.every_days ? `every ${r.every_days === 1 ? 'day' : `${r.every_days} days`}` : 'habit') : 'to do'}</span>{/if}
+								{#if r.task_id && byId.get(r.task_id)}<a href="/task/{r.task_id}">{r.title}</a>{:else}{r.title}{/if}
+								{#if r.note}<span class="meta"> · {r.note}</span>{/if}
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+
 			{#if d.people?.length}
 				<section class="card" aria-label="People">
 					<h2>People</h2>
@@ -291,6 +306,7 @@
 	.folded { padding: 8px 14px; }
 	.more-list li { padding: 6px 0; border-bottom: 1px solid var(--border); }
 	.tag { display: inline-block; font-size: var(--fs-xs, 0.75rem); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; margin-right: 6px; color: var(--text-dim); }
+	.tag.habit { color: #00897b; border-color: #00897b; }
 	.tag.birthday { color: #c2185b; border-color: #c2185b; }
 	.tag.follow-up { color: #e07000; border-color: #e07000; }
 	.card { border: 1px solid var(--border); border-radius: var(--radius, 8px); padding: 12px 14px; background: var(--bg-elevated, transparent); min-width: 0; }

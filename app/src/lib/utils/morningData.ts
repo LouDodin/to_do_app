@@ -59,6 +59,14 @@ export interface MorningPerson {
 	when?: string;
 	task_id?: number;
 }
+export interface MorningReminder {
+	task_id?: number;
+	title: string;
+	note?: string;
+	kind?: 'action' | 'habit' | string;
+	state?: 'new' | 'later' | 'routine' | string;
+	every_days?: number;
+}
 export interface MorningData {
 	v: number;
 	day?: string;
@@ -90,6 +98,8 @@ export interface MorningData {
 		tasks_done?: number;
 	};
 	claude?: { sessions?: string[]; tips?: string[] };
+	/** From the Orga project "Reminders": things to remember to do (action) or keep doing (habit). */
+	reminders?: MorningReminder[];
 	automations?: MorningJob[];
 }
 
@@ -107,11 +117,53 @@ export function parseMorning(description: string | null | undefined): MorningDat
 	const m = BLOCK.exec(description ?? '');
 	if (!m) return null;
 	try {
-		const data = JSON.parse(fromBase64(m[2])) as MorningData;
-		return data && typeof data === 'object' ? data : null;
+		const data = JSON.parse(fromBase64(m[2]));
+		return data && typeof data === 'object' ? normalise(data) : null;
 	} catch {
 		return null;
 	}
+}
+
+type Loose = Record<string, unknown>;
+const str = (v: unknown): string => (Array.isArray(v) ? v.map(str).filter(Boolean).join(', ') : v === null || v === undefined ? '' : typeof v === 'object' ? String((v as Loose).title ?? (v as Loose).text ?? (v as Loose).name ?? '') : String(v));
+const num = (v: unknown): number => (Array.isArray(v) ? v.length : typeof v === 'number' ? v : Number(v) || 0);
+const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+
+/** Accepts the small variations of what the Mac writes (a day as YYMMDD, checks as plain text, lists where a
+ *  number is expected, reasons as lists), so that the page never breaks on them. */
+export function normalise(raw: Loose): MorningData {
+	const d = { ...raw } as Loose;
+	const day = str(d.day);
+	if (/^\d{6}$/.test(day)) d.day = `20${day.slice(0, 2)}-${day.slice(2, 4)}-${day.slice(4, 6)}`;
+	d.checks = arr<unknown>(d.checks).map((c) => (typeof c === 'string' ? { text: c } : c)).filter((c) => str((c as Loose).text));
+	d.mail = arr<Loose>(d.mail).map((m) => ({ ...m, from: str(m.from), subject: str(m.subject), why: str(m.why), account: str(m.account) }));
+	d.files = arr<unknown>(d.files).map((f) => (typeof f === 'string' ? { name: f } : f));
+	if (d.yesterday && typeof d.yesterday === 'object') {
+		const y = d.yesterday as Loose;
+		const yd = str(y.day);
+		d.yesterday = {
+			day: /^\d{6}$/.test(yd) ? `20${yd.slice(0, 2)}-${yd.slice(2, 4)}-${yd.slice(4, 6)}` : yd,
+			commits: num(y.commits),
+			phd_files: num(y.phd_files ?? y.files),
+			meetings: num(y.meetings),
+			notes: num(y.notes),
+			mails_sent: num(y.mails_sent ?? y.mail_sent),
+			tasks_done: num(y.tasks_done)
+		};
+	}
+	if (d.claude && typeof d.claude === 'object') {
+		const c = d.claude as Loose;
+		d.claude = { sessions: arr<unknown>(c.sessions).map(str).filter(Boolean), tips: arr<unknown>(c.tips).map(str).filter(Boolean) };
+	}
+	d.automations = arr<Loose>(d.automations).map((j) => ({ ...j, job: str(j.job), ok: j.ok !== false, problem: str(j.problem) || undefined, did: str(j.did) && str(j.did) !== 'OK' ? str(j.did) : undefined, needs: str(j.needs) || undefined, last: str(j.last) || undefined, log: str(j.log) || undefined }));
+	const n = (d.night && typeof d.night === 'object' ? d.night : {}) as Loose;
+	d.night = { ...n, lines: arr<unknown>(n.lines).map(str).filter(Boolean), proposals: arr<unknown>(n.proposals).map((x) => (typeof x === 'string' ? { text: x } : x)), planned: arr<number>(n.planned), handled: arr(n.handled), report: str(n.report) || undefined };
+	d.reminders = arr<Loose>(d.reminders).map((r) => ({ ...r, title: str(r.title) })).filter((r) => r.title);
+	d.reading_more = arr(d.reading_more);
+	d.people = arr<Loose>(d.people).map((x) => (typeof x === 'string' ? { name: x } : x));
+	d.blockers = arr<unknown>(d.blockers).map((b) => (typeof b === 'string' ? { text: b } : b));
+	d.focus = arr(d.focus);
+	return d as unknown as MorningData;
 }
 
 /** The readable part of the description, without the data block. */

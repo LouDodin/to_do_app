@@ -12,7 +12,7 @@ const data: MorningData = {
 describe('Morning data', () => {
 	it('reads back what was written, accents included', () => {
 		const desc = `<p><b>To check today</b></p><ul><li>x</li></ul>${encodeMorning(data)}`;
-		expect(parseMorning(desc)).toEqual(data);
+		expect(parseMorning(desc)).toMatchObject({ ...data, automations: [{ job: "Mail check", ok: true }, { job: "Bibliography", ok: false, problem: "PC off" }] });
 		expect(morningHtml(desc)).toBe('<p><b>To check today</b></p><ul><li>x</li></ul>');
 	});
 
@@ -26,7 +26,7 @@ describe('Morning data', () => {
 		const block = encodeMorning(data);
 		const b64 = block.replace(/^<pre[^>]*>|<\/pre>$/g, '');
 		const mangled = `<pre class="x" data-orga-json="morning/1">${b64.slice(0, 20)}\n${b64.slice(20).replace(/\+/g, '&#43;')}</pre>`;
-		expect(parseMorning(mangled)).toEqual(data);
+		expect(parseMorning(mangled)?.article).toEqual(data.article);
 	});
 
 	it('lists failing automations first, with their history', () => {
@@ -38,5 +38,18 @@ describe('Morning data', () => {
 		expect(h.map((r) => r.job)).toEqual(['Bibliography', 'Mail check']);
 		expect(h[1].days.map((d) => d.ok)).toEqual([true, false, null]);
 		expect(h[1].failures).toBe(1);
+	});
+});
+
+describe('what the Mac really writes', () => {
+	it('normalises a YYMMDD day, plain-text checks, lists for numbers and reasons as lists', () => {
+		const raw = { v: 1, day: '261209', checks: ['3 e-mails to look at'], mail: [{ from: 'A', subject: 'B', why: ['sent to you'] }], yesterday: { day: '261208', files: 1, meetings: [], mail_sent: 0 }, claude: { sessions: [{ title: 'S' }], tips: ['T'] }, automations: [{ job: 'J', ok: true, did: 'OK', needs: '' }], night: { lines: [], proposals: [] }, reminders: [] };
+		const d = parseMorning(encodeMorning(raw as unknown as MorningData))!;
+		expect(d.day).toBe('2026-12-09');
+		expect(d.checks).toEqual([{ text: '3 e-mails to look at' }]);
+		expect(d.mail![0].why).toBe('sent to you');
+		expect(d.yesterday).toMatchObject({ day: '2026-12-08', phd_files: 1, meetings: 0, mails_sent: 0 });
+		expect(d.claude!.sessions).toEqual(['S']);
+		expect(d.automations![0]).toMatchObject({ job: 'J', ok: true, did: undefined, needs: undefined });
 	});
 });

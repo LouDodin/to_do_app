@@ -18,6 +18,7 @@
 	import { addTaskLabel, removeTaskLabel, setTaskTonight } from '../../lib/actions/tasks';
 	import { isTonight } from '../../lib/utils/context';
 	import TonightPanel from '../../lib/components/TonightPanel.svelte';
+	import AutoPlanDialog from '../../lib/components/AutoPlanDialog.svelte';
 	import { db } from '../../lib/db/schema';
 	import { tomorrowReview, weeklyReview, candidates as findCandidates, excludedProjectIds, plannedNotDone, ongoingTasks } from '../../lib/utils/reviews';
 	import TaskList from '../../lib/components/TaskList.svelte';
@@ -32,6 +33,7 @@
 	import { inboxTicked, toggleInboxTick } from '../../lib/stores/inboxTick.svelte';
 
 	onMount(() => void refreshDayPlan());
+	let autoPlan = $state(false);
 	// Tonight (9 Dec 2026): the tasks given to the Night shift, in the evening review, for the account the
 	// Mac and the night write to (it has the project "Morning").
 	const morningProject = liveState(() => db.projects.filter((p) => p.title === 'Morning' && !p.is_archived).count(), 0);
@@ -144,6 +146,7 @@
 	</ReviewStep>
 
 	<ReviewStep n={2} id="chosen" title="Your list for tomorrow" open>
+		<div class="autorow"><button class="btn btn-outline" onclick={() => (autoPlan = true)}>Plan tomorrow automatically</button><span class="faint">a list that fits your time, from what is due, red, ongoing and the week's list</span></div>
 		{#if r.chosen.length > MANY}
 			<p class="note">A lot for one day.</p>
 		{/if}
@@ -170,8 +173,11 @@
 		</ReviewStep></div>
 	{/if}
 </div>
+{#if autoPlan}<AutoPlanDialog when="tomorrow" onClose={() => (autoPlan = false)} />{/if}
 
 <style>
+	.autorow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+	.autorow .faint { color: var(--text-faint); font-size: var(--fs-sm); }
 	.gbar {
 		display: flex;
 		justify-content: flex-end;

@@ -225,7 +225,9 @@ export async function getHomeBlocks(area: 'input' | 'all' | 'Pro' | 'Perso', sep
 	pool: VikunjaTask[];
 	unsorted: VikunjaTask[];
 }> {
-	const basePool = await tasksInView(area);
+	// The Mac's Morning tasks are the brief at the top of Home, never tasks in its blocks (9 Dec 2026).
+	const morningIds = new Set((await db.projects.toArray()).filter((p) => p.title === 'Morning' && !p.parent_project_id).map((p) => p.id));
+	const basePool = (await tasksInView(area)).filter((t) => !morningIds.has(t.project_id));
 	// The Input view is a plain "to sort" list, with no blocks and no date rules.
 	if (area === 'input') {
 		return { ongoing: [], today: [], week: [], red: [], available: [], all: [], pool: [], unsorted: basePool };

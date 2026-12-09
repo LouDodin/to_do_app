@@ -21,6 +21,9 @@
 	import NewTaskDialog from '../lib/components/NewTaskDialog.svelte';
 	import Icon from '../lib/components/Icon.svelte';
 	import MorningBrief from '../lib/components/MorningBrief.svelte';
+	import AutoPlanDialog from '../lib/components/AutoPlanDialog.svelte';
+	import { morningDays } from '../lib/stores/morning.svelte';
+	import { today as localToday } from '../lib/utils/projectMeta';
 	import { addTaskLabel } from '../lib/actions/tasks';
 	import { ensureLabel } from '../lib/actions/labels';
 	import { clearMulti } from '../lib/stores/multiSelect.svelte';
@@ -28,6 +31,7 @@
 	// + next to each block (19 Nov 2026, Lou #566): a new task with that block's label.
 	const BLOCK_LABEL: Record<string, string> = { Today: 'today', 'This week': 'week', Red: 'p1', Available: 'next-action' };
 	let adding = $state<string | null>(null);
+	let autoPlan = $state(false);
 
 	// Drag a task between Today and This week (20 Nov 2026, Lou #581): it gets that block's label
 	// and loses the other one (actions/tasks.ts: never both).
@@ -65,6 +69,17 @@
 		{ ongoing: [], today: [], week: [], red: [], available: [], all: [], pool: [], unsorted: [], view: '' as string }
 	);
 	const projects = liveState(() => db.projects.toArray(), []);
+	// Today = the day's list and what the Night shift planned for today (9 Dec 2026: one list of the day).
+	const mornings = morningDays();
+	const plannedIds = $derived.by(() => {
+		const d = mornings.value[0]?.data;
+		return d && d.day === localToday() ? d.night?.planned ?? [] : [];
+	});
+	const todayList = $derived.by(() => {
+		const have = new Set(blocks.value.today.map((t) => t.id));
+		const extra = blocks.value.pool.filter((t) => !t.done && plannedIds.includes(t.id) && !have.has(t.id));
+		return [...blocks.value.today, ...extra];
+	});
 	// Searched in the whole view (All, Perso or Pro), Today, Red and Available included.
 	// 30 Nov 2026 (Lou: one search box): the words come from the top bar's box; labels, due date and
 	// project from the Filter button.
@@ -83,7 +98,7 @@
 
 	// Today's open-task count in the browser tab title.
 	const pageTitle = $derived(
-		blocks.value.today.length > 0 ? `(${blocks.value.today.length}) Orga` : 'Orga'
+		todayList.length > 0 ? `(${todayList.length}) Orga` : 'Orga'
 	);
 </script>
 
@@ -99,8 +114,8 @@
 				</section>
 			{/if}
 			{#if shown('home:today')}<section class="drop" class:over={dropOn === 'Today'} data-block="today" role="group" aria-label="Today" ondragover={(e) => over(e, 'Today')} ondragleave={(e) => !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node) && (dropOn = null)} ondrop={(e) => drop(e, 'Today')}>
-				<div class="block-head"><h2 class="section-title">Today</h2><button class="plus" onclick={() => (adding = 'Today')} aria-label="New task in Today" title="New task here"><Icon name="plus" size={14} /></button></div>
-				<TaskList tasks={blocks.value.today} emptyLabel="Nothing for today" simple completed="hide" />
+				<div class="block-head"><h2 class="section-title">Today</h2><button class="autoplan" onclick={() => (autoPlan = true)} title="Propose a list for today that fits your time">Plan my day</button><button class="plus" onclick={() => (adding = 'Today')} aria-label="New task in Today" title="New task here"><Icon name="plus" size={14} /></button></div>
+				<TaskList tasks={todayList} emptyLabel="Nothing for today" simple completed="hide" />
 			</section>{/if}
 
 			{#if shown('home:week')}<section class="drop" class:over={dropOn === 'This week'} data-block="week" role="group" aria-label="This week" ondragover={(e) => over(e, 'This week')} ondragleave={(e) => !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node) && (dropOn = null)} ondrop={(e) => drop(e, 'This week')}>
@@ -142,11 +157,14 @@
 		{/if}
 </div>
 
+{#if autoPlan}<AutoPlanDialog when="today" onClose={() => (autoPlan = false)} />{/if}
 {#if adding}
 	<NewTaskDialog labelTitles={[BLOCK_LABEL[adding]]} onClose={() => (adding = null)} />
 {/if}
 
 <style>
+	.autoplan { margin-left: auto; font-size: var(--fs-xs, 0.75rem); padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-dim); }
+	.autoplan:hover { color: var(--text); background: var(--bg-hover); }
 	.prevlink { margin: 18px 0 0; font-size: var(--fs-sm); color: var(--text-faint); }
 	.block-head {
 		display: flex;

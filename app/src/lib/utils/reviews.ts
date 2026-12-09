@@ -29,7 +29,8 @@ export function reviewable(tasks: VikunjaTask[], projects: VikunjaProject[]): Vi
 		hidden.add(p.id);
 		for (const c of byParent.get(p.id) ?? []) hide(c);
 	};
-	for (const p of projects) if (isBinProject(p) || p.is_archived) hide(p);
+	// The Mac's Morning pages are not tasks to review (9 Dec 2026).
+	for (const p of projects) if (isBinProject(p) || p.is_archived || (p.title === 'Morning' && !p.parent_project_id)) hide(p);
 	// A Library item (a book, a film…) is never a task to do (30 Nov 2026).
 	return tasks.filter((t) => !hidden.has(t.project_id) && !(t.labels ?? []).some((l) => ['library', 'bibliography'].includes(l.title.trim().toLowerCase())));
 }
