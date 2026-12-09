@@ -1,3 +1,4 @@
+import { SYSTEM_LABELS } from './systemLabels';
 // Default colour order from the spec ("Tri et paramétrage des labels"),
 // top to bottom. User-editable via Settings — see stores/settings.ts.
 export const DEFAULT_COLOR_ORDER = [
@@ -35,7 +36,13 @@ function hue(hex: string): number {
 export function sortLabels(labels: VikunjaLabel[], colorOrder: string[] = DEFAULT_COLOR_ORDER): VikunjaLabel[] {
 	const rank = new Map(colorOrder.map((c, i) => [normalizeHex(c), i]));
 	const unknownRank = colorOrder.length; // unknown colours sort after every known one
+	const sys = (l: VikunjaLabel) => {
+		const i = SYSTEM_LABELS.indexOf(l.title.trim().toLowerCase());
+		return i < 0 ? SYSTEM_LABELS.length : i;
+	};
 	return [...labels].sort((a, b) => {
+		// The labels the app and the automations use first, in their own order (9 Dec 2026).
+		if (sys(a) !== sys(b)) return sys(a) - sys(b);
 		const ra = rank.get(normalizeHex(a.hex_color)) ?? unknownRank;
 		const rb = rank.get(normalizeHex(b.hex_color)) ?? unknownRank;
 		if (ra !== rb) return ra - rb;

@@ -9,10 +9,15 @@
 //   waiting-for  Waiting for in the Weekly review; left out of Tomorrow
 //   shopping     the Shopping page (the cart in the New task box)
 //   to-chase     a Waiting for task whose follow-up day has come: Today on the home page (30 Nov 2026)
+//   ai           Lou: "Claude can do it"; the night and the away shifts take it (9 Dec 2026)
+//   to-review    done by Claude: To review on the home page, Accept / Take back (9 Dec 2026)
+//   later, routine  set on the Reminders by the Mac (9 Dec 2026)
 //   library      the Library page (the book in the New task box), never a task to do (30 Nov 2026)
 import type { VikunjaLabel } from '../types';
 
-export const SYSTEM_LABELS = ['today', 'week', 'next-action', 'p1', 'overdue', 'last-day', 'waiting-for', 'to-chase', 'shopping', 'library', 'bibliography'];
+// 9 Dec 2026, Lou: "all defined labels like ai and later should be in the top part of the list of labels":
+// the automation ones first (ai, to-review: Claude's work; later, routine: the Reminders).
+export const SYSTEM_LABELS = ['ai', 'to-review', 'later', 'routine', 'today', 'week', 'next-action', 'p1', 'overdue', 'last-day', 'waiting-for', 'to-chase', 'shopping', 'library', 'bibliography'];
 
 const rank = (l: VikunjaLabel) => SYSTEM_LABELS.indexOf(l.title.trim().toLowerCase());
 
