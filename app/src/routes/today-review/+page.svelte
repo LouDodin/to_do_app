@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { shown as featureShown } from '../../lib/stores/features.svelte';
+	// 9 Dec 2026: step 4, Tonight (components/TonightPanel.svelte), and a second button on each task to give it to
+	// the Night shift (hidden label ctx:tonight).
 	// Tomorrow's priorities: each evening, choose what really needs doing tomorrow. A task chosen
 	// for tomorrow gets the `today` label (it shows in Today on the home page).
 	// Redone 13 Nov 2026 (Lou: as few sections as possible, only what is ahead, no figures), and
@@ -13,7 +15,9 @@
 	import { liveState } from '../../lib/db/live.svelte';
 	import { inArea } from '../../lib/stores/areaFilter.svelte';
 	import { getLabelIdByTitle, isSingleTasksProject } from '../../lib/db/queries';
-	import { addTaskLabel, removeTaskLabel } from '../../lib/actions/tasks';
+	import { addTaskLabel, removeTaskLabel, setTaskTonight } from '../../lib/actions/tasks';
+	import { isTonight } from '../../lib/utils/context';
+	import TonightPanel from '../../lib/components/TonightPanel.svelte';
 	import { db } from '../../lib/db/schema';
 	import { tomorrowReview, weeklyReview, candidates as findCandidates, excludedProjectIds, plannedNotDone, ongoingTasks } from '../../lib/utils/reviews';
 	import TaskList from '../../lib/components/TaskList.svelte';
@@ -28,6 +32,10 @@
 	import { inboxTicked, toggleInboxTick } from '../../lib/stores/inboxTick.svelte';
 
 	onMount(() => void refreshDayPlan());
+	// Tonight (9 Dec 2026): the tasks given to the Night shift, in the evening review, for the account the
+	// Mac and the night write to (it has the project "Morning").
+	const morningProject = liveState(() => db.projects.filter((p) => p.title === 'Morning' && !p.is_archived).count(), 0);
+	const hasMorning = $derived(morningProject.value > 0);
 
 	const tasks = liveState(() => db.tasks.toArray(), []);
 	const projects = liveState(() => db.projects.toArray(), []);
@@ -112,6 +120,7 @@
 	{:else}
 		<button class="choose" onclick={() => choose(t.id)} title="Add it to tomorrow's list" aria-label="Add it to tomorrow's list" aria-pressed="false"><Icon name="moon" size={15} /></button>
 	{/if}
+	{#if hasMorning}<button class="choose" class:on={isTonight(t)} onclick={() => setTaskTonight(t.id, !isTonight(t))} title={isTonight(t) ? 'Not for tonight' : 'For tonight: the Night shift works on it first'} aria-label="For tonight" aria-pressed={isTonight(t)}><Icon name="stars" size={15} /></button>{/if}
 {/snippet}
 
 <div class="review page">
@@ -154,6 +163,12 @@
 			<p class="empty-note">Nothing else</p>
 		{/each}
 	</ReviewStep>
+
+	{#if hasMorning}
+		<div id="tonight"><ReviewStep n={4} id="tonight" title="Tonight: what the night works on" open>
+			<TonightPanel />
+		</ReviewStep></div>
+	{/if}
 </div>
 
 <style>

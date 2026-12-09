@@ -15,17 +15,14 @@
 	import FiltersLabels from './FiltersLabels.svelte';
 	import { menuFold } from '../stores/menuFold.svelte';
 	import { isTonight } from '../utils/context';
-	import { morningDays } from '../stores/morning.svelte';
 
 	const allProjects = liveState(() => db.projects.toArray(), []);
 	const openTasks = liveState(() => db.tasks.filter((t) => !t.done).toArray(), []);
 
-	// Morning, Tonight and Automations belong to an account the Mac and the Night shift write to (a project
-	// "Morning"): other accounts do not see them (9 Dec 2026).
+	// The Night shift's parts (Tonight on Tomorrow, the Morning brief on Home) belong to the account the Mac
+	// writes to (it has a project "Morning"), 9 Dec 2026.
 	const hasMorning = $derived(allProjects.value.some((p) => p.title === 'Morning' && !p.is_archived));
 	const tonightCount = $derived(openTasks.value.filter(isTonight).length);
-	const days = morningDays();
-	const failingCount = $derived((days.value[0]?.data?.automations ?? []).filter((j) => !j.ok).length);
 
 	let showPending = $state(false);
 	let showNewProject = $state(false);
@@ -113,22 +110,14 @@
      (each heading folds). -->
 <div class="panel">
 	<div class="scroll scroll-y">
-		<!-- The day around the Mac and the Night shift (9 Dec 2026): first-class pages, together at the top. -->
-		{#if (hasMorning && (shown('page:morning') || shown('page:tonight') || shown('page:automations'))) || shown('page:bibliography')}
-			<nav class="places daily" aria-label="Day and night">
-				{#if hasMorning && shown('page:morning')}<a href="/morning" class="place" class:active={page.url.pathname === '/morning'}><span class="ic"><Icon name="sun" size={16} /></span>Morning</a>{/if}
-				{#if hasMorning && shown('page:tonight')}<a href="/tonight" class="place" class:active={page.url.pathname === '/tonight'}><span class="ic"><Icon name="stars" size={16} /></span>Tonight{#if tonightCount}<span class="count">{tonightCount}</span>{/if}</a>{/if}
-				{#if hasMorning && shown('page:automations')}<a href="/automations" class="place" class:active={page.url.pathname === '/automations'}><span class="ic"><Icon name="gauge" size={16} /></span>Automations{#if failingCount}<span class="count bad" title="automations that failed last night">{failingCount}</span>{/if}</a>{/if}
-				{#if shown('page:bibliography')}<a href="/bibliography" class="place" class:active={page.url.pathname === '/bibliography'}><span class="ic"><Icon name="paper" size={16} /></span>Bibliography</a>{/if}
-			</nav>
-		{/if}
 		<nav class="places" aria-label="Pages">
 			<a href="/inbox" class="place" class:active={page.url.pathname === '/inbox'}><span class="ic"><Icon name="inbox" size={16} /></span>Inbox</a>
 			{#if shown('page:shopping')}<a href="/shopping" class="place" class:active={page.url.pathname === '/shopping'}><span class="ic"><Icon name="cart" size={16} /></span>Shopping</a>{/if}
 			{#if shown('page:library')}<a href="/library" class="place" class:active={page.url.pathname === '/library'}><span class="ic"><Icon name="book" size={16} /></span>Library</a>{/if}
+			{#if shown('page:bibliography')}<a href="/bibliography" class="place" class:active={page.url.pathname === '/bibliography'}><span class="ic"><Icon name="paper" size={16} /></span>Bibliography</a>{/if}
 			{#if shown('page:waiting')}<a href="/waiting" class="place" class:active={page.url.pathname === '/waiting'}><span class="ic"><Icon name="hourglass" size={16} /></span>Waiting for</a>{/if}
 			{#if shown('page:planner')}<a href="/planner" class="place" class:active={page.url.pathname === '/planner'}><span class="ic"><Icon name="planner" size={16} /></span>Planner</a>{/if}
-			{#if shown('page:tomorrow')}<a href="/today-review" class="place" class:active={page.url.pathname === '/today-review'}><span class="ic"><Icon name="moon" size={16} /></span>Tomorrow</a>{/if}
+			{#if shown('page:tomorrow')}<a href="/today-review" class="place" class:active={page.url.pathname === '/today-review'}><span class="ic"><Icon name="moon" size={16} /></span>Tomorrow{#if hasMorning && tonightCount}<span class="count" title="tasks given to the night">{tonightCount} tonight</span>{/if}</a>{/if}
 			{#if shown('page:weekly')}<a href="/weekly" class="place" class:active={page.url.pathname === '/weekly'}><span class="ic"><Icon name="calendar" size={16} /></span>Weekly review</a>{/if}
 			{#if shown('page:completed')}<a href="/completed" class="place" class:active={page.url.pathname === '/completed'}><span class="ic"><Icon name="check" size={16} /></span>Completed</a>{/if}
 			<!-- The Bin with the pages (13 Nov 2026), no longer pinned at the bottom. -->
@@ -220,10 +209,6 @@
 		margin-left: auto;
 		font-size: var(--fs-xs, 0.75rem);
 		color: var(--text-faint);
-	}
-	.count.bad {
-		color: var(--danger, #d32f2f);
-		font-weight: 600;
 	}
 	.place:hover {
 		background: var(--bg-hover);

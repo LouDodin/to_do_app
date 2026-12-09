@@ -11,9 +11,6 @@ type UserSettings = { frontend_settings?: Record<string, unknown> } & Record<str
 const KEY = 'tasks_hidden_features';
 
 export type Feature =
-	| 'page:morning'
-	| 'page:tonight'
-	| 'page:automations'
 	| 'page:shopping'
 	| 'page:library'
 	| 'page:bibliography'
@@ -24,6 +21,7 @@ export type Feature =
 	| 'page:completed'
 	| 'page:planner'
 	| 'meetings'
+	| 'home:morning'
 	| 'home:ongoing'
 	| 'home:today'
 	| 'home:week'
@@ -38,9 +36,6 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 	{
 		title: 'Pages in the menu',
 		items: [
-			{ key: 'page:morning', label: 'Morning', hint: 'what to check today, built by the Mac at night' },
-			{ key: 'page:tonight', label: 'Tonight', hint: 'the tasks you give the Night shift, and your wishes and questions' },
-			{ key: 'page:automations', label: 'Automations', hint: 'every automation of the Mac, today and the last two weeks' },
 			{ key: 'page:shopping', label: 'Shopping', hint: 'with the cart buttons' },
 			{ key: 'page:library', label: 'Library', hint: 'books, films, series, with the book buttons' },
 			{ key: 'page:bibliography', label: 'Bibliography', hint: 'scientific articles: article of the day, Ask, BibTeX export' },
@@ -55,6 +50,7 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 	{
 		title: 'Home page',
 		items: [
+			{ key: 'home:morning', label: 'Morning', hint: 'what the night did and prepared: what blocks, to take care of, big work, to read, people' },
 			{ key: 'home:ongoing', label: 'Ongoing' },
 			{ key: 'home:today', label: 'Today' },
 			{ key: 'home:week', label: 'This week' },
@@ -76,9 +72,6 @@ export const FEATURE_GROUPS: { title: string; items: { key: Feature; label: stri
 
 /** The page each switchable menu page lives at. */
 export const PAGE_PATHS: Partial<Record<Feature, string>> = {
-	'page:morning': '/morning',
-	'page:tonight': '/tonight',
-	'page:automations': '/automations',
 	'page:shopping': '/shopping',
 	'page:library': '/library',
 	'page:bibliography': '/bibliography',

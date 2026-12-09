@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { shown } from '../lib/stores/features.svelte';
-	// Home page. The view (All / Pro / Perso) is chosen in the top bar (the Inbox is its own page,
+	// Home page (9 Dec 2026, Lou: "one morning page with feedback of night + to do of today"): the Morning
+	// brief of the night (components/MorningBrief.svelte) with today's blocks inside it, right after what blocks.
+	// The view (All / Pro / Perso) is chosen in the top bar (the Inbox is its own page,
 	// /inbox, since 13 Nov 2026). It shows a filter box at the top, then
 	// today's actionable tasks in blocks: Today, This week (the week's list), Red, Available. As soon as something is typed or
 	// chosen in the filter box, the matching tasks of the view replace the blocks (25 Oct 2026);
@@ -18,6 +20,7 @@
 	import { goto } from '$app/navigation';
 	import NewTaskDialog from '../lib/components/NewTaskDialog.svelte';
 	import Icon from '../lib/components/Icon.svelte';
+	import MorningBrief from '../lib/components/MorningBrief.svelte';
 	import { addTaskLabel } from '../lib/actions/tasks';
 	import { ensureLabel } from '../lib/actions/labels';
 	import { clearMulti } from '../lib/stores/multiSelect.svelte';
@@ -88,19 +91,7 @@
 	<title>{pageTitle}</title>
 </svelte:head>
 
-<div class="home page">
-		<div class="finder">
-			{#if barShown}
-				<SelfFilterBar count={openCount} />
-			{:else}
-				<button class="filter-btn" onclick={() => (filterOpen = true)} title="Filter by labels, due date or project"><Icon name="filter" size={15} /> Filter</button>
-			{/if}
-		</div>
-		{#if filtering}
-			<section class="results" aria-label="Matching tasks">
-				<TaskList tasks={filtered} emptyLabel="No task matches" simple completed="hide" />
-			</section>
-		{:else}
+{#snippet dayBlocks()}
 			{#if blocks.value.ongoing.length && shown('home:ongoing') && shown('ongoing')}
 				<section>
 					<div class="block-head"><h2 class="section-title">Ongoing</h2></div>
@@ -117,6 +108,27 @@
 				<TaskList tasks={blocks.value.week} emptyLabel="Nothing planned for the week" simple completed="hide" />
 			</section>{/if}
 
+{/snippet}
+
+<div class="home page">
+		<div class="finder">
+			{#if barShown}
+				<SelfFilterBar count={openCount} />
+			{:else}
+				<button class="filter-btn" onclick={() => (filterOpen = true)} title="Filter by labels, due date or project"><Icon name="filter" size={15} /> Filter</button>
+			{/if}
+		</div>
+		{#if filtering}
+			<section class="results" aria-label="Matching tasks">
+				<TaskList tasks={filtered} emptyLabel="No task matches" simple completed="hide" />
+			</section>
+		{:else}
+			{#if shown('home:morning')}
+				<MorningBrief main={dayBlocks} />
+			{:else}
+				{@render dayBlocks()}
+			{/if}
+
 			{#if shown('home:red')}<section>
 				<div class="block-head"><h2 class="section-title">Red</h2><button class="plus" onclick={() => (adding = 'Red')} aria-label="New task in Red" title="New task here"><Icon name="plus" size={14} /></button></div>
 				<TaskList tasks={blocks.value.red} emptyLabel="Nothing urgent" simple completed="hide" />
@@ -126,6 +138,7 @@
 				<div class="block-head"><h2 class="section-title">Available</h2><button class="plus" onclick={() => (adding = 'Available')} aria-label="New task in Available" title="New task here"><Icon name="plus" size={14} /></button></div>
 				<TaskList tasks={blocks.value.available} emptyLabel="Nothing available" simple completed="hide" />
 			</section>{/if}
+			{#if shown('home:morning')}<p class="prevlink"><a href="/morning">Previous mornings ›</a></p>{/if}
 		{/if}
 </div>
 
@@ -134,6 +147,7 @@
 {/if}
 
 <style>
+	.prevlink { margin: 18px 0 0; font-size: var(--fs-sm); color: var(--text-faint); }
 	.block-head {
 		display: flex;
 		align-items: center;

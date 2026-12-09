@@ -25,6 +25,8 @@
 	import TaskList from '../../lib/components/TaskList.svelte';
 	import ReviewStep from '../../lib/components/ReviewStep.svelte';
 	import WeeklyRoutines from '../../lib/components/WeeklyRoutines.svelte';
+	import AutomationsTable from '../../lib/components/AutomationsTable.svelte';
+	import { morningDays } from '../../lib/stores/morning.svelte';
 	import type { VikunjaProject, VikunjaTask } from '../../lib/types';
 	import { ROUTINE_ITEMS } from '../../lib/utils/weeklyRoutine';
 	import { routine, loadRoutine, toggleRoutine } from '../../lib/stores/weeklyRoutine.svelte';
@@ -33,6 +35,10 @@
 	import { onMount } from 'svelte';
 	import Icon from '../../lib/components/Icon.svelte';
 	import { inboxTicked, toggleInboxTick } from '../../lib/stores/inboxTick.svelte';
+
+	// 9 Dec 2026 (Lou: no separation between tasks and automations): the week of the night and the automations.
+	const mornings = morningDays();
+	const nights = $derived(mornings.value.slice(0, 7).filter((d) => d.data?.night?.lines?.length || d.data?.automations?.length));
 
 	onMount(() => {
 		void loadRoutine();
@@ -268,9 +274,23 @@
 			</div>
 		</ReviewStep>
 	{/if}
+	{#if nights.length}
+		<ReviewStep n={6} id="automations" title="The nights and the automations of the week" ticked={stepDone('automations')} onTick={() => toggleRoutine('step-automations')}>
+			<AutomationsTable span={7} />
+			<h3 class="nh">What the nights did</h3>
+			<ul class="nights">
+				{#each nights as n (n.task.id)}
+					<li><b>{n.task.title}</b><ul>{#each n.data?.night?.lines ?? [] as l, i (i)}<li>{l}</li>{/each}</ul></li>
+				{/each}
+			</ul>
+		</ReviewStep>
+	{/if}
 </div>
 
 <style>
+	.nh { font-size: var(--fs-sm); color: var(--text-dim); margin: 14px 0 4px; }
+	.nights { font-size: var(--fs-sm); padding-left: 1.1em; }
+	.nights ul { padding-left: 1.1em; color: var(--text-dim); }
 	.routine {
 		list-style: none;
 		margin: 0;

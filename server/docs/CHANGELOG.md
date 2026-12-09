@@ -1155,3 +1155,14 @@ You reported that a task given a project disappeared from the Inbox on the PC an
 
 ## 9 Dec 2026 (evening): app changes asked during the day are installed at once
 `auto-update.ps1` also picks up `app-now*.zip` from Downloads at any hour (a change Lou asked for outside the Night shift); `app-next*.zip` from the Night shift still waits for 05:00. When an `app-now` arrives, older `app-next` files still waiting are set aside in `setup-history`, so they never replace it later. Installed once with `scripts\update-from-mac.bat`.
+
+## 9 Dec 2026 (evening): tasks and automations on the same pages
+Lou: "one morning page with feedback of night + to do of today; same for tomorrow, night, weekly; no separation between tasks and automations".
+
+| What | Detail |
+|---|---|
+| Home | `components/MorningBrief.svelte` at the top of Home, with Ongoing, Today and This week inside it after "What blocks"; Red and Available after. Switch: Help > Pages > Home > Morning. `/morning` is now the archive of previous mornings (not in the menu). |
+| Tomorrow | Step 4 "Tonight" (`components/TonightPanel.svelte`); a sparkle button on every task to consider gives it to the night. `/tonight` redirects there. |
+| Weekly review | Step 6 "The nights and the automations of the week" (`components/AutomationsTable.svelte`, 7 days, plus each night's summary). `/automations` keeps the full table (linked from Home), not in the menu. |
+| Menu | Morning, Tonight and Automations entries removed; Bibliography back with the pages; Tomorrow shows how many tasks are given to the night. |
+| Logo | A tick, black on white (light) and white on black (Black appearance); the SVG favicon follows the browser's dark mode. `scripts/make_logo.py`. |
