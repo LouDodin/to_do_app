@@ -26,6 +26,13 @@
        account in state/automations/users/<username>/ (run_poller.py starts its poller);
        off: removes it (its poller stops). The main account (the one of state/automation-token.txt)
        is always on and managed on the PC.
+- The beta (10 Dec 2026, tools/beta.py): on the devices where an admin chose it, the files come from
+  ../app-beta instead of ../app. Signed-in admins only:
+  GET  /beta           the versions (live, beta) and whether this device is on the beta
+  POST /beta/enter     this device tries the beta       POST /beta/leave   back to the live version
+  POST /beta/publish   the beta becomes the live version, for everyone
+  POST /beta/go-back   the live version before it comes back, for everyone
+  GET  /beta/leave     (no sign-in) the way out if a beta does not even start: forgets the cookie
 - Security headers on every response.
 Run by the scheduled task "Tasks app" (SYSTEM, at start-up). Port: --port N (default 5173).
 """
@@ -34,8 +41,10 @@ import http.server, socketserver, pathlib, os, sys, subprocess, threading, time,
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import acks  # noqa: E402  (tools/acks.py)
+import beta as beta_mod  # noqa: E402  (tools/beta.py)
 ROOT = HERE.parent / 'app'
 HEALTH = HERE.parent / 'state' / 'health.json'
+BETA = beta_mod.Beta(HERE.parent)
 VIKUNJA = os.environ.get('TASKS_VIKUNJA', 'http://127.0.0.1:3456')  # the local Vikunja (tests: another port)
 _run_lock = threading.Lock()
 _users = {}   # token hash -> (until, user)
@@ -114,6 +123,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             v = acks.view(report, user.get('username') if user else None, bool(user) and self.is_admin(user))
             self.reply(200, json.dumps(v, ensure_ascii=False).encode('utf-8'))
             return None
+        if self.path.split('?')[0] == '/beta':
+            self.beta_get()
+            return None
+        if self.path.split('?')[0] == '/beta/leave':
+            self.send_response(303)
+            self.send_header('Set-Cookie', self.beta_cookie('', 0))
+            self.send_header('Location', '/')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return None
+        if self.on_beta():
+            self.directory = str(BETA.dir)
+        # The date of a file says nothing here: the live version can be older than the one the browser
+        # kept (the beta left, an update undone), and "not modified since" would keep the wrong one.
+        if not self.path.startswith('/_app/immutable/'):
+            del self.headers['If-Modified-Since']
         path = self.translate_path(self.path)
         if not os.path.exists(path):
             last = self.path.split('?')[0].rsplit('/', 1)[-1]
@@ -131,6 +156,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.ack_warning()
         if route == '/automations':
             return self.automations_post()
+        if route.startswith('/beta/'):
+            return self.beta_post(route[len('/beta/'):])
         if route != '/run-health-check':
             return self.send_error(404)
         auth = self.headers.get('Authorization', '')
@@ -299,6 +326,62 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         _admins[key] = (time.time() + 300, val)
         return val
 
+    def may_beta(self, user):
+        return bool(user) and (BETA.listed(str(user.get('username') or '')) or self.is_admin(user))
+
+    def on_beta(self):
+        """This device chose the beta, its account is still an admin, and there is a beta to show."""
+        header = self.headers.get('Cookie', '')
+        if beta_mod.COOKIE not in header:
+            return False
+        user = BETA.read_cookie(header)
+        return bool(user) and self.may_beta(user) and bool(BETA.waiting())
+
+    def beta_cookie(self, value, seconds):
+        # 127.0.0.1 (the app on the PC itself) is plain http; every other address is https (Funnel).
+        host = (self.headers.get('Host') or '').split(':')[0]
+        secure = '' if host in ('127.0.0.1', 'localhost') else '; Secure'
+        return f'{beta_mod.COOKIE}={value}; Path=/; Max-Age={seconds}; HttpOnly; SameSite=Lax{secure}'
+
+    def beta_status(self):
+        chosen = BETA.read_cookie(self.headers.get('Cookie', ''))
+        return {'admin': True, 'live': BETA.version(BETA.live), 'beta': BETA.waiting(),
+                'chosen': bool(chosen) and self.may_beta(chosen), 'installing': BETA.next_zip.exists(),
+                'can_go_back': (BETA.root / 'app-previous' / 'index.html').is_file()}
+
+    def beta_get(self):
+        user = self.user_of(self.headers.get('Authorization', ''))
+        if not user:
+            return self.reply(401, b'{"error":"sign in first"}')
+        # For the others, not even the fact that a beta is waiting.
+        out = self.beta_status() if self.may_beta(user) else {'admin': False}
+        return self.reply(200, json.dumps(out).encode('utf-8'))
+
+    def beta_post(self, action):
+        user = self.user_of(self.headers.get('Authorization', ''))
+        if not user:
+            return self.reply(401, b'{"error":"sign in first"}')
+        if not self.may_beta(user):
+            return self.reply(403, b'{"error":"only an admin can use the beta"}')
+        try:
+            size = int(self.headers.get('Content-Length') or 0)
+            body = json.loads(self.rfile.read(min(size, 4096)).decode('utf-8') or '{}')
+            version = str(body.get('version', ''))
+        except Exception:  # noqa: BLE001
+            return self.reply(400, b'{"error":"bad body"}')
+        name = str(user.get('username') or '?')[:60]
+        if action == 'enter':
+            return self.reply(200, b'{"ok":true}', cookie=self.beta_cookie(BETA.make_cookie(user), beta_mod.DAYS * 86400))
+        if action == 'leave':
+            return self.reply(200, b'{"ok":true}', cookie=self.beta_cookie('', 0))
+        if action == 'publish':
+            code, message = BETA.publish(version, name)
+        elif action == 'go-back':
+            code, message = BETA.go_back(version, name)
+        else:
+            return self.send_error(404)
+        return self.reply(code, json.dumps({'ok': code == 202, 'message': message}).encode('utf-8'))
+
     def signed_in(self, auth):
         try:
             req = urllib.request.Request(VIKUNJA + '/api/v1/user', headers={'Authorization': auth})
@@ -307,8 +390,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         except Exception:  # noqa: BLE001
             return False
 
-    def reply(self, code, body):
+    def reply(self, code, body, cookie=None):
         self.send_response(code)
+        if cookie:
+            self.send_header('Set-Cookie', cookie)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')

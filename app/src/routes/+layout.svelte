@@ -32,6 +32,8 @@
 	import ToastHost from '../lib/components/ToastHost.svelte';
 	import ConfirmHost from '../lib/components/ConfirmHost.svelte';
 	import WhatsNew from '../lib/components/WhatsNew.svelte';
+	import BetaControls from '../lib/components/BetaControls.svelte';
+	import { initBeta } from '../lib/stores/beta.svelte';
 	import { news } from '../lib/news.svelte';
 	import BulkBar from '../lib/components/BulkBar.svelte';
 	import { multiSelect } from '../lib/stores/multiSelect.svelte';
@@ -212,6 +214,7 @@
 		if (isConfigured()) {
 			initSync();
 			initHealth();
+			initBeta();
 		}
 		initAlerts(); // also when signed out: that is one of the things it reports
 		initErrorReport();
@@ -370,6 +373,7 @@
 				>
 			</div>
 		</header>
+		<BetaControls bar />
 		{#if healthIssues.length && health.dismissed !== health.report?.generated}
 			{@const worst = healthIssues.find((c) => c.status === 'fail') ?? healthIssues[0]}
 			<!-- Same words as the phone alerts: "problem" (red, act today), "warning" (orange). -->

@@ -375,6 +375,7 @@ def check_device_versions():
         pass
     vfile = ROOT / 'app' / 'version.txt'
     live = read_text(vfile).strip()[:16].replace('T', ' ')
+    beta = read_text(ROOT / 'app-beta' / 'version.txt').strip()[:16].replace('T', ' ')
     if not live or not devs:
         add('App versions', 'ok', 'no device has reported its version yet' if live else 'no app version found')
         return
@@ -394,7 +395,7 @@ def check_device_versions():
         if now - seen > dt.timedelta(days=3):
             continue  # not used lately: it updates when it is next opened
         account = d.get('account')  # 30 Oct 2026; older entries have none
-        if (d.get('build') or '') == live:
+        if (d.get('build') or '') in (live, beta or live):  # an admin's device on the beta is not stuck
             upto.append(name)
         elif seen - live_since > dt.timedelta(hours=2):
             stuck.setdefault(account, []).append(f"{name} ({d.get('build') or '?'})")

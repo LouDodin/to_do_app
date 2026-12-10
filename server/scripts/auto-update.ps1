@@ -2,6 +2,7 @@
 # "Tasks auto-update" (install-auto-update.bat). It does nothing unless there is work:
 #
 #  0. app-now*.zip sent by the Mac (Taildrop, in Downloads) at once, app-next*.zip from 05:00: moved here, then step 1 deploys it
+#     app-beta*.zip (10 Dec 2026): the beta, unpacked in app-beta, shown to the admins only (tools\beta.py)
 #  1. app-next.zip in this folder (put there by Claude through the linked PC): runs deploy-app
 #     (which keeps the previous version and puts it back by itself if the new one does not answer).
 #  2. a request file in requests\ : <name>.request runs scripts\<name>.ps1, for these names only:
@@ -155,6 +156,47 @@ try {
     }
   }
 } catch { }
+# 0b. The beta (10 Dec 2026, Lou: changes go first to a version only the admins see). The newest
+#     app-beta*.zip of Downloads becomes app-beta; nothing restarts. "Publish to everyone" in the app
+#     then makes app-next.zip from it (tools\beta.py).
+try {
+  $dl = Join-Path (Split-Path (Split-Path $Root -Parent) -Parent) 'Downloads'
+  $betas = @(Get-ChildItem $dl -Filter 'app-beta*.zip' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddSeconds(-30) } | Sort-Object LastWriteTime -Descending)
+  if ($betas) {
+    $bNew = Join-Path $Root 'app-beta-new'; $bDir = Join-Path $Root 'app-beta'; $bOld = Join-Path $Root 'app-beta-old'
+    foreach ($d in $bNew, $bOld) { if (Test-Path $d) { Remove-Item $d -Recurse -Force -ErrorAction Stop } }
+    Expand-Archive $betas[0].FullName -DestinationPath $bNew -Force -ErrorAction Stop
+    if (-not (Test-Path (Join-Path $bNew 'index.html')) -or -not (Test-Path (Join-Path $bNew 'version.txt'))) {
+      Remove-Item $bNew -Recurse -Force -ErrorAction SilentlyContinue
+      Write-Result 'beta' $false "$($betas[0].Name) is not an app build (no index.html or version.txt): set aside" '' | Out-Null
+    } else {
+      $bVer = (Get-Content (Join-Path $bNew 'version.txt') -Raw).Trim()
+      if (Test-Path $bDir) { Rename-Item $bDir 'app-beta-old' -ErrorAction Stop }
+      try { Rename-Item $bNew 'app-beta' -ErrorAction Stop }
+      catch { if (Test-Path $bOld) { Rename-Item $bOld 'app-beta' -ErrorAction SilentlyContinue }; throw }
+      if (Test-Path $bOld) { Remove-Item $bOld -Recurse -Force -ErrorAction SilentlyContinue }
+      Write-Result 'beta' $true "beta $bVer is ready for the admins" '' | Out-Null
+    }
+    if ($betas) {
+      $old = Join-Path $Root 'setup-history'
+      New-Item -ItemType Directory -Force -Path $old | Out-Null
+      foreach ($f in $betas) { Move-Item $f.FullName (Join-Path $old ('{0}-{1}' -f (Get-Date -Format 'yyyyMMdd-HHmmss'), $f.Name)) -Force }
+      # Only the last three are kept.
+      Get-ChildItem $old -Filter '*-app-beta*.zip' | Sort-Object Name -Descending | Select-Object -Skip 3 | Remove-Item -Force -ErrorAction SilentlyContinue
+    }
+  }
+} catch {
+  # A file in use (antivirus, someone loading the app): the next minute tries again.
+  # A zip that still cannot be read after 20 minutes is damaged: set aside, not tried for ever.
+  foreach ($f in $betas) {
+    if ($f.LastWriteTime -lt (Get-Date).AddMinutes(-20)) {
+      $old = Join-Path $Root 'setup-history'
+      New-Item -ItemType Directory -Force -Path $old | Out-Null
+      Move-Item $f.FullName (Join-Path $old ('{0}-failed-{1}' -f (Get-Date -Format 'yyyyMMdd-HHmmss'), $f.Name)) -Force -ErrorAction SilentlyContinue
+    }
+  }
+  Add-Content -Path $History -Value ('{0}|fail|beta|{1}|' -f (Get-Date -Format 's'), ("$_" -replace '[\r\n|]+', ' ')) -Encoding UTF8
+}
 $pending = @(Get-ChildItem $Requests -Filter '*.request' -ErrorAction SilentlyContinue)
 $zipReady = (Test-Path $zip) -and ((Get-Item $zip).LastWriteTime -lt (Get-Date).AddSeconds(-30))  # fully copied
 if (-not $zipReady -and -not $pending) { exit 0 }

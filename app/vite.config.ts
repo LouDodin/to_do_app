@@ -68,7 +68,8 @@ export default defineConfig({
 				// The user guide is opened on demand, never stored for offline use (10 Nov 2026).
 				globIgnores: ['guide/**'],
 				navigateFallback: '/index.html',
-				navigateFallbackDenylist: [/^\/guide\//],
+				// /beta: the PC's own answers; /beta/leave is the way out of a beta that does not start.
+				navigateFallbackDenylist: [/^\/guide\//, /^\/beta(\/|$)/],
 				additionalManifestEntries: [{ url: '/index.html', revision: BUILD_ID }],
 				cleanupOutdatedCaches: true,
 				clientsClaim: true,

@@ -1166,3 +1166,10 @@ Lou: "one morning page with feedback of night + to do of today; same for tomorro
 | Weekly review | Step 6 "The nights and the automations of the week" (`components/AutomationsTable.svelte`, 7 days, plus each night's summary). `/automations` keeps the full table (linked from Home), not in the menu. |
 | Menu | Morning, Tonight and Automations entries removed; Bibliography back with the pages; Tomorrow shows how many tasks are given to the night. |
 | Logo | A tick, black on white (light) and white on black (Black appearance); the SVG favicon follows the browser's dark mode. `scripts/make_logo.py`. |
+
+## 10 Dec 2026: a beta of the app, for the admins only
+- A change Lou asks for now goes first to the beta: the Mac sends `app-beta*.zip`, `auto-update.ps1` unpacks it in `app-beta`, and `serve_app.py` (with `tools/beta.py`) gives it, at the usual address and with the same tasks, to the devices where an admin chose **Try the beta**. Everyone else keeps the live version and sees no mention of a beta.
+- **Publish to everyone** (the bar at the top of the beta, or Help > Status) installs the beta like any update (the version before is kept). **Put the previous version back** (Help > Status) undoes it. `https://pc-lou.tailc45f62.ts.net:8443/beta/leave` leaves a beta that does not even start.
+- Admins: the main account, and the usernames in `state/beta-admins.txt`.
+- Fixed on the way: going back to an older version (rollback) could keep the newer page in a browser's cache.
+- Installed once on the PC with `install-orga-beta.bat` (`scripts/install-beta.ps1`).

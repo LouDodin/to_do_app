@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BetaControls from './BetaControls.svelte';
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { appearance } from '../stores/appearance.svelte';
 	import type { HelpTab } from '../stores/help.svelte';
@@ -402,6 +403,8 @@
 			{#if failed.value.length}<button class="btn btn-outline" onclick={() => db.meta.delete('failedWrites')}>Clear refused changes</button>{/if}
 		</div>
 	</section>
+
+	<BetaControls />
 
 	<section>
 		<h2>Error report</h2>
