@@ -11,6 +11,9 @@
 	import { isBinProject, isSystemProject } from '$lib/utils/bin';
 	import { hasDate } from '$lib/utils/dates';
 	import TaskList from '$lib/components/TaskList.svelte';
+	import ClaudeWork from '$lib/components/ClaudeWork.svelte';
+	import { morningDays } from '$lib/stores/morning.svelte';
+	import { workInView, doneCount, type ClaudeWork as Work } from '$lib/utils/morningData';
 	import { byDay } from '$lib/utils/dayGroups';
 	import type { VikunjaTask, VikunjaProject } from '$lib/types';
 
@@ -26,7 +29,27 @@
 	let limit = $state(200);
 	// Searching looks through all of them; otherwise the latest first, more on demand.
 	const searching = $derived(!!pageSearch.q.trim());
-	const days = $derived(byDay(searching ? done : done.slice(0, limit), when));
+	// What was done with Claude counts too (10 Dec 2026, Lou), after the tasks of its day.
+	type Row = { at: string; task?: VikunjaTask; work?: Work[] };
+	const mornings = morningDays();
+	const rows = $derived.by(() => {
+		const shownTasks = searching ? done : done.slice(0, limit);
+		const out: Row[] = shownTasks.map((task) => ({ at: when(task), task }));
+		const more = !searching && done.length > limit;
+		const oldest = more ? Date.parse(when(shownTasks.at(-1)!)) : 0;
+		const q = pageSearch.q.trim().toLowerCase();
+		const seen = new Set<string>();
+		for (const m of mornings.value) {
+			const day = m.data?.yesterday?.day;
+			if (!day || seen.has(day)) continue;
+			seen.add(day);
+			const at = `${day}T00:00:00`;
+			const work = workInView(m.data?.claude?.work, areaFilter.area).filter((w) => w.done.length && (!q || [w.title, ...w.done].some((t) => t.toLowerCase().includes(q))));
+			if (work.length && Date.parse(at) >= oldest) out.push({ at, work });
+		}
+		return out.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+	});
+	const days = $derived(byDay(rows, (r) => r.at).map((d) => ({ name: d.name, items: d.items.flatMap((r) => r.task ?? []), work: d.items.flatMap((r) => r.work ?? []) })));
 </script>
 
 <svelte:head>
@@ -38,7 +61,11 @@
 	{#each days as d, i (d.name)}
 		<section class="day" aria-label={d.name}>
 			<h2 class="section-title">{d.name}</h2>
-			<TaskList tasks={d.items} completed="show" emptyLabel="" columnHeads={i === 0} />
+			{#if d.items.length}<TaskList tasks={d.items} completed="show" emptyLabel="" columnHeads={i === 0} />{/if}
+			{#if d.work.length}
+				<h3 class="with">With Claude <span>{doneCount(d.work)}</span></h3>
+				<ClaudeWork work={d.work} doneOnly />
+			{/if}
 		</section>
 	{/each}
 	{#if !days.length}<p class="empty-note">{searching ? 'No completed task matches the search' : 'No completed task'}</p>{/if}
@@ -51,6 +78,8 @@
 	.day {
 		margin-bottom: 22px;
 	}
+	.with { margin: 10px 0 2px; font-size: var(--fs-sm); color: var(--text-dim); }
+	.with span { font-weight: 400; color: var(--text-faint); }
 	.more {
 		margin-top: 8px;
 	}

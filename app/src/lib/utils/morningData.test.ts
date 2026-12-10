@@ -60,3 +60,17 @@ describe('credit line of an away shift', () => {
 		expect(creditLine({ caps: { max: 30 }, start: { five_hour: 16, week: 68 }, end: { five_hour: 27, week: 70 }, spent5: 11 })).toBe('5-hour window 16 → 27 % (11 % of 30 % cap) · week 68 → 70 %');
 	});
 });
+
+describe('what was done with Claude', () => {
+	it('reads the conversations, and nothing when the night has not written them', async () => {
+		const { workInView, doneCount } = await import('./morningData');
+		const raw = { v: 1, day: '261210', yesterday: { day: '261209' }, claude: { work: [{ title: 'Orga', area: 'Orga', done: [{ text: 'Beta' }, 'Labels'], decided: null, todo: [{ text: 'Run it', task_id: 12 }, { text: 'Later', task_id: null }] }, { title: 'Model', area: 'PhD', done: ['Fit'] }] } };
+		const d = parseMorning(encodeMorning(raw as unknown as MorningData))!;
+		expect(d.claude!.work![0]).toMatchObject({ done: ['Beta', 'Labels'], decided: [], todo: [{ text: 'Run it', task_id: 12 }, { text: 'Later' }] });
+		expect(doneCount(d.claude!.work!)).toBe(3);
+		expect(workInView(d.claude!.work, 'Pro').map((w) => w.title)).toEqual(['Model']);
+		expect(workInView(d.claude!.work, 'Perso').map((w) => w.title)).toEqual(['Orga']);
+		const none = parseMorning(encodeMorning({ v: 1, day: '261210', claude: {} } as unknown as MorningData))!;
+		expect(none.claude!.work).toEqual([]);
+	});
+});

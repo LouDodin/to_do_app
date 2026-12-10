@@ -74,6 +74,20 @@ export function creditLine(c?: AwayCredit): string {
 		a === undefined && b === undefined ? '' : `${name} ${r(a) ?? '?'} → ${r(b) ?? '?'} %${spent !== undefined ? ` (${r(spent)} %${cap !== undefined ? ` of ${r(cap)} % cap` : ''})` : ''}`;
 	return [part('5-hour window', c.start?.five_hour, c.end?.five_hour, c.spent5, c.caps?.max), part('week', c.start?.week, c.end?.week, c.spentw, c.caps?.week)].filter(Boolean).join(' · ');
 }
+export interface ClaudeWork {
+	title: string;
+	area?: 'PhD' | 'Orga' | 'Mac' | 'Personal' | 'Other' | string;
+	summary?: string;
+	done: string[];
+	decided: string[];
+	todo: { text: string; task_id?: number }[];
+}
+/** The work to count in a view: PhD is Pro, the rest Perso (Orga and the Mac too); "Other" only in All. */
+export function workInView(work: ClaudeWork[] | undefined, view: string): ClaudeWork[] {
+	if (view !== 'Pro' && view !== 'Perso') return work ?? [];
+	return (work ?? []).filter((w) => (w.area === 'PhD' ? view === 'Pro' : !!w.area && w.area !== 'Other' && view === 'Perso'));
+}
+export const doneCount = (work: ClaudeWork[]) => work.reduce((n, w) => n + w.done.length, 0);
 export interface MorningReminder {
 	task_id?: number;
 	title: string;
@@ -112,7 +126,8 @@ export interface MorningData {
 		mails_sent?: number;
 		tasks_done?: number;
 	};
-	claude?: { sessions?: string[]; tips?: string[] };
+	/** work: the conversations of the previous day (yesterday.day), summarised by the night. */
+	claude?: { sessions?: string[]; tips?: string[]; work?: ClaudeWork[] };
 	/** From the Orga project "Reminders": things to remember to do (action) or keep doing (habit). */
 	reminders?: MorningReminder[];
 	/** Claude use of the previous day, automated vs Lou's own, by kind (usage_split.json "latest", budget.py). */
@@ -174,7 +189,14 @@ export function normalise(raw: Loose): MorningData {
 	}
 	if (d.claude && typeof d.claude === 'object') {
 		const c = d.claude as Loose;
-		d.claude = { sessions: arr<unknown>(c.sessions).map(str).filter(Boolean), tips: arr<unknown>(c.tips).map(str).filter(Boolean) };
+		d.claude = { sessions: arr<unknown>(c.sessions).map(str).filter(Boolean), tips: arr<unknown>(c.tips).map(str).filter(Boolean), work: arr<Loose>(c.work).filter((w) => w && typeof w === 'object').map((w) => ({
+			title: str(w.title) || 'Conversation',
+			area: str(w.area) || undefined,
+			summary: str(w.summary) || undefined,
+			done: arr<unknown>(w.done).map(str).filter(Boolean),
+			decided: arr<unknown>(w.decided).map(str).filter(Boolean),
+			todo: arr<unknown>(w.todo).map((t) => ({ text: str(t), task_id: Number((t as Loose)?.task_id) || undefined })).filter((t) => t.text)
+		})) };
 	}
 	d.automations = arr<Loose>(d.automations).map((j) => ({ ...j, job: str(j.job), ok: j.ok !== false, problem: str(j.problem) || undefined, did: str(j.did) && str(j.did) !== 'OK' ? str(j.did) : undefined, needs: str(j.needs) || undefined, last: str(j.last) || undefined, log: str(j.log) || undefined }));
 	const n = (d.night && typeof d.night === 'object' ? d.night : {}) as Loose;

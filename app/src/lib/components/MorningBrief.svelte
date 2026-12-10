@@ -16,7 +16,9 @@
 	import { renderDescription } from '../utils/markdown';
 	import type { Snippet } from 'svelte';
 	import { today as localToday } from '../utils/projectMeta';
-	import { checkKey, creditLine } from '../utils/morningData';
+	import { checkKey, creditLine, workInView, doneCount } from '../utils/morningData';
+	import { areaFilter } from '../stores/areaFilter.svelte';
+	import ClaudeWork from './ClaudeWork.svelte';
 	import { morningDays, ticks, toggleTick } from '../stores/morning.svelte';
 	import { isPaper, toPaper, setPaperInfo } from '../actions/bibliography';
 	import { sameArticle } from '../utils/bibliography';
@@ -43,6 +45,8 @@
 	const handled = $derived((d?.night?.handled ?? []).map((h) => ({ ...h, t: byId.get(h.id) })));
 	const awayHandled = $derived((d?.away?.handled ?? []).map((h) => ({ ...h, t: byId.get(h.id) })));
 	const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
+	// Yesterday's done list: the tasks completed and what was done with Claude (10 Dec 2026).
+	const work = $derived(workInView(d?.claude?.work, areaFilter.area));
 	// Claude use yesterday: two bars, automated and Lou's own, with the top kinds (9 Dec 2026).
 	const usage = $derived.by(() => {
 		const u = d?.usage;
@@ -290,6 +294,14 @@
 				</section>
 			{/if}
 
+			{#if work.length}
+				<section class="card" aria-label="Done yesterday with Claude">
+					<h2>Done yesterday with Claude <span class="n">{doneCount(work)} done{#if d.yesterday?.tasks_done} · {d.yesterday.tasks_done} task{d.yesterday.tasks_done > 1 ? 's' : ''} completed{/if}</span></h2>
+					<ClaudeWork {work} known={byId} />
+					<p class="more"><a href="/completed">All that is done ›</a></p>
+				</section>
+			{/if}
+
 			{#if usage}
 				<section class="card" aria-label="Claude use">
 					<h2>Claude use{#if usage.day} on {new Date(usage.day).toLocaleDateString('en-GB', { weekday: 'long' })}{/if}</h2>
@@ -348,7 +360,7 @@
 							<li><b>{y.tasks_done ?? 0}</b> tasks done</li>
 						</ul>
 					{/if}
-					{#if d.claude?.sessions?.length}<h3>Claude yesterday</h3><p class="meta">{d.claude.sessions.join(', ')}</p>{/if}
+					{#if d.claude?.sessions?.length && !d.claude.work?.length}<h3>Claude yesterday</h3><p class="meta">{d.claude.sessions.join(', ')}</p>{/if}
 					{#if d.claude?.tips?.length}<h3>Claude: what you could do better</h3><ul class="plain">{#each d.claude.tips as t, i (i)}<li>{t}</li>{/each}</ul>{/if}
 					{#if failing.length}
 						<h3>Automations that failed</h3>
