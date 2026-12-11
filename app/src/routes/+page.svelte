@@ -31,6 +31,7 @@
 	import { addTaskLabel } from '../lib/actions/tasks';
 	import { ensureLabel } from '../lib/actions/labels';
 	import { clearMulti } from '../lib/stores/multiSelect.svelte';
+	import { latestAiNote } from '../lib/utils/aiNote';
 
 	// + next to each block (19 Nov 2026, Lou #566): a new task with that block's label.
 	const BLOCK_LABEL: Record<string, string> = { Today: 'today', 'This week': 'week', Red: 'p1', Available: 'next-action' };
@@ -114,13 +115,17 @@
 
 {#snippet dayBlocks()}
 			{#if blocks.value.review.length}
-				<section aria-label="To review">
+				<section aria-label="To review" style="--col-extra: 320px">
 					<div class="block-head"><h2 class="section-title">To review</h2><span class="hint">done by Claude: check, then accept or take back</span></div>
 					<TaskList tasks={blocks.value.review} emptyLabel="" simple completed="hide">
 						{#snippet extra(t)}
+							{@const note = latestAiNote(t.description)}
 							<span class="rv">
-								<button class="btn btn-outline small" onclick={() => acceptReview(t.id).then(() => toastStore.success('Accepted: done'))} title="It is right: mark it done">Accept</button>
-								<button class="btn small" onclick={() => backToMe(t.id).then(() => toastStore.success('Back to you: open, without the AI labels'))} title="Not right or not finished: it stays open for you">Take back</button>
+								{#if note}<span class="rv-note" title={note}>{note}</span>{/if}
+								<span class="rv-buttons">
+									<button class="btn btn-outline small" onclick={() => acceptReview(t.id).then(() => toastStore.success('Accepted: done'))} title="It is right: mark it done">Accept</button>
+									<button class="btn small" onclick={() => backToMe(t.id).then(() => toastStore.success('Back to you: open, without the AI labels'))} title="Not right or not finished: it stays open for you">Take back</button>
+								</span>
 							</span>
 						{/snippet}
 					</TaskList>
@@ -184,7 +189,16 @@
 
 <style>
 	.hint { color: var(--text-faint); font-size: var(--fs-xs, 0.75rem); }
-	.rv { display: inline-flex; gap: 6px; }
+	.rv { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+	.rv-note {
+		max-width: 100%;
+		font-size: var(--fs-xs, 0.75rem);
+		color: var(--text-dim);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.rv-buttons { display: inline-flex; gap: 6px; }
 	.autoplan { margin-left: auto; font-size: var(--fs-xs, 0.75rem); padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-dim); }
 	.autoplan:hover { color: var(--text); background: var(--bg-hover); }
 	.prevlink { margin: 18px 0 0; font-size: var(--fs-sm); color: var(--text-faint); }
