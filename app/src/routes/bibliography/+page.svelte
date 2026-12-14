@@ -18,6 +18,8 @@
 	import { topicsOf, rank, goodEnough, articleOfTheDay, toBibtex, sameArticle, UNREAD, type Paper, type Found, type Ranked } from '$lib/utils/bibliography';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import ChoicePop from '$lib/components/ChoicePop.svelte';
+	import SortHead from '$lib/components/SortHead.svelte';
+	import { sortRows, nextSort, loadSort, saveSort, type ColumnSort } from '$lib/utils/columnSort';
 	import BibliographySettings from '$lib/components/BibliographySettings.svelte';
 	import type { VikunjaTask } from '$lib/types';
 	import { morningDays } from '$lib/stores/morning.svelte';
@@ -55,10 +57,23 @@
 		else if (k === 'status') fStatus = v;
 		else fSource = v;
 	};
-	let sort = $state<'found' | 'year' | 'title' | 'authors'>('found');
+	// Sort by any column (14 Dec 2026): a click on its heading; none = newest found first.
+	let sort = $state<ColumnSort>(loadSort('bibliography'));
+	const DATES = ['year', 'found'];
+	const onSort = (k: string) => saveSort('bibliography', (sort = nextSort(sort, k, DATES.includes(k) ? 'desc' : 'asc')));
+	const COL: Record<string, (r: Row) => unknown> = {
+		topics: (r) => r.topics,
+		title: (r) => r.title,
+		authors: (r) => r.m.authors,
+		year: (r) => r.m.year,
+		journal: (r) => r.m.journal,
+		found: (r) => r.m.found,
+		status: (r) => r.m.status,
+		tags: (r) => r.m.tags
+	};
 	const keep = (f: string[], v: string | undefined) => !f.length || f.includes(v || NONE);
-	const items = $derived(
-		all
+	const items = $derived.by(() => {
+		const shown = all
 			.filter(
 				(r) =>
 					keep(fStatus, r.m.status) &&
@@ -67,16 +82,9 @@
 					(!fTopic.length || (r.topics.length ? r.topics.some((x) => fTopic.includes(x)) : fTopic.includes(NONE))) &&
 					matchText({ title: r.title, description: `${r.m.authors ?? ''} ${r.m.year ?? ''} ${r.m.journal ?? ''} ${r.topics.join(' ')} ${(r.m.tags ?? []).join(' ')} ${r.m.doi ?? ''} ${r.notes}` } as VikunjaTask, pageSearch.q)
 			)
-			.sort((a, b) =>
-				sort === 'year'
-					? (b.m.year ?? '').localeCompare(a.m.year ?? '')
-					: sort === 'title'
-						? a.title.localeCompare(b.title)
-						: sort === 'authors'
-							? (a.m.authors ?? '~').localeCompare(b.m.authors ?? '~')
-							: (b.m.found ?? '').localeCompare(a.m.found ?? '') || b.id - a.id
-			)
-	);
+			.sort((a, b) => (b.m.found ?? '').localeCompare(a.m.found ?? '') || b.id - a.id);
+		return sort && COL[sort.key] ? sortRows(shown, COL[sort.key], sort.dir) : shown;
+	});
 	const filtering = $derived(fTopic.length + fStatus.length + fSource.length + fTag.length > 0);
 	const filterText = (f: string[], none: string) => f.map((x) => (x === NONE ? none : x)).join(', ');
 	async function makeDefault() {
@@ -287,12 +295,6 @@
 		<button class="fbtn" class:on={fStatus.length} onclick={openPop('f:status')}>Status{#if fStatus.length}: <b>{filterText(fStatus, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fTag.length} onclick={openPop('f:tag')}>Tag{#if fTag.length}: <b>{filterText(fTag, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fSource.length} onclick={openPop('f:source')}>Source{#if fSource.length}: <b>{fSource.join(', ')}</b>{/if} ▾</button>
-		<select class="fbtn" bind:value={sort} aria-label="Sort">
-			<option value="found">Newest found</option>
-			<option value="year">Newest published</option>
-			<option value="authors">Authors</option>
-			<option value="title">Title</option>
-		</select>
 		{#if filtering}<button class="clear" onclick={() => ((touched = true), (fTopic = []), (fStatus = []), (fSource = []), (fTag = []))}>Clear</button>{/if}
 		<button class="clear" onclick={makeDefault} title="The page will open with this filter, on all your devices">Make default</button>
 		{#if chosen.size}<button class="clear" onclick={() => (chosen = new Set())}>Untick {chosen.size}</button>{/if}
@@ -303,7 +305,7 @@
 		<div class="table" role="table" aria-label="Bibliography">
 			<div class="tr head" role="row">
 				<span role="columnheader"><input type="checkbox" checked={allChosen} onchange={chooseAll} aria-label="Tick all shown" /></span>
-				<span role="columnheader">Topics</span><span role="columnheader">Title</span><span role="columnheader">Authors</span><span role="columnheader">Year</span><span role="columnheader">Journal</span><span role="columnheader">Found</span><span role="columnheader">Status</span><span role="columnheader">Tags</span><span></span>
+				{#each [['topics', 'Topics'], ['title', 'Title'], ['authors', 'Authors'], ['year', 'Year'], ['journal', 'Journal'], ['found', 'Found'], ['status', 'Status'], ['tags', 'Tags']] as [k, l] (k)}<SortHead key={k} label={l} {sort} {onSort} />{/each}<span></span>
 			</div>
 			<form class="tr newrow" aria-label="New article" onsubmit={addByHand}>
 				<span></span><span></span>

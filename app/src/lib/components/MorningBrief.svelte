@@ -45,6 +45,7 @@
 	const handled = $derived((d?.night?.handled ?? []).map((h) => ({ ...h, t: byId.get(h.id) })));
 	const awayHandled = $derived((d?.away?.handled ?? []).map((h) => ({ ...h, t: byId.get(h.id) })));
 	const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
+	const mailBoxes = $derived([...(d?.mail ?? []).reduce((m, x) => m.set(x.account || 'your mailbox', (m.get(x.account || 'your mailbox') ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]));
 	// Yesterday's done list: the tasks completed and what was done with Claude (10 Dec 2026).
 	const work = $derived(workInView(d?.claude?.work, areaFilter.area));
 	// Claude use yesterday: two bars, automated and Lou's own, with the top kinds (9 Dec 2026).
@@ -163,8 +164,9 @@
 						</ul>
 					{/if}
 					{#if d.mail?.length}
+						<!-- Only the count per mailbox (14 Dec 2026, Lou). -->
 						<h3>E-mails <span class="meta">{d.mail.length}</span></h3>
-						<ul class="plain">{#each d.mail as m, i (i)}<li><b>{m.from}</b>: {m.subject}{#if m.why}<span class="meta"> · {m.why}</span>{/if}{#if m.account}<span class="meta"> ({m.account})</span>{/if}</li>{/each}</ul>
+						<ul class="plain boxes">{#each mailBoxes as [box, n] (box)}<li><b>{n}</b> new in {box}</li>{/each}</ul>
 					{/if}
 					{#if d.files?.length}
 						<h3>Files the Mac could not place <span class="meta">{d.files.length}</span></h3>
