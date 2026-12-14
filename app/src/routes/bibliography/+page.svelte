@@ -35,6 +35,9 @@
 			})
 	);
 	const sources = $derived([...new Set(all.map((r) => r.source))].sort());
+	// Tags: Lou's own, set here and copied to the Obsidian notes every night by the Mac (14 Dec 2026).
+	const allTags = $derived([...new Set(all.flatMap((r) => r.m.tags ?? []))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })));
+	let fTag = $state<string[]>([]);
 
 	// ---------------------------------------------------------------- filters
 	const NONE = '\u0000none';
@@ -60,6 +63,7 @@
 				(r) =>
 					keep(fStatus, r.m.status) &&
 					keep(fSource, r.source) &&
+					(!fTag.length || (r.m.tags?.length ? r.m.tags.some((x) => fTag.includes(x)) : fTag.includes(NONE))) &&
 					(!fTopic.length || (r.topics.length ? r.topics.some((x) => fTopic.includes(x)) : fTopic.includes(NONE))) &&
 					matchText({ title: r.title, description: `${r.m.authors ?? ''} ${r.m.year ?? ''} ${r.m.journal ?? ''} ${r.topics.join(' ')} ${(r.m.tags ?? []).join(' ')} ${r.m.doi ?? ''} ${r.notes}` } as VikunjaTask, pageSearch.q)
 			)
@@ -73,7 +77,7 @@
 							: (b.m.found ?? '').localeCompare(a.m.found ?? '') || b.id - a.id
 			)
 	);
-	const filtering = $derived(fTopic.length + fStatus.length + fSource.length > 0);
+	const filtering = $derived(fTopic.length + fStatus.length + fSource.length + fTag.length > 0);
 	const filterText = (f: string[], none: string) => f.map((x) => (x === NONE ? none : x)).join(', ');
 	async function makeDefault() {
 		await changeBib((s) => ({ ...s, filter: { topics: fTopic, statuses: fStatus, sources: fSource } }));
@@ -281,6 +285,7 @@
 	<div class="filters" role="group" aria-label="Filter">
 		<button class="fbtn" class:on={fTopic.length} onclick={openPop('f:topic')}>Topic{#if fTopic.length}: <b>{filterText(fTopic, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fStatus.length} onclick={openPop('f:status')}>Status{#if fStatus.length}: <b>{filterText(fStatus, 'none')}</b>{/if} ▾</button>
+		<button class="fbtn" class:on={fTag.length} onclick={openPop('f:tag')}>Tag{#if fTag.length}: <b>{filterText(fTag, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fSource.length} onclick={openPop('f:source')}>Source{#if fSource.length}: <b>{fSource.join(', ')}</b>{/if} ▾</button>
 		<select class="fbtn" bind:value={sort} aria-label="Sort">
 			<option value="found">Newest found</option>
@@ -288,7 +293,7 @@
 			<option value="authors">Authors</option>
 			<option value="title">Title</option>
 		</select>
-		{#if filtering}<button class="clear" onclick={() => ((touched = true), (fTopic = []), (fStatus = []), (fSource = []))}>Clear</button>{/if}
+		{#if filtering}<button class="clear" onclick={() => ((touched = true), (fTopic = []), (fStatus = []), (fSource = []), (fTag = []))}>Clear</button>{/if}
 		<button class="clear" onclick={makeDefault} title="The page will open with this filter, on all your devices">Make default</button>
 		{#if chosen.size}<button class="clear" onclick={() => (chosen = new Set())}>Untick {chosen.size}</button>{/if}
 		<span class="count">{items.length}{items.length !== all.length ? ` of ${all.length}` : ''} · {all.filter((r) => UNREAD(r.m.status)).length} not read</span>
@@ -298,7 +303,7 @@
 		<div class="table" role="table" aria-label="Bibliography">
 			<div class="tr head" role="row">
 				<span role="columnheader"><input type="checkbox" checked={allChosen} onchange={chooseAll} aria-label="Tick all shown" /></span>
-				<span role="columnheader">Topics</span><span role="columnheader">Title</span><span role="columnheader">Authors</span><span role="columnheader">Year</span><span role="columnheader">Journal</span><span role="columnheader">Found</span><span role="columnheader">Status</span><span></span>
+				<span role="columnheader">Topics</span><span role="columnheader">Title</span><span role="columnheader">Authors</span><span role="columnheader">Year</span><span role="columnheader">Journal</span><span role="columnheader">Found</span><span role="columnheader">Status</span><span role="columnheader">Tags</span><span></span>
 			</div>
 			<form class="tr newrow" aria-label="New article" onsubmit={addByHand}>
 				<span></span><span></span>
@@ -318,6 +323,7 @@
 						<option value="">—</option>
 						{#each withCurrent(S.statuses, r.m.status) as x (x)}<option>{x}</option>{/each}
 					</select>
+					<button class="cell themes" role="cell" class:ph={!r.m.tags?.length} onclick={openPop(`tg:${r.id}`)} title={(r.m.tags ?? []).join(', ') || 'Add tags (copied to Obsidian every night)'}>{r.m.tags?.length ? r.m.tags.join(', ') : '—'}</button>
 					<span class="acts" role="cell">
 						{#if link(r.m)}<a class="ext" href={link(r.m)} target="_blank" rel="noopener" aria-label="Open {r.title}" title="Open the article">↗</a>{/if}
 						<a class="ext" href="/task/{r.id}" aria-label="Task of {r.title}" title="Open as a task">›</a>
@@ -334,7 +340,7 @@
 							Found {r.m.found ?? '?'}{r.m.source ? ` (${r.m.source})` : ''}{r.m.why ? ` · ${r.m.why}` : ''}{r.m.origin ? ` · recommended by ${r.m.origin}` : ''}{r.m.read_on ? ` · read ${r.m.read_on}` : ''}
 							{#if r.m.key} · key <code>{r.m.key}</code>{/if}
 						</p>
-						{#if r.m.tags?.length}<p class="meta">Keywords: {r.m.tags.join(', ')}</p>{/if}
+						{#if r.m.keywords?.length}<p class="meta">Catalogue keywords: {r.m.keywords.join(', ')}</p>{/if}
 						<textarea class="notes" rows="3" value={r.notes} placeholder="Your notes" aria-label="Notes on {r.title}" onchange={(e) => setPaperNotes(r.id, (e.target as HTMLTextAreaElement).value.trim())}></textarea>
 					</div>
 				{/if}
@@ -349,6 +355,23 @@
 		<ChoicePop anchor={pop.anchor} label="Topic" multi options={S.topics.map((t) => t.name)} extra={[[NONE, 'No topic']]} selected={fTopic} onChange={(v) => setF('topic', v)} onClose={() => (pop = null)} />
 	{:else if pop.what === 'f:status'}
 		<ChoicePop anchor={pop.anchor} label="Status" multi options={S.statuses} extra={[[NONE, 'No status']]} selected={fStatus} onChange={(v) => setF('status', v)} onClose={() => (pop = null)} />
+	{:else if pop.what === 'f:tag'}
+		<ChoicePop anchor={pop.anchor} label="Tag" multi options={allTags} extra={[[NONE, 'No tag']]} selected={fTag} onChange={(v) => ((touched = true), (fTag = v))} onClose={() => (pop = null)} />
+	{:else if pop.what.startsWith('tg:')}
+		{@const id = Number(pop.what.slice(3))}
+		{@const it = all.find((x) => x.id === id)}
+		{#if it}
+			<ChoicePop
+				anchor={pop.anchor}
+				label="Tags of {it.title}"
+				multi
+				options={allTags}
+				selected={it.m.tags ?? []}
+				onChange={(v) => setPaperInfo(id, { tags: v })}
+				onAdd={async (v) => v.trim().replace(/\s+/g, '-') || null}
+				onClose={() => (pop = null)}
+			/>
+		{/if}
 	{:else if pop.what === 'f:source'}
 		<ChoicePop anchor={pop.anchor} label="Source" multi options={sources} selected={fSource} onChange={(v) => setF('source', v)} onClose={() => (pop = null)} />
 	{:else if pop.what.startsWith('tp:')}
@@ -529,7 +552,7 @@
 	}
 	.tr {
 		display: grid;
-		grid-template-columns: 28px 150px minmax(240px, 3fr) minmax(110px, 1fr) 52px minmax(110px, 1fr) 104px 104px 48px;
+		grid-template-columns: 28px 150px minmax(240px, 3fr) minmax(110px, 1fr) 52px minmax(110px, 1fr) 104px 104px 150px 48px;
 		align-items: center;
 		column-gap: 6px;
 		min-height: 34px;
@@ -596,7 +619,7 @@
 		background: color-mix(in srgb, var(--accent) 4%, transparent);
 	}
 	.newrow .wide {
-		grid-column: 3 / 9;
+		grid-column: 3 / 10;
 		border-color: var(--border);
 		background: var(--bg);
 	}

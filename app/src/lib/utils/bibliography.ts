@@ -58,7 +58,7 @@ export function stem(w: string): string {
 	return w;
 }
 
-const haystack = (p: Paper) => `${p.title} ${(p.m.tags ?? []).join(' ')} ${p.m.journal ?? ''} ${p.m.abstract ?? ''} ${p.notes}`;
+const haystack = (p: Paper) => `${p.title} ${[...(p.m.tags ?? []), ...(p.m.keywords ?? [])].join(' ')} ${p.m.journal ?? ''} ${p.m.abstract ?? ''} ${p.notes}`;
 
 /** A keyword matches as a phrase of whole (stemmed) words. */
 function hasPhrase(text: string[], phrase: string[]): boolean {
@@ -244,7 +244,7 @@ export function fromWork(w: Work, today: string, source: string): Found | null {
 		volume: b.volume ?? undefined,
 		issue: b.issue ?? undefined,
 		pages: b.first_page ? (b.last_page ? `${b.first_page}-${b.last_page}` : b.first_page) : undefined,
-		tags: [...(w.keywords ?? []).map((k) => k.display_name), ...(w.concepts ?? []).filter((c) => c.score > 0.4).map((c) => c.display_name)].slice(0, 10),
+		keywords: [...(w.keywords ?? []).map((k) => k.display_name), ...(w.concepts ?? []).filter((c) => c.score > 0.4).map((c) => c.display_name)].slice(0, 10),
 		kind: w.type === 'article' ? 'journalArticle' : w.type,
 		found: today,
 		source,

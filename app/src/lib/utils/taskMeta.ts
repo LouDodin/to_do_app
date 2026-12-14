@@ -35,7 +35,8 @@ export type PaperInfo = {
 	abstract?: string;
 	status?: string; // the user's: Suggested, To read, Reading, Read, Skipped
 	topics?: string[]; // set by the user (the page also finds topics from the account's keywords)
-	tags?: string[]; // the keywords it came with (Zotero, Obsidian, the catalogue)
+	tags?: string[]; // the user's tags, the same as in Obsidian (the Mac copies them to the notes every night)
+	keywords?: string[]; // the catalogue's keywords (OpenAlex), when added from a search
 	found?: string; // YYYY-MM-DD: when it entered the bibliography
 	source?: string; // Zotero, Obsidian, Mac, Watch, Search…
 	file?: string; // the PDF, relative to the store folder on the Mac
@@ -55,7 +56,7 @@ export type TaskMeta = { waiting: Waiting | null; library: LibraryInfo | null; p
 const WAIT = /^[ \t]*\[waiting-for(?::(\d{4}-\d{2}-\d{2}))?\][ \t]*([^\r\n]*)(?:\r?\n|$)/i;
 const LIB = /^[ \t]*\[library\][ \t]*(\{[^\r\n]*\})?[ \t]*(?:\r?\n|$)/i;
 const PAPER = /^[ \t]*\[paper\][ \t]*(\{[^\r\n]*\})?[ \t]*(?:\r?\n|$)/i;
-const PAPER_LISTS = ['topics', 'tags'];
+const PAPER_LISTS = ['topics', 'tags', 'keywords'];
 
 /** A stored [paper] value, checked: strings only (lists for topics and tags), no empty fields. */
 export function cleanPaper(v: unknown): PaperInfo {
