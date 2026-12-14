@@ -8,7 +8,7 @@
 	import { areaFilter } from '../stores/areaFilter.svelte';
 	import ProjectTreeItem from './ProjectTreeItem.svelte';
 	import NewProjectDialog from './NewProjectDialog.svelte';
-	import { isBinProject, isSystemProject } from '../utils/bin';
+	import { isBinProject, isSystemProject, MAC_DATA_PROJECT } from '../utils/bin';
 	import { compareProjects } from '../utils/projectOrder';
 	import { dropProject } from '../actions/projects';
 	import type { VikunjaProject } from '../types';
@@ -22,6 +22,8 @@
 	// The Night shift's parts (Tonight on Tomorrow, the Morning brief on Home) belong to the account the Mac
 	// writes to (it has a project "Morning"), 9 Dec 2026.
 	const hasMorning = $derived(allProjects.value.some((p) => p.title === 'Morning' && !p.is_archived));
+	// Claude usage page (14 Dec 2026): only for the account the Mac sends the usage data to.
+	const hasUsage = $derived(allProjects.value.some((p) => p.title === MAC_DATA_PROJECT && !p.parent_project_id));
 	const tonightCount = $derived(openTasks.value.filter(isTonight).length);
 
 	let showPending = $state(false);
@@ -120,6 +122,7 @@
 			{#if shown('page:planner')}<a href="/planner" class="place" class:active={page.url.pathname === '/planner'}><span class="ic"><Icon name="planner" size={16} /></span>Planner</a>{/if}
 			{#if shown('page:tomorrow')}<a href="/today-review" class="place" class:active={page.url.pathname === '/today-review'}><span class="ic"><Icon name="moon" size={16} /></span>Tomorrow{#if hasMorning && tonightCount}<span class="count" title="tasks given to the night">{tonightCount} tonight</span>{/if}</a>{/if}
 			{#if shown('page:weekly')}<a href="/weekly" class="place" class:active={page.url.pathname === '/weekly'}><span class="ic"><Icon name="calendar" size={16} /></span>Weekly review</a>{/if}
+			{#if hasUsage && shown('page:usage')}<a href="/usage" class="place" class:active={page.url.pathname === '/usage'}><span class="ic"><Icon name="gauge" size={16} /></span>Claude usage</a>{/if}
 			{#if shown('page:completed')}<a href="/completed" class="place" class:active={page.url.pathname === '/completed'}><span class="ic"><Icon name="check" size={16} /></span>Completed</a>{/if}
 			<!-- The Bin with the pages (13 Nov 2026), no longer pinned at the bottom. -->
 			{#if shown('page:bin')}<a href="/bin" class="place" class:active={page.url.pathname === '/bin'}><span class="ic"><Icon name="trash" size={16} /></span>Bin</a>{/if}

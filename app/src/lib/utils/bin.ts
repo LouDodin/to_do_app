@@ -24,6 +24,8 @@ export function binExpired(updated: string | undefined, now = Date.now()): boole
 // pages, shown as the brief on Home) and "Mac requests" (what the app asks the Mac: an away shift, a stop).
 // Never shown as projects, never in a list of tasks.
 export const MAC_REQUESTS_PROJECT = 'Mac requests';
+/** Written by the Mac for Orga's own pages (14 Dec 2026: task "Claude usage" for the Claude usage page). */
+export const MAC_DATA_PROJECT = 'Mac data';
 export function isSystemProject(p: Pick<VikunjaProject, 'title' | 'parent_project_id'> | undefined): boolean {
-	return !!p && !p.parent_project_id && (p.title === 'Morning' || p.title === MAC_REQUESTS_PROJECT);
+	return !!p && !p.parent_project_id && (p.title === 'Morning' || p.title === MAC_REQUESTS_PROJECT || p.title === MAC_DATA_PROJECT);
 }
