@@ -13,7 +13,7 @@
 	import { pageSearch } from '$lib/stores/pageSearch.svelte';
 	import { inlineField } from '$lib/actions/inlineField';
 	import { matchText } from '$lib/utils/selfFilter';
-	import { isPaper, toPaper, addPaper, setPaperInfo, setPaperNotes, searchOutside, dailyWatch } from '$lib/actions/bibliography';
+	import { isPaper, toPaper, addPaper, setPaperInfo, setPaperTitle, setPaperNotes, searchOutside, dailyWatch } from '$lib/actions/bibliography';
 	import { bib, changeBib, loadBibliography } from '$lib/stores/bibliography.svelte';
 	import { topicsOf, rank, goodEnough, articleOfTheDay, toBibtex, sameArticle, UNREAD, type Paper, type Found, type Ranked } from '$lib/utils/bibliography';
 	import { toastStore } from '$lib/stores/toast.svelte';
@@ -37,6 +37,12 @@
 			})
 	);
 	const sources = $derived([...new Set(all.map((r) => r.source))].sort());
+	// The properties of an article shown for editing (Obsidian name in the label); the Mac copies them to the note.
+	const PROPS: [string, string, string][] = [
+		['year', 'Year', 'text'], ['journal', 'Journal', 'text'], ['doi', 'DOI', 'text'], ['found', 'Adding date', 'date'],
+		['read_on', 'Reading date', 'date'], ['origin', 'Source', 'text'], ['priority', 'Priority', 'text'],
+		['description', 'Description', 'wide'], ['comment', 'Comments', 'wide']
+	];
 	// Tags: Lou's own, set here and copied to the Obsidian notes every night by the Mac (14 Dec 2026).
 	const allTags = $derived([...new Set(all.flatMap((r) => r.m.tags ?? []))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })));
 	let fTag = $state<string[]>([]);
@@ -343,6 +349,14 @@
 							{#if r.m.key} · key <code>{r.m.key}</code>{/if}
 						</p>
 						{#if r.m.keywords?.length}<p class="meta">Catalogue keywords: {r.m.keywords.join(', ')}</p>{/if}
+						<!-- Every property of the article, set here and copied to its Obsidian note every night (Lou, 14 Dec 2026). -->
+						<div class="props" role="group" aria-label="Properties of {r.title}">
+							<label class="wide">Title<input type="text" value={r.title} onchange={(e) => setPaperTitle(r.id, (e.target as HTMLInputElement).value)} /></label>
+							<label class="wide">Authors<input type="text" value={r.m.authors ?? ''} placeholder="Last, First; Last, First" onchange={(e) => setPaperInfo(r.id, { authors: (e.target as HTMLInputElement).value.trim() })} /></label>
+							{#each PROPS as [k, label, type] (k)}
+								<label class:wide={type === 'wide'}>{label}<input type={type === 'date' ? 'date' : 'text'} value={(r.m as Record<string, unknown>)[k] ?? ''} onchange={(e) => setPaperInfo(r.id, { [k]: (e.target as HTMLInputElement).value.trim() })} /></label>
+							{/each}
+						</div>
 						<textarea class="notes" rows="3" value={r.notes} placeholder="Your notes" aria-label="Notes on {r.title}" onchange={(e) => setPaperNotes(r.id, (e.target as HTMLTextAreaElement).value.trim())}></textarea>
 					</div>
 				{/if}
@@ -668,6 +682,32 @@
 	}
 	.detail p {
 		margin: 2px 0 6px;
+	}
+	.props {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+		gap: 6px 10px;
+		margin: 8px 0;
+		max-width: 900px;
+	}
+	.props label {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		color: var(--text-dim);
+		font-size: var(--fs-xs, 12px);
+	}
+	.props label.wide {
+		grid-column: 1 / -1;
+	}
+	.props input {
+		font: inherit;
+		font-size: var(--fs-sm);
+		color: var(--text);
+		background: var(--bg);
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		padding: 4px 6px;
 	}
 	.abs {
 		color: var(--text-dim);

@@ -37,6 +37,9 @@ export type PaperInfo = {
 	topics?: string[]; // set by the user (the page also finds topics from the account's keywords)
 	tags?: string[]; // the user's tags, the same as in Obsidian (the Mac copies them to the notes every night)
 	keywords?: string[]; // the catalogue's keywords (OpenAlex), when added from a search
+	priority?: string; // the user's (Obsidian "Priority")
+	description?: string; // one line on what it is (Obsidian "Description")
+	comment?: string; // short remarks (Obsidian "Comments")
 	found?: string; // YYYY-MM-DD: when it entered the bibliography
 	source?: string; // Zotero, Obsidian, Mac, Watch, Search…
 	file?: string; // the PDF, relative to the store folder on the Mac
