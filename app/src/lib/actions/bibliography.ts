@@ -52,6 +52,13 @@ export async function setPaperInfo(id: number, patch: PaperInfo): Promise<void> 
 	if (description !== (t.description ?? '')) await updateTask(id, { description });
 }
 
+/** The article's title (the task's title; copied to the Obsidian note's Title every night). */
+export async function setPaperTitle(id: number, title: string): Promise<void> {
+	const t = await db.tasks.get(id);
+	if (!t || !title.trim() || title.trim() === t.title) return;
+	await updateTask(id, { title: title.trim() });
+}
+
 /** The user's comments on an article (the description, without the hidden line). */
 export async function setPaperNotes(id: number, text: string): Promise<void> {
 	const t = await db.tasks.get(id);

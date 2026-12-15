@@ -17,6 +17,8 @@
 	import { libraryLists, addListValue, setDefaultFilter, type ListKind } from '$lib/stores/libraryLists.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import ChoicePop from '$lib/components/ChoicePop.svelte';
+	import SortHead from '$lib/components/SortHead.svelte';
+	import { sortRows, nextSort, loadSort, saveSort, type ColumnSort } from '$lib/utils/columnSort';
 	import LibraryListsDialog from '$lib/components/LibraryListsDialog.svelte';
 	import type { VikunjaTask } from '$lib/types';
 
@@ -65,7 +67,20 @@
 		toastStore.success(fType.length + fTheme.length + fStatus.length ? 'The Library opens with this filter' : 'The Library opens with no filter');
 	}
 	const keep = (f: string[], v: string | undefined) => !f.length || f.includes(v || NONE);
-	const items = $derived(
+	// Sort by any column (14 Dec 2026): a click on its heading; none = the latest added first.
+	let sort = $state<ColumnSort>(loadSort('library'));
+	const onSort = (k: string) => saveSort('library', (sort = nextSort(sort, k, k === 'year' ? 'desc' : 'asc')));
+	const COL: Record<string, (x: Item) => unknown> = {
+		type: (x) => x.m.type,
+		themes: (x) => themesOf(x.m),
+		title: (x) => x.t.title,
+		author: (x) => x.m.author,
+		year: (x) => x.m.year,
+		comments: (x) => x.notes,
+		origin: (x) => x.m.source,
+		status: (x) => x.m.status
+	};
+	const filtered = $derived(
 		all.filter(
 			({ t, m, notes }) =>
 				keep(fType, m.type) &&
@@ -74,6 +89,7 @@
 				matchText({ ...t, description: `${m.author ?? ''} ${m.year ?? ''} ${(m.themes ?? []).join(' ')} ${m.type ?? ''} ${m.status ?? ''} ${m.source ?? ''} ${notes}` }, pageSearch.q)
 		)
 	);
+	const items = $derived(sort && COL[sort.key] ? sortRows(filtered, COL[sort.key], sort.dir) : filtered);
 	const filtering = $derived(fType.length + fTheme.length + fStatus.length > 0);
 
 	// One pop-up at a time: [what, anchor].
@@ -146,7 +162,7 @@
 	<div class="scroll" data-scroll-x>
 		<div class="table" role="table" aria-label="Library">
 			<div class="tr head" role="row">
-				<span role="columnheader">Type</span><span role="columnheader">Themes</span><span role="columnheader">Title</span><span role="columnheader">Author</span><span role="columnheader">Date</span><span role="columnheader">Comments</span><span role="columnheader">Origin</span><span role="columnheader">Status</span><span></span>
+				{#each [['type', 'Type'], ['themes', 'Themes'], ['title', 'Title'], ['author', 'Author'], ['year', 'Date'], ['comments', 'Comments'], ['origin', 'Origin'], ['status', 'Status']] as [k, l] (k)}<SortHead key={k} label={l} {sort} {onSort} />{/each}<span></span>
 			</div>
 			<form class="tr newrow" aria-label="New item" onsubmit={add}>
 				<select class="cell" bind:value={n.type} aria-label="Type"><option value="">Type</option>{#each L.types as x (x)}<option>{x}</option>{/each}</select>

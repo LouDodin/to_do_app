@@ -13,11 +13,13 @@
 	import { pageSearch } from '$lib/stores/pageSearch.svelte';
 	import { inlineField } from '$lib/actions/inlineField';
 	import { matchText } from '$lib/utils/selfFilter';
-	import { isPaper, toPaper, addPaper, setPaperInfo, setPaperNotes, searchOutside, dailyWatch } from '$lib/actions/bibliography';
+	import { isPaper, toPaper, addPaper, setPaperInfo, setPaperTitle, setPaperNotes, searchOutside, dailyWatch } from '$lib/actions/bibliography';
 	import { bib, changeBib, loadBibliography } from '$lib/stores/bibliography.svelte';
 	import { topicsOf, rank, goodEnough, articleOfTheDay, toBibtex, sameArticle, UNREAD, type Paper, type Found, type Ranked } from '$lib/utils/bibliography';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import ChoicePop from '$lib/components/ChoicePop.svelte';
+	import SortHead from '$lib/components/SortHead.svelte';
+	import { sortRows, nextSort, loadSort, saveSort, type ColumnSort } from '$lib/utils/columnSort';
 	import BibliographySettings from '$lib/components/BibliographySettings.svelte';
 	import type { VikunjaTask } from '$lib/types';
 	import { morningDays } from '$lib/stores/morning.svelte';
@@ -35,6 +37,15 @@
 			})
 	);
 	const sources = $derived([...new Set(all.map((r) => r.source))].sort());
+	// The properties of an article shown for editing (Obsidian name in the label); the Mac copies them to the note.
+	const PROPS: [string, string, string][] = [
+		['year', 'Year', 'text'], ['journal', 'Journal', 'text'], ['doi', 'DOI', 'text'], ['found', 'Adding date', 'date'],
+		['read_on', 'Reading date', 'date'], ['origin', 'Source', 'text'], ['priority', 'Priority', 'text'],
+		['description', 'Description', 'wide'], ['comment', 'Comments', 'wide']
+	];
+	// Tags: Lou's own, set here and copied to the Obsidian notes every night by the Mac (14 Dec 2026).
+	const allTags = $derived([...new Set(all.flatMap((r) => r.m.tags ?? []))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })));
+	let fTag = $state<string[]>([]);
 
 	// ---------------------------------------------------------------- filters
 	const NONE = '\u0000none';
@@ -52,28 +63,35 @@
 		else if (k === 'status') fStatus = v;
 		else fSource = v;
 	};
-	let sort = $state<'found' | 'year' | 'title' | 'authors'>('found');
+	// Sort by any column (14 Dec 2026): a click on its heading; none = newest found first.
+	let sort = $state<ColumnSort>(loadSort('bibliography'));
+	const DATES = ['year', 'found'];
+	const onSort = (k: string) => saveSort('bibliography', (sort = nextSort(sort, k, DATES.includes(k) ? 'desc' : 'asc')));
+	const COL: Record<string, (r: Row) => unknown> = {
+		topics: (r) => r.topics,
+		title: (r) => r.title,
+		authors: (r) => r.m.authors,
+		year: (r) => r.m.year,
+		journal: (r) => r.m.journal,
+		found: (r) => r.m.found,
+		status: (r) => r.m.status,
+		tags: (r) => r.m.tags
+	};
 	const keep = (f: string[], v: string | undefined) => !f.length || f.includes(v || NONE);
-	const items = $derived(
-		all
+	const items = $derived.by(() => {
+		const shown = all
 			.filter(
 				(r) =>
 					keep(fStatus, r.m.status) &&
 					keep(fSource, r.source) &&
+					(!fTag.length || (r.m.tags?.length ? r.m.tags.some((x) => fTag.includes(x)) : fTag.includes(NONE))) &&
 					(!fTopic.length || (r.topics.length ? r.topics.some((x) => fTopic.includes(x)) : fTopic.includes(NONE))) &&
 					matchText({ title: r.title, description: `${r.m.authors ?? ''} ${r.m.year ?? ''} ${r.m.journal ?? ''} ${r.topics.join(' ')} ${(r.m.tags ?? []).join(' ')} ${r.m.doi ?? ''} ${r.notes}` } as VikunjaTask, pageSearch.q)
 			)
-			.sort((a, b) =>
-				sort === 'year'
-					? (b.m.year ?? '').localeCompare(a.m.year ?? '')
-					: sort === 'title'
-						? a.title.localeCompare(b.title)
-						: sort === 'authors'
-							? (a.m.authors ?? '~').localeCompare(b.m.authors ?? '~')
-							: (b.m.found ?? '').localeCompare(a.m.found ?? '') || b.id - a.id
-			)
-	);
-	const filtering = $derived(fTopic.length + fStatus.length + fSource.length > 0);
+			.sort((a, b) => (b.m.found ?? '').localeCompare(a.m.found ?? '') || b.id - a.id);
+		return sort && COL[sort.key] ? sortRows(shown, COL[sort.key], sort.dir) : shown;
+	});
+	const filtering = $derived(fTopic.length + fStatus.length + fSource.length + fTag.length > 0);
 	const filterText = (f: string[], none: string) => f.map((x) => (x === NONE ? none : x)).join(', ');
 	async function makeDefault() {
 		await changeBib((s) => ({ ...s, filter: { topics: fTopic, statuses: fStatus, sources: fSource } }));
@@ -281,14 +299,9 @@
 	<div class="filters" role="group" aria-label="Filter">
 		<button class="fbtn" class:on={fTopic.length} onclick={openPop('f:topic')}>Topic{#if fTopic.length}: <b>{filterText(fTopic, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fStatus.length} onclick={openPop('f:status')}>Status{#if fStatus.length}: <b>{filterText(fStatus, 'none')}</b>{/if} ▾</button>
+		<button class="fbtn" class:on={fTag.length} onclick={openPop('f:tag')}>Tag{#if fTag.length}: <b>{filterText(fTag, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fSource.length} onclick={openPop('f:source')}>Source{#if fSource.length}: <b>{fSource.join(', ')}</b>{/if} ▾</button>
-		<select class="fbtn" bind:value={sort} aria-label="Sort">
-			<option value="found">Newest found</option>
-			<option value="year">Newest published</option>
-			<option value="authors">Authors</option>
-			<option value="title">Title</option>
-		</select>
-		{#if filtering}<button class="clear" onclick={() => ((touched = true), (fTopic = []), (fStatus = []), (fSource = []))}>Clear</button>{/if}
+		{#if filtering}<button class="clear" onclick={() => ((touched = true), (fTopic = []), (fStatus = []), (fSource = []), (fTag = []))}>Clear</button>{/if}
 		<button class="clear" onclick={makeDefault} title="The page will open with this filter, on all your devices">Make default</button>
 		{#if chosen.size}<button class="clear" onclick={() => (chosen = new Set())}>Untick {chosen.size}</button>{/if}
 		<span class="count">{items.length}{items.length !== all.length ? ` of ${all.length}` : ''} · {all.filter((r) => UNREAD(r.m.status)).length} not read</span>
@@ -298,7 +311,7 @@
 		<div class="table" role="table" aria-label="Bibliography">
 			<div class="tr head" role="row">
 				<span role="columnheader"><input type="checkbox" checked={allChosen} onchange={chooseAll} aria-label="Tick all shown" /></span>
-				<span role="columnheader">Topics</span><span role="columnheader">Title</span><span role="columnheader">Authors</span><span role="columnheader">Year</span><span role="columnheader">Journal</span><span role="columnheader">Found</span><span role="columnheader">Status</span><span></span>
+				{#each [['topics', 'Topics'], ['title', 'Title'], ['authors', 'Authors'], ['year', 'Year'], ['journal', 'Journal'], ['found', 'Found'], ['status', 'Status'], ['tags', 'Tags']] as [k, l] (k)}<SortHead key={k} label={l} {sort} {onSort} />{/each}<span></span>
 			</div>
 			<form class="tr newrow" aria-label="New article" onsubmit={addByHand}>
 				<span></span><span></span>
@@ -318,6 +331,7 @@
 						<option value="">—</option>
 						{#each withCurrent(S.statuses, r.m.status) as x (x)}<option>{x}</option>{/each}
 					</select>
+					<button class="cell themes" role="cell" class:ph={!r.m.tags?.length} onclick={openPop(`tg:${r.id}`)} title={(r.m.tags ?? []).join(', ') || 'Add tags (copied to Obsidian every night)'}>{r.m.tags?.length ? r.m.tags.join(', ') : '—'}</button>
 					<span class="acts" role="cell">
 						{#if link(r.m)}<a class="ext" href={link(r.m)} target="_blank" rel="noopener" aria-label="Open {r.title}" title="Open the article">↗</a>{/if}
 						<a class="ext" href="/task/{r.id}" aria-label="Task of {r.title}" title="Open as a task">›</a>
@@ -334,7 +348,15 @@
 							Found {r.m.found ?? '?'}{r.m.source ? ` (${r.m.source})` : ''}{r.m.why ? ` · ${r.m.why}` : ''}{r.m.origin ? ` · recommended by ${r.m.origin}` : ''}{r.m.read_on ? ` · read ${r.m.read_on}` : ''}
 							{#if r.m.key} · key <code>{r.m.key}</code>{/if}
 						</p>
-						{#if r.m.tags?.length}<p class="meta">Keywords: {r.m.tags.join(', ')}</p>{/if}
+						{#if r.m.keywords?.length}<p class="meta">Catalogue keywords: {r.m.keywords.join(', ')}</p>{/if}
+						<!-- Every property of the article, set here and copied to its Obsidian note every night (Lou, 14 Dec 2026). -->
+						<div class="props" role="group" aria-label="Properties of {r.title}">
+							<label class="wide">Title<input type="text" value={r.title} onchange={(e) => setPaperTitle(r.id, (e.target as HTMLInputElement).value)} /></label>
+							<label class="wide">Authors<input type="text" value={r.m.authors ?? ''} placeholder="Last, First; Last, First" onchange={(e) => setPaperInfo(r.id, { authors: (e.target as HTMLInputElement).value.trim() })} /></label>
+							{#each PROPS as [k, label, type] (k)}
+								<label class:wide={type === 'wide'}>{label}<input type={type === 'date' ? 'date' : 'text'} value={(r.m as Record<string, unknown>)[k] ?? ''} onchange={(e) => setPaperInfo(r.id, { [k]: (e.target as HTMLInputElement).value.trim() })} /></label>
+							{/each}
+						</div>
 						<textarea class="notes" rows="3" value={r.notes} placeholder="Your notes" aria-label="Notes on {r.title}" onchange={(e) => setPaperNotes(r.id, (e.target as HTMLTextAreaElement).value.trim())}></textarea>
 					</div>
 				{/if}
@@ -349,6 +371,23 @@
 		<ChoicePop anchor={pop.anchor} label="Topic" multi options={S.topics.map((t) => t.name)} extra={[[NONE, 'No topic']]} selected={fTopic} onChange={(v) => setF('topic', v)} onClose={() => (pop = null)} />
 	{:else if pop.what === 'f:status'}
 		<ChoicePop anchor={pop.anchor} label="Status" multi options={S.statuses} extra={[[NONE, 'No status']]} selected={fStatus} onChange={(v) => setF('status', v)} onClose={() => (pop = null)} />
+	{:else if pop.what === 'f:tag'}
+		<ChoicePop anchor={pop.anchor} label="Tag" multi options={allTags} extra={[[NONE, 'No tag']]} selected={fTag} onChange={(v) => ((touched = true), (fTag = v))} onClose={() => (pop = null)} />
+	{:else if pop.what.startsWith('tg:')}
+		{@const id = Number(pop.what.slice(3))}
+		{@const it = all.find((x) => x.id === id)}
+		{#if it}
+			<ChoicePop
+				anchor={pop.anchor}
+				label="Tags of {it.title}"
+				multi
+				options={allTags}
+				selected={it.m.tags ?? []}
+				onChange={(v) => setPaperInfo(id, { tags: v })}
+				onAdd={async (v) => v.trim().replace(/\s+/g, '-') || null}
+				onClose={() => (pop = null)}
+			/>
+		{/if}
 	{:else if pop.what === 'f:source'}
 		<ChoicePop anchor={pop.anchor} label="Source" multi options={sources} selected={fSource} onChange={(v) => setF('source', v)} onClose={() => (pop = null)} />
 	{:else if pop.what.startsWith('tp:')}
@@ -529,7 +568,7 @@
 	}
 	.tr {
 		display: grid;
-		grid-template-columns: 28px 150px minmax(240px, 3fr) minmax(110px, 1fr) 52px minmax(110px, 1fr) 104px 104px 48px;
+		grid-template-columns: 28px 150px minmax(240px, 3fr) minmax(110px, 1fr) 52px minmax(110px, 1fr) 104px 104px 150px 48px;
 		align-items: center;
 		column-gap: 6px;
 		min-height: 34px;
@@ -596,7 +635,7 @@
 		background: color-mix(in srgb, var(--accent) 4%, transparent);
 	}
 	.newrow .wide {
-		grid-column: 3 / 9;
+		grid-column: 3 / 10;
 		border-color: var(--border);
 		background: var(--bg);
 	}
@@ -643,6 +682,32 @@
 	}
 	.detail p {
 		margin: 2px 0 6px;
+	}
+	.props {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+		gap: 6px 10px;
+		margin: 8px 0;
+		max-width: 900px;
+	}
+	.props label {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		color: var(--text-dim);
+		font-size: var(--fs-xs, 12px);
+	}
+	.props label.wide {
+		grid-column: 1 / -1;
+	}
+	.props input {
+		font: inherit;
+		font-size: var(--fs-sm);
+		color: var(--text);
+		background: var(--bg);
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		padding: 4px 6px;
 	}
 	.abs {
 		color: var(--text-dim);
