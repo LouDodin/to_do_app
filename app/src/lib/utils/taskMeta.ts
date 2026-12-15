@@ -53,6 +53,9 @@ export type PaperInfo = {
 	origin?: string; // who recommended it
 	rating?: string;
 	auto?: string;
+	claude?: string; // the paper pipeline (15 Dec 2026): To prepare, Preparing, Prepared by Claude, Reviewed by Lou, Reviewed · Anki updated
+	claude_date?: string; // YYYY-MM-DD: when the Claude field last changed
+	pdf?: string; // "Needed" when the Mac found no legal copy of the PDF (Lou gets it by hand)
 };
 export type TaskMeta = { waiting: Waiting | null; library: LibraryInfo | null; paper?: PaperInfo | null };
 

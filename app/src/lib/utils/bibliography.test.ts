@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { words, topicsOf, rank, goodEnough, articleOfTheDay, toBibtex, citeKey, fromWork, abstractText, searchOpenAlex, sameArticle, type Paper } from './bibliography';
+import { words, topicsOf, rank, goodEnough, articleOfTheDay, toBibtex, citeKey, fromWork, abstractText, searchOpenAlex, sameArticle, claudeChoices, pdfNeeded, CLAUDE_STATES, type Paper } from './bibliography';
 import { parseTaskDescription, buildTaskDescription } from './taskMeta';
 import { cleanBib, textToTopics, topicsToText } from './bibSettings';
 
@@ -131,5 +131,26 @@ describe('settings', () => {
 		expect(s.topics).toEqual([{ name: 'A', keywords: [] }]);
 		expect(s.statuses[0]).toBe('Suggested');
 		expect(s.watch).toBe(true);
+	});
+});
+
+describe('paper pipeline fields (15 Dec 2026)', () => {
+	it('offers the user only his own Claude values, plus the current one set by the Mac', () => {
+		expect(claudeChoices()).toEqual(['', 'To prepare', 'Reviewed by Lou']);
+		expect(claudeChoices('Prepared by Claude')).toEqual(['', 'To prepare', 'Reviewed by Lou', 'Prepared by Claude']);
+		expect(claudeChoices('To prepare')).toEqual(['', 'To prepare', 'Reviewed by Lou']);
+		expect(CLAUDE_STATES).toContain('Reviewed · Anki updated');
+	});
+	it('shows PDF needed only while there is no file', () => {
+		expect(pdfNeeded({ pdf: 'Needed' })).toBe(true);
+		expect(pdfNeeded({ pdf: 'needed', file: 'papers/X.pdf' })).toBe(false);
+		expect(pdfNeeded({})).toBe(false);
+	});
+	it('keeps the Claude and PDF fields in the hidden [paper] line', () => {
+		const d = buildTaskDescription({ waiting: null, library: null, paper: { id: 'doi:x', claude: 'To prepare', claude_date: '2026-12-15', pdf: 'Needed' } }, 'notes');
+		const back = parseTaskDescription(d).meta.paper;
+		expect(back?.claude).toBe('To prepare');
+		expect(back?.claude_date).toBe('2026-12-15');
+		expect(back?.pdf).toBe('Needed');
 	});
 });
