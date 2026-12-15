@@ -13,6 +13,18 @@ export type Topic = { name: string; keywords: string[]; proposed?: string };
 export type Paper = { id: number; title: string; m: PaperInfo; notes: string; done: boolean };
 
 export const DEFAULT_STATUSES = ['Suggested', 'To read', 'Reading', 'Read', 'Skipped'];
+// The paper pipeline (Lou, 15 Dec 2026): Claude reads a paper and writes its Obsidian notes and Anki cards.
+// Lou sets "To prepare" (queue it) and "Reviewed by Lou" (he has read Claude's notes); the Mac sets the others.
+export const CLAUDE_STATES = ['To prepare', 'Preparing', 'Prepared by Claude', 'Reviewed by Lou', 'Reviewed · Anki updated'];
+/** The Claude values a user may choose by hand; the others are only shown (the Mac sets them). */
+export const CLAUDE_BY_USER = ['', 'To prepare', 'Reviewed by Lou'];
+/** The choices offered for a paper's Claude field: the user's, plus the current value if the Mac set another. */
+export function claudeChoices(current?: string): string[] {
+	const c = (current ?? '').trim();
+	return c && !CLAUDE_BY_USER.includes(c) ? [...CLAUDE_BY_USER, c] : CLAUDE_BY_USER;
+}
+/** True when the Mac found no legal copy of the PDF: Lou has to get it (library, author). */
+export const pdfNeeded = (m: { pdf?: string; file?: string }) => /^needed$/i.test((m.pdf ?? '').trim()) && !m.file;
 export const UNREAD = (s?: string) => !/^(read|lu|done|skipped|dropped)$/i.test((s ?? '').trim());
 
 // ------------------------------------------------------------------ words

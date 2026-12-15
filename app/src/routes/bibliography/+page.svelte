@@ -15,7 +15,7 @@
 	import { matchText } from '$lib/utils/selfFilter';
 	import { isPaper, toPaper, addPaper, setPaperInfo, setPaperTitle, setPaperNotes, searchOutside, dailyWatch } from '$lib/actions/bibliography';
 	import { bib, changeBib, loadBibliography } from '$lib/stores/bibliography.svelte';
-	import { topicsOf, rank, goodEnough, articleOfTheDay, toBibtex, sameArticle, UNREAD, type Paper, type Found, type Ranked } from '$lib/utils/bibliography';
+	import { topicsOf, rank, goodEnough, articleOfTheDay, toBibtex, sameArticle, UNREAD, CLAUDE_STATES, claudeChoices, pdfNeeded, type Paper, type Found, type Ranked } from '$lib/utils/bibliography';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import ChoicePop from '$lib/components/ChoicePop.svelte';
 	import SortHead from '$lib/components/SortHead.svelte';
@@ -46,6 +46,11 @@
 	// Tags: Lou's own, set here and copied to the Obsidian notes every night by the Mac (14 Dec 2026).
 	const allTags = $derived([...new Set(all.flatMap((r) => r.m.tags ?? []))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })));
 	let fTag = $state<string[]>([]);
+	// The paper pipeline (Lou, 15 Dec 2026): the Claude column (Lou sets "To prepare" and "Reviewed by Lou", the Mac
+	// the rest) and the PDF status ("Needed": no legal copy found, get it by hand). Both filters stay on this device.
+	let fClaude = $state<string[]>([]);
+	let fPdf = $state(false);
+	const setClaude = (id: number, v: string) => setPaperInfo(id, { claude: v, claude_date: v ? new Date().toISOString().slice(0, 10) : '' });
 
 	// ---------------------------------------------------------------- filters
 	const NONE = '\u0000none';
@@ -75,6 +80,7 @@
 		journal: (r) => r.m.journal,
 		found: (r) => r.m.found,
 		status: (r) => r.m.status,
+		claude: (r) => r.m.claude,
 		tags: (r) => r.m.tags
 	};
 	const keep = (f: string[], v: string | undefined) => !f.length || f.includes(v || NONE);
@@ -83,6 +89,8 @@
 			.filter(
 				(r) =>
 					keep(fStatus, r.m.status) &&
+					keep(fClaude, r.m.claude) &&
+					(!fPdf || pdfNeeded(r.m)) &&
 					keep(fSource, r.source) &&
 					(!fTag.length || (r.m.tags?.length ? r.m.tags.some((x) => fTag.includes(x)) : fTag.includes(NONE))) &&
 					(!fTopic.length || (r.topics.length ? r.topics.some((x) => fTopic.includes(x)) : fTopic.includes(NONE))) &&
@@ -91,7 +99,7 @@
 			.sort((a, b) => (b.m.found ?? '').localeCompare(a.m.found ?? '') || b.id - a.id);
 		return sort && COL[sort.key] ? sortRows(shown, COL[sort.key], sort.dir) : shown;
 	});
-	const filtering = $derived(fTopic.length + fStatus.length + fSource.length + fTag.length > 0);
+	const filtering = $derived(fTopic.length + fStatus.length + fSource.length + fTag.length + fClaude.length + (fPdf ? 1 : 0) > 0);
 	const filterText = (f: string[], none: string) => f.map((x) => (x === NONE ? none : x)).join(', ');
 	async function makeDefault() {
 		await changeBib((s) => ({ ...s, filter: { topics: fTopic, statuses: fStatus, sources: fSource } }));
@@ -299,9 +307,11 @@
 	<div class="filters" role="group" aria-label="Filter">
 		<button class="fbtn" class:on={fTopic.length} onclick={openPop('f:topic')}>Topic{#if fTopic.length}: <b>{filterText(fTopic, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fStatus.length} onclick={openPop('f:status')}>Status{#if fStatus.length}: <b>{filterText(fStatus, 'none')}</b>{/if} ▾</button>
+		<button class="fbtn" class:on={fClaude.length} onclick={openPop('f:claude')}>Claude{#if fClaude.length}: <b>{filterText(fClaude, 'none')}</b>{/if} ▾</button>
+		<button class="fbtn" class:on={fPdf} onclick={() => ((touched = true), (fPdf = !fPdf))} title="Articles whose PDF you have to get (no legal open-access copy)">PDF needed{#if fPdf} ✓{/if}</button>
 		<button class="fbtn" class:on={fTag.length} onclick={openPop('f:tag')}>Tag{#if fTag.length}: <b>{filterText(fTag, 'none')}</b>{/if} ▾</button>
 		<button class="fbtn" class:on={fSource.length} onclick={openPop('f:source')}>Source{#if fSource.length}: <b>{fSource.join(', ')}</b>{/if} ▾</button>
-		{#if filtering}<button class="clear" onclick={() => ((touched = true), (fTopic = []), (fStatus = []), (fSource = []), (fTag = []))}>Clear</button>{/if}
+		{#if filtering}<button class="clear" onclick={() => ((touched = true), (fTopic = []), (fStatus = []), (fSource = []), (fTag = []), (fClaude = []), (fPdf = false))}>Clear</button>{/if}
 		<button class="clear" onclick={makeDefault} title="The page will open with this filter, on all your devices">Make default</button>
 		{#if chosen.size}<button class="clear" onclick={() => (chosen = new Set())}>Untick {chosen.size}</button>{/if}
 		<span class="count">{items.length}{items.length !== all.length ? ` of ${all.length}` : ''} · {all.filter((r) => UNREAD(r.m.status)).length} not read</span>
@@ -311,7 +321,7 @@
 		<div class="table" role="table" aria-label="Bibliography">
 			<div class="tr head" role="row">
 				<span role="columnheader"><input type="checkbox" checked={allChosen} onchange={chooseAll} aria-label="Tick all shown" /></span>
-				{#each [['topics', 'Topics'], ['title', 'Title'], ['authors', 'Authors'], ['year', 'Year'], ['journal', 'Journal'], ['found', 'Found'], ['status', 'Status'], ['tags', 'Tags']] as [k, l] (k)}<SortHead key={k} label={l} {sort} {onSort} />{/each}<span></span>
+				{#each [['topics', 'Topics'], ['title', 'Title'], ['authors', 'Authors'], ['year', 'Year'], ['journal', 'Journal'], ['found', 'Found'], ['status', 'Status'], ['claude', 'Claude'], ['tags', 'Tags']] as [k, l] (k)}<SortHead key={k} label={l} {sort} {onSort} />{/each}<span></span>
 			</div>
 			<form class="tr newrow" aria-label="New article" onsubmit={addByHand}>
 				<span></span><span></span>
@@ -322,7 +332,7 @@
 				<div class="tr" role="row" class:done={/^(read|skipped)$/i.test(r.m.status ?? '')} class:chosen={chosen.has(r.id)}>
 					<span role="cell"><input type="checkbox" checked={chosen.has(r.id)} onchange={() => toggle(r.id)} aria-label="Tick {r.title}" /></span>
 					<button class="cell themes" role="cell" class:ph={!r.topics.length} onclick={openPop(`tp:${r.id}`)} title={r.topics.join(', ')}>{r.topics.length ? r.topics.join(', ') : '—'}</button>
-					<button class="cell name" role="cell" onclick={() => (open = open === r.id ? null : r.id)} title={r.title}>{r.title}</button>
+					<button class="cell name" role="cell" onclick={() => (open = open === r.id ? null : r.id)} title={r.title}>{#if pdfNeeded(r.m)}<span class="pdfneed" title="No legal copy found: get the PDF (library, author)">PDF needed</span> {/if}{r.title}</button>
 					<span class="cell txt" role="cell" title={r.m.authors ?? ''}>{short(r.m.authors)}</span>
 					<span class="cell txt" role="cell">{r.m.year ?? ''}</span>
 					<span class="cell txt" role="cell" title={r.m.journal ?? ''}>{r.m.journal ?? ''}</span>
@@ -330,6 +340,9 @@
 					<select class="cell" role="cell" value={r.m.status ?? ''} aria-label="Status of {r.title}" onchange={(e) => setPaperInfo(r.id, { status: (e.target as HTMLSelectElement).value })}>
 						<option value="">—</option>
 						{#each withCurrent(S.statuses, r.m.status) as x (x)}<option>{x}</option>{/each}
+					</select>
+					<select class="cell" role="cell" value={r.m.claude ?? ''} aria-label="Claude for {r.title}" title={r.m.claude ? `${r.m.claude}${r.m.claude_date ? ` (${r.m.claude_date})` : ''}` : 'To prepare: Claude reads it and writes the notes and cards'} onchange={(e) => setClaude(r.id, (e.target as HTMLSelectElement).value)}>
+						{#each claudeChoices(r.m.claude) as x (x)}<option value={x}>{x || '—'}</option>{/each}
 					</select>
 					<button class="cell themes" role="cell" class:ph={!r.m.tags?.length} onclick={openPop(`tg:${r.id}`)} title={(r.m.tags ?? []).join(', ') || 'Add tags (copied to Obsidian every night)'}>{r.m.tags?.length ? r.m.tags.join(', ') : '—'}</button>
 					<span class="acts" role="cell">
@@ -344,7 +357,8 @@
 						{#if r.m.abstract}<p class="abs">{r.m.abstract}</p>{/if}
 						<p class="meta">
 							{#if r.m.doi}DOI <a href="https://doi.org/{r.m.doi}" target="_blank" rel="noopener">{r.m.doi}</a> · {/if}
-							{#if r.m.file}PDF on the Mac: <code>{r.m.file}</code> · {/if}
+							{#if r.m.file}PDF on the Mac: <code>{r.m.file}</code> · {:else if pdfNeeded(r.m)}<b>PDF needed</b> (no legal open-access copy: library or author; drop it in Downloads) · {/if}
+							{#if r.m.claude}Claude: {r.m.claude}{r.m.claude_date ? ` (${r.m.claude_date})` : ''} · {/if}
 							Found {r.m.found ?? '?'}{r.m.source ? ` (${r.m.source})` : ''}{r.m.why ? ` · ${r.m.why}` : ''}{r.m.origin ? ` · recommended by ${r.m.origin}` : ''}{r.m.read_on ? ` · read ${r.m.read_on}` : ''}
 							{#if r.m.key} · key <code>{r.m.key}</code>{/if}
 						</p>
@@ -371,6 +385,8 @@
 		<ChoicePop anchor={pop.anchor} label="Topic" multi options={S.topics.map((t) => t.name)} extra={[[NONE, 'No topic']]} selected={fTopic} onChange={(v) => setF('topic', v)} onClose={() => (pop = null)} />
 	{:else if pop.what === 'f:status'}
 		<ChoicePop anchor={pop.anchor} label="Status" multi options={S.statuses} extra={[[NONE, 'No status']]} selected={fStatus} onChange={(v) => setF('status', v)} onClose={() => (pop = null)} />
+	{:else if pop.what === 'f:claude'}
+		<ChoicePop anchor={pop.anchor} label="Claude" multi options={CLAUDE_STATES} extra={[[NONE, 'Not set']]} selected={fClaude} onChange={(v) => ((touched = true), (fClaude = v))} onClose={() => (pop = null)} />
 	{:else if pop.what === 'f:tag'}
 		<ChoicePop anchor={pop.anchor} label="Tag" multi options={allTags} extra={[[NONE, 'No tag']]} selected={fTag} onChange={(v) => ((touched = true), (fTag = v))} onClose={() => (pop = null)} />
 	{:else if pop.what.startsWith('tg:')}
@@ -566,9 +582,18 @@
 	.table {
 		min-width: 1100px;
 	}
+	.pdfneed {
+		display: inline-block;
+		padding: 0 6px;
+		border-radius: 8px;
+		font-size: 0.72rem;
+		background: color-mix(in srgb, var(--color-danger, #c62828) 16%, transparent);
+		color: var(--color-danger, #c62828);
+		vertical-align: 1px;
+	}
 	.tr {
 		display: grid;
-		grid-template-columns: 28px 150px minmax(240px, 3fr) minmax(110px, 1fr) 52px minmax(110px, 1fr) 104px 104px 150px 48px;
+		grid-template-columns: 28px 150px minmax(240px, 3fr) minmax(110px, 1fr) 52px minmax(110px, 1fr) 104px 104px 150px 150px 48px;
 		align-items: center;
 		column-gap: 6px;
 		min-height: 34px;
@@ -635,7 +660,7 @@
 		background: color-mix(in srgb, var(--accent) 4%, transparent);
 	}
 	.newrow .wide {
-		grid-column: 3 / 10;
+		grid-column: 3 / 11;
 		border-color: var(--border);
 		background: var(--bg);
 	}
