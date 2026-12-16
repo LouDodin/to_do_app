@@ -16,7 +16,7 @@ export const NEWS: NewsEntry[] = [
 		date: '14 Dec 2026',
 		title: 'Claude usage, in graphs',
 		items: [
-			'A new page, Claude usage (in the menu, for the account the Mac works for): the 5-hour window and the week used now, where the week ends at this pace, both over time with the away shifts shaded, the highest % of each week, what Claude was used for (you and each automation), each day split between you and the automations, and the hours of the day. 7 days or 30 days at the top; point at a chart for its numbers. Updated by the Mac every 15 minutes.'
+			'A new page, Claude usage (in the menu, for the account the Mac works for): the 5-hour window and the week used now, where the week ends at this pace, both over time with the away shifts shaded, the highest % of each week, what Claude was used for (you and each automation), each day split between you and the automations, and the hours of the day. 7 days or 30 days at the top; point at a chart for its numbers. Updated by the Mac once a day, with the morning page.'
 		]
 	},
 	{

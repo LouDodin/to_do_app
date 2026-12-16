@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Claude usage (14 Dec 2026, Lou: "a page where I can have a view on my usage of Claude, with cool graphs").
 	// Data: the Mac's 15-minute readings of claude /usage and its split of the local use (automated jobs vs Lou's own,
-	// by kind), sent every 15 minutes into the hidden project "Mac data" (stores/usage.svelte.ts). Shown in the menu
+	// by kind), sent once a day by the morning chain into the hidden project "Mac data" (stores/usage.svelte.ts). Shown in the menu
 	// only to accounts that get those data.
 	import Icon from '$lib/components/Icon.svelte';
 	import UsageLine from '$lib/components/UsageLine.svelte';
@@ -60,7 +60,7 @@
 <section class="usage">
 	<h1><Icon name="gauge" size={22} /> Claude usage</h1>
 	{#if !d}
-		<p class="sub">No usage data yet. The Mac sends them every 15 minutes while it is awake.</p>
+		<p class="sub">No usage data yet. The Mac sends them once a day, with the morning page.</p>
 	{:else}
 		<p class="sub">Last reading {time(now?.read)} · from the Mac's readings of the Claude plan's limits and its own Claude logs</p>
 
